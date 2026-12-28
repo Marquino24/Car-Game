@@ -209,12 +209,13 @@ async function open(q, ctxOpts = {}) {
     for (const dn of ['low', 'medium', 'high']) {
       const T = g.traffic; T.setDensity(dn); T.clear(); T.stats = { respawns: 0, unstuck: 0 };
       const pts = [[-2120, -540], [-1580, -540], [-1580, 200], [-2120, 200]];
-      put(-2120, -500, Math.PI, 50); let wp = 1, ms = 0, n = 0, ov = 0, ovS = 0, cnt = 0, stillMax = 0;
+      put(-2120, -500, Math.PI, 50); let wp = 0, ms = 0, n = 0, ov = 0, ovS = 0, cnt = 0, stillMax = 0;
       const secs = dn === 'high' ? 240 : 40;
       for (let f = 0; f < 60 * secs; f++) {
-        let [tx, tz] = pts[wp % 4]; if (Math.hypot(tx - s.x, tz - s.z) < 14) { wp++; [tx, tz] = pts[wp % 4]; }
-        const err = wrapAngle(Math.atan2(tx - s.x, tz - s.z) - s.h);
-        for (let k = 0; k < 2; k++) Physics.step(car, ctrl({ steer: clamp(-err * 2.5, -1, 1), stick: clamp(-err * 2.5, -1, 1), throttle: s.vF * 3.6 < 55 ? 1 : 0 }), W, DT);
+        // the player's car glides along the middle of the streets at 50 km/h (hitting traffic has its own check below: a car rammed or parked across the lanes jams a street by itself)
+        const [tx, tz] = pts[wp % 4], l = Math.hypot(tx - s.x, tz - s.z), v = 50 / 3.6;
+        if (l < v / 60) wp++;
+        else { s.h = Math.atan2(tx - s.x, tz - s.z); s.x += (tx - s.x) / l * v / 60; s.z += (tz - s.z) / l * v / 60; s.y = city.base(s.x, s.z); s.vx = Math.sin(s.h) * v; s.vz = Math.cos(s.h) * v; s.vF = v; car.savePrev(); }
         car.updateVisual(1, 1 / 60); g.cameraRig.update(1 / 60, car); g.camera.updateMatrixWorld();
         const t0 = performance.now(); T.update(1 / 60, car, city.lightPhase(f / 60), true, g.camera); ms += performance.now() - t0; n++;
         if (f % 30 === 0 && f > 120) { const o = T.overlaps(); ov += o; if (o) ovS++; cnt += T.cars.length; for (const c of T.cars) stillMax = Math.max(stillMax, c.still); }
