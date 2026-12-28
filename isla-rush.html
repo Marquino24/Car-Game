@@ -9683,11 +9683,24 @@ class Game {
   saveScreenshot() {
     if (!this.photoOn) return;
     this.photoFrame(0);
-    const url = this.renderer.domElement.toDataURL('image/png'), a = document.createElement('a'), d = new Date(), z = (n) => String(n).padStart(2, '0');
-    a.href = url; a.download = 'isla-rush-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.png';
-    document.body.appendChild(a); a.click(); a.remove();
+    const url = this.renderer.domElement.toDataURL('image/png'), d = new Date(), z = (n) => String(n).padStart(2, '0');
+    const name = 'isla-rush-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()) + '.png';
     this.lastShot = url.length;
+    if (window.claude && window.claude.use) return this.hostSave(name, url);
+    const a = document.createElement('a'); a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
     this.hud.toast('Screenshot saved', 2);
+  }
+  /** On the claude.ai page a download link does nothing: files go through the page's own save prompt, for signed-in viewers. */
+  hostSave(name, url) {
+    const no = () => this.hud.toast("Can't save here: use your device's screenshot", 4);
+    this.hostFiles = this.hostFiles || window.claude.use('downloads');
+    this.hostFiles.then((files) => {
+      if (!files) return no();
+      const raw = atob(url.slice(url.indexOf(',') + 1)), data = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+      return files.save({ filename: name, data }).then(() => this.hud.toast('Screenshot saved', 2));
+    }).catch((err) => { if (!err || err.code !== 'declined') no(); });
   }
 
   /** Extreme only: below 30 fps for 5 s while driving → offer Ultra (once per session). */
@@ -10308,6 +10321,7 @@ class Game {
 }
 
 window.IslaRush = new Game();
+if (window.claude && window.claude.use) window.IslaRush.hostFiles = window.claude.use('downloads').catch(() => null);   // ask early: the answer can take a while
 </script>
 </body>
 </html>
