@@ -317,7 +317,7 @@
     body.touch #speedo { width: 176px; height: 176px; } body.touch #speed { top: 50px; font-size: 66px; } body.touch #kmh { top: 108px; font-size: 15px; }
     body.touch #gearBox { bottom: 8px; } body.touch #gear { font-size: 38px; } body.touch #shiftLights { top: 33px; } body.touch #shiftLights i { width: 17px; height: 7px; }
     #t-reset, #t-cam, #t-pause { top: calc(12px + var(--st)); } #t-reset { right: 196px; } #t-cam { right: 256px; } #t-pause { right: 316px; }
-    body.touch #minimap { left: calc(12px + var(--sl)); right: auto; top: calc(230px + var(--st)); width: 170px; height: 170px; } body.touch.freeroam #minimap { top: calc(120px + var(--st)); }
+    body.touch #minimap { left: calc(12px + var(--sl)); right: auto; top: calc(230px + var(--st)); width: 170px; height: 170px; } body.touch.freeroam #minimap { top: calc(120px + var(--st)); } body.touch.freeroam:not(.incity) #minimap { top: calc(188px + var(--st)); }
   }
   @media (max-width: 1150px), (max-height: 640px) {                       /* small desktop windows: the same HUD, smaller */
     body:not(.touch) #speedo { transform: scale(.74); transform-origin: 100% 100%; } body:not(.touch) #laps { transform: scale(.8); transform-origin: 0 0; } body:not(.touch) #raceBox { transform: scale(.74); transform-origin: 100% 0; }
@@ -414,7 +414,7 @@
   <div class="screen" id="scr-main" data-back="">
     <h1 class="logo"><span>Isla</span><span>Rush</span></h1>
     <div class="kerb"></div>
-    <p class="tagline">Golden hour, five cars, one island</p>
+    <p class="tagline">Five cars, one island, sunset or rain</p>
     <div class="mbtns">
       <button class="mbtn" data-nav data-act="play">Play</button>
       <button class="mbtn" data-nav data-act="trial">Time trial</button>
@@ -1240,7 +1240,9 @@ const QUALITY_NAME = (() => {
   try { const s = localStorage.getItem('islaRush.quality'); if (QUALITY_KEYS.includes(s)) return s; } catch (e) { /* storage blocked */ }
   return IS_TOUCH ? 'medium' : 'high';
 })();
-const QUALITY = CONFIG.quality[QUALITY_NAME];
+// The rainy night is drawn by the Ultra renderer: Extreme has its own surface shaders, without wet streets and lamp light.
+const GFX = QUALITY_NAME === 'extreme' && (() => { const p = new URLSearchParams(location.search).get('sky'); if (p) return p === 'rain'; try { return JSON.parse(localStorage.getItem('islaRush.settings') || '{}').sky === 'rain'; } catch (e) { return false; } })() ? 'ultra' : QUALITY_NAME;
+const QUALITY = CONFIG.quality[GFX];
 
 /* Player settings, remembered in localStorage (graphics quality has its own key above). */
 // Motorfest default layout. Controller: standard-mapping button indices (✕0 ○1 □2 △3 L1 4 R1 5 L2 6 R2 7 Create 8 Options 9
@@ -6272,7 +6274,7 @@ class Menu {
     const tr = TrialStore.of(this.selCar);
     document.getElementById('ghost-note').textContent = tr && tr.lap ? 'Your best: ' + formatTime(tr.lap) : 'Set a lap to race your ghost';
     document.getElementById('mode-note').textContent = d.mode === 'race' ? 'You vs 5 AI drivers from the grid' : d.mode === 'trial' ? 'Solo laps against the clock and your ghost' : 'Solo: the circuit (laps timed) and the city of Puerto Brisa';
-    document.getElementById('sky-note').textContent = (d.sky === 'rain') !== NIGHT ? 'The island reloads when you press Start' : d.sky === 'rain' ? 'Wet streets, city lights, same grip' : 'Low sun, dry roads';
+    document.getElementById('sky-note').textContent = (d.sky === 'rain') !== NIGHT ? 'The island reloads when you press Start' : d.sky === 'rain' ? QUALITY_NAME === 'extreme' ? 'Wet streets, city lights, same grip (drawn as Ultra)' : 'Wet streets, city lights, same grip' : 'Low sun, dry roads';
     document.getElementById('spawn-note').textContent = d.spawn === 'circuit' ? 'The city is west, over the Malec\u00f3n causeway' : 'Fast travel any time: pause \u2192 Map';
     document.getElementById('diff-note').textContent = d.difficulty === 'hard' ? 'Sharp rivals, few mistakes' : d.difficulty === 'easy' ? 'Relaxed rivals' : 'Rivals in the same class as your car';
     if (this.name === 'mode') this.setFocus(Math.min(this.focus, this.rows().length - 1));
@@ -6299,7 +6301,7 @@ class Menu {
       (this.pendingQuality === 'extreme' ? 'Extreme: for high-end PCs only. ' : '') +
       (this.pendingQuality !== QUALITY_NAME ? 'Applies when you leave (reloads)' : (IS_TOUCH ? 'Low is recommended on phones' : ''));
     document.getElementById('q-note').classList.toggle('warn', this.pendingQuality === 'ultra' || this.pendingQuality === 'extreme');
-    document.getElementById('opt-adv').style.display = QUALITY_NAME === 'extreme' ? '' : 'none';
+    document.getElementById('opt-adv').style.display = GFX === 'extreme' ? '' : 'none';
     const hid = this.g.hid, row = document.getElementById('opt-hid');
     row.style.display = hid.supported ? '' : 'none';
     document.getElementById('hid-val').textContent = hid.dev ? 'CONNECTED' : '►';
@@ -6380,7 +6382,7 @@ const XT_KEYS = [
 ];
 
 const ExtremeFX = {
-  on: QUALITY_NAME === 'extreme',
+  on: GFX === 'extreme',
   U: { xtTime: { value: 0 }, xtCloud: { value: 1 }, xtSway: { value: 1 }, xtWet: { value: 1 }, xtWetRect: { value: new THREE.Vector4(-2962, 468, -2618, 812) },
        xtWind: { value: new THREE.Vector2(6, 2.5) } },
   flag(k) { return !!Settings.data[k]; },
@@ -8255,11 +8257,17 @@ class City {
     both(line([-2409, 640], [-2585, 640]), { lane: 6, closed: false });
     // Old Town: a slow loop round the streets, two more along the avenue
     add(rect(-2940, -620, -2460, 160), { lane: 2, slow: true });
-    add(rect(-2730, -680, -2460, -320), { lane: 2, slow: true }); add(rect(-2940, -680, -2730, -260).reverse(), { lane: 2, slow: true });
+    add(rect(-2730, -680, -2520, -320), { lane: 2, slow: true }); add(rect(-2880, -560, -2730, -260), { lane: 2, slow: true });   // (they only cross the big loop: sharing a corner with it jams)
     for (const r of this.routes) {
       const P = r.pts, n = P.length, m = r.closed ? n : n - 1; r.dist = [0];
       for (let k = 1; k <= m; k++) r.dist.push(r.dist[k - 1] + Math.hypot(P[k % n][0] - P[k - 1][0], P[k % n][1] - P[k - 1][1]));
       r.len = r.dist[m];
+      // the lane line at each point: mitred, so it meets itself at the corners (cars used to hop sideways there and jam)
+      r.off = P.map((q, k) => {
+        const dir = (i, j) => { const x = P[j][0] - P[i][0], z = P[j][1] - P[i][1], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+        const u = k || r.closed ? dir((k + n - 1) % n, k) : dir(0, 1), v = k < n - 1 || r.closed ? dir(k, (k + 1) % n) : u, c = Math.max(0.5, 1 + u[0] * v[0] + u[1] * v[1]);
+        return [-(u[1] + v[1]) / c * r.lane, (u[0] + v[0]) / c * r.lane];
+      });
       // stop lines: 14 m before each signalled crossing the route passes
       r.stops = [];
       if (r.lights) for (const sg of this.signals) for (let k = 0; k < n; k++) {
@@ -9655,9 +9663,15 @@ class CityTraffic {
     while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (D[mid] <= d) lo = mid; else hi = mid - 1; }
     const a = P[lo], b = P[(lo + 1) % n], l = D[lo + 1] - D[lo] || 1, t = (d - D[lo]) / l;
     const dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l;
-    out.x = a[0] + (b[0] - a[0]) * t - dz * r.lane; out.z = a[1] + (b[1] - a[1]) * t + dx * r.lane;
+    const A = r.off[lo], B = r.off[(lo + 1) % n];
+    out.x = lerp(a[0] + A[0], b[0] + B[0], t); out.z = lerp(a[1] + A[1], b[1] + B[1], t);
     out.dx = dx; out.dz = dz;
     return out;
+  }
+  /** Is the way out of this crossing taken by a car that is not moving? (Then wait at the line: a queue must not fill the crossing.) */
+  full(r, st, c) {
+    if (!st.out) st.out = [19, 27].map(q => { const o = this.at(r, st.d + 14 + q, {}); return [o.x, o.z, o.dx, o.dz]; });
+    return this.cars.some(b => b !== c && !b.dead && b.v < 1.5 && st.out.some(([x, z, dx, dz]) => Math.abs((b.x - x) * dx + (b.z - z) * dz) < 5 && Math.abs((b.x - x) * dz - (b.z - z) * dx) < 1.6 && Math.sin(b.h) * dx + Math.cos(b.h) * dz > 0.5));
   }
   groundY(r, x, z, yPrev) {
     const c = this.city, g = c._tg || (c._tg = {});
@@ -9742,7 +9756,7 @@ class CityTraffic {
       }
       if (r.lights) for (const st of r.stops) {
         const gap = r.closed ? (st.d - c.d + r.len) % r.len : st.d - c.d, light = phase[st.axis];
-        if (gap > -1 && gap < 34 && (light === 'r' || (light === 'a' && gap > 10))) vT = Math.min(vT, Math.max(0, (gap - 1.5) * 0.45));
+        if (gap > -1 && gap < 34 && (light === 'r' || (light === 'a' && gap > 10) || (gap > 0 && gap < 20 && this.full(r, st, c)))) vT = Math.min(vT, Math.max(0, (gap - 1.5) * 0.45));
       }
       const dx = ps.x - c.x, dz = ps.z - c.z, ahead = dx * fx + dz * fz;
       if (ahead > 0 && ahead < 16 + c.type.hl && Math.abs(-dx * fz + dz * fx) < 2.6 && Math.abs(ps.y - c.y) < 4) vT = Math.min(vT, Math.max(0, (ahead - c.type.hl - 4) * 0.5));
@@ -9761,6 +9775,7 @@ class CityTraffic {
       // never drive into another car: a move that makes a new overlap is undone and the car stops
       if (c.v > 0 && !c.kvx && !c.kvz) for (const b of cars) {
         if (b === c || b.dead || Math.abs(b.x - c.x) + Math.abs(b.z - c.z) > 16 || Math.abs(b.y - c.y) > 3) continue;
+        if ((b.x - c.x) * o.dx + (b.z - c.z) * o.dz < -1) continue;     // (a car behind never holds you: turning away from it frees you both)
         if (this.sat(c.x, c.z, c.h, c.type.hl, c.type.hw, b.x, b.z, b.h, b.type.hl, b.type.hw) && !this.sat(px, pz, ph, c.type.hl, c.type.hw, b.x, b.z, b.h, b.type.hl, b.type.hw)) {
           c.x = px; c.z = pz; c.h = ph; c.d = pd; c.hr = phr; c.v = 0; break;
         }
