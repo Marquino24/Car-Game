@@ -12,7 +12,7 @@ async function open(q, ctxOpts = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 1024, height: 640 } }, ctxOpts));
   const page = await ctx.newPage();
   if (process.env.THREE_JS) await page.route('**/three.min.js', r => r.fulfill({ body: fs.readFileSync(process.env.THREE_JS), contentType: 'application/javascript' }));
-  const msgs = []; page.on('pageerror', e => msgs.push('error ' + e.message)); page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') msgs.push(m.type() + ' ' + m.text().slice(0, 240)); });
+  const msgs = []; page.on('pageerror', e => msgs.push('error ' + e.message)); page.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall due to ReadPixels/.test(m.text())) msgs.push(m.type() + ' ' + m.text().slice(0, 240)); });
   await page.goto('file://' + file + '?q=' + q);
   await page.waitForFunction(() => window.IslaRush && window.IslaRush.line && document.body.classList.contains('loaded'), null, { timeout: 600000 });
   return { ctx, page, msgs };
