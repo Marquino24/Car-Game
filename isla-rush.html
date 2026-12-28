@@ -454,7 +454,7 @@
       <h3>Graphics</h3>
       <div class="opt" data-nav data-kind="choice" data-key="quality"><span class="lbl">Graphics quality<br><span class="note" id="q-note"></span></span>
         <span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button></span></div>
-      <div class="opt glow-only" data-nav data-kind="toggle" data-key="glow"><span class="lbl">Glow and lens effects<br><span class="note">Bloom, light shafts and speed blur</span></span><span class="ctl"><span class="val"></span></span></div>
+      <div class="opt glow-only" data-nav data-kind="toggle" data-key="glow"><span class="lbl">Glow and lens effects<br><span class="note">Bloom, soft shading in corners, light shafts and speed blur</span></span><span class="ctl"><span class="val"></span></span></div>
       <div class="opt" data-nav data-kind="toggle" data-key="fps"><span class="lbl">Show frame rate<br><span class="note">Frames per second, and how sharp it is drawing</span></span><span class="ctl"><span class="val"></span></span></div>
       <div class="opt" data-nav data-kind="button" data-act="adv" id="opt-adv"><span class="lbl">Advanced graphics<br><span class="note">Extreme: turn each feature on or off</span></span><span class="ctl"><span class="val">&#9658;</span></span></div>
       <div class="opt" data-nav data-kind="range" data-key="speedFx" data-min="0" data-max="150" data-inc="10" data-unit="%"><span class="lbl">Speed effects</span>
@@ -1755,7 +1755,7 @@ vec3 nightWet(vec3 P, vec3 V, vec2 g, float pud, float time) {                 /
   if (k > 0.0) {
     vec4 q = lkMirVP * vec4(P.x, lkMirP.x, P.z, 1.0); vec2 uv = q.xy / q.w * 0.5 + 0.5 + g * vec2(0.012, 0.030) * mix(1.6, 0.35, pud);
     float j = nwH(P.xz * 7.0) - 0.5, w = mix(0.022, 0.005, pud); vec4 a = vec4(0.0);
-    for (int i = 0; i < 7; i++) { vec4 t = texture2D(lkMir, clamp(uv + vec2(0.0, (float(i) - 3.0 + j * 0.8) * w), 0.002, 0.998)); a += vec4(min(t.rgb, vec3(3.0)), t.a); }
+    for (int i = 0; i < 7; i++) { vec4 t = texture2D(lkMir, clamp(uv + vec2(0.0, (float(i) - 3.0 + j * 0.8) * w), 0.002, 0.998)); a += vec4(min(t.rgb, vec3(3.0)), min(t.a, 1.0)); }
     a *= 0.1429; c = mix(c, a.rgb + sky * (1.0 - clamp(a.a, 0.0, 1.0)), k);
   }
   return c;
@@ -1803,6 +1803,10 @@ uniform float fogNear; uniform float fogFar;
   gl_FragColor.rgb = mix(gl_FragColor.rgb, lkHaze(fd) + ${_v3(S.glow)} * pow(max(dot(fd, LK_SUN), 0.0), 6.0) * 0.3, lkF);
 }
 #endif
+#if defined(LK_DEPTH) && defined(USE_FOG)
+gl_FragColor.a = length(vFogW) * (1.0 + (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 1024.0);   // (dithered: half floats step)
+                                           // solid things leave their distance in alpha: PostFX shades corners with it
+#endif
 #ifdef TONE_MAPPING
 if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, toneMappingExposure * ${Look.EXPOSURE.toFixed(3)});
 #endif`;
@@ -1834,7 +1838,7 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
   patch(m) {
     const none = THREE.Material.prototype.onBeforeCompile, prev = m.onBeforeCompile !== none ? m.onBeforeCompile : null;
     const glass = !!m.userData.glass, sway = !!m.userData.sway, lite = QUALITY_NAME === 'low';
-    const defs = (glass ? '#define LK_GLASS\n' : '') + (sway ? '#define LK_SWAY\n' : '') + (m.userData.smooth ? '#define LK_SMOOTH\n' : '') + (lite ? '#define LK_LITE\n' : '') + (m.userData.terrain ? '#define LK_TERRAIN\n#define LK_ROCK\n' : m.userData.rock ? '#define LK_ROCK\n' : '');
+    const defs = (glass ? '#define LK_GLASS\n' : '') + (sway ? '#define LK_SWAY\n' : '') + (m.userData.smooth ? '#define LK_SMOOTH\n' : '') + (lite ? '#define LK_LITE\n' : QUALITY_NAME === 'medium' ? '' : '#define LK_FINE\n') + (m.userData.terrain ? '#define LK_TERRAIN\n#define LK_ROCK\n' : m.userData.rock ? '#define LK_ROCK\n' : '');
     this.texture();
     m.onBeforeCompile = (sh, r) => {
       if (prev) prev(sh, r);
@@ -1861,7 +1865,7 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
         .replace('#include <common>', '#include <common>\nvarying vec3 vLkP; varying vec3 vLkN; uniform sampler2D lkTex;\n#ifndef USE_FOG\nconst float fogDepth = 0.0; const vec3 vFogW = vec3(0.0, -1.0, 0.0);\n#endif\n float lkGlass = 0.0; vec3 lkSpec = vec3(0.0);' + (NIGHT ? 'uniform float lkTime; vec3 lkNight = vec3(0.0);\n' + NIGHT_GLSL : ''))
         .replace('void main() {', (NIGHT ? NIGHT_WET_GLSL : '') + '\nvoid main() {')
         .replace('#include <alphamap_fragment>', `
-          float lkRel = 1.0;
+          float lkRel = 1.0, lkRelS = 1.0;
           {
             vec3 c = diffuseColor.rgb, c0 = c, N = normalize(vLkN), V = -normalize(vFogW);     // (three r128 gives Lambert materials no camera position)
             #ifdef LK_TERRAIN
@@ -1888,6 +1892,10 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
             vec4 b = texture2D(lkTex, uv * 0.037 + 0.37); float broad = texture2D(lkTex, vLkP.xz * 0.0055).a;
             g += (b.rg * 2.0 - 1.0) * 0.7;
             #endif
+            #ifdef LK_FINE
+            float near = 1.0 - smoothstep(9.0, 34.0, length(vFogW)); vec4 fi = vec4(0.5);                 // close up: the grain of the surface
+            if (near > 0.0) { fi = texture2D(lkTex, uv * 1.37 + 0.21); g += (fi.rg * 2.0 - 1.0) * 1.1 * near; }
+            #endif
             float wGrass = smoothstep(0.02, 0.09, c.g - max(c.r * 0.97, c.b));
             float wAsph = (1.0 - smoothstep(0.27, 0.36, lum)) * (1.0 - smoothstep(0.06, 0.12, sat)) * up;
             float wSand = smoothstep(0.12, 0.2, c.r - c.b) * smoothstep(0.5, 0.65, lum) * up * (1.0 - wGrass);
@@ -1899,6 +1907,17 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
             vec3 cg = c * (0.66 + 0.42 * a.b + 0.28 * b.b); cg = mix(cg, cg * vec3(1.26, 1.07, 0.86), smoothstep(0.46, 0.78, broad) * 0.7); cg = mix(cg, cg * vec3(0.70, 0.86, 0.74), smoothstep(0.52, 0.24, broad) * 0.7);
             vec3 cs = c * (0.90 + 0.12 * a.b + 0.10 * b.a);
             vec3 ca = c * (0.80 + 0.26 * a.b + 0.22 * b.a);
+            #ifdef LK_FINE
+            if (wAsph > 0.01) {                                             // asphalt: stones, tar-filled cracks, patches laid at other times
+              ca *= 1.0 + (fi.b - 0.5) * 0.42 * near;
+              vec4 k1 = texture2D(lkTex, uv * 0.021 + 0.13), k2 = texture2D(lkTex, uv * 0.017 + 0.61);
+              float w = 0.005 + 0.012 * k2.b, cr1 = (1.0 - smoothstep(w * 0.4, w, abs(k1.a + (a.b - 0.5) * 0.045 - 0.5))) * smoothstep(0.50, 0.60, k2.a);
+              ca *= 1.0 - 0.30 * cr1 * (1.0 - smoothstep(30.0, 80.0, length(vFogW)));
+              vec2 pc = uv / vec2(9.0, 7.0), pi = floor(pc), pf = abs(fract(pc) - 0.5) * vec2(9.0, 7.0); float ph = fract(sin(dot(pi, vec2(127.1, 311.7))) * 43758.55);
+              float pm = step(ph, 0.09) * smoothstep(0.02, 0.06, 2.6 - pf.x) * smoothstep(0.02, 0.06, 1.7 - pf.y); ca *= mix(1.0, 0.80 + ph * 1.4, pm);
+            }
+            cs *= 1.0 + (fi.b - 0.5) * 0.30 * near; cg *= 1.0 + (fi.b - 0.5) * 0.55 * near;
+            #endif
             float streak = texture2D(lkTex, vec2(uv.x * 0.11, uv.y * 0.012)).b;
             float pale = smoothstep(0.62, 0.78, lum) * (1.0 - up);
             #ifdef LK_SMOOTH
@@ -1913,12 +1932,16 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
             #endif
             c = cg * wGrass + ca * wAsph + cs * wSand + cr * wRest;
             c /= max(0.001, wGrass + wAsph + wSand + wRest);
+            #ifdef LK_FINE
+            c *= 1.0 + (fi.b - 0.5) * mix(0.05, 0.16, up) * near * wRest;
+            #endif
             float pv = (1.0 - smoothstep(0.2, 0.26, sat)) * smoothstep(0.52, 0.6, lum) * up * (1.0 - smoothstep(30.0, 110.0, fogDepth)) * (1.0 - smoothstep(0.82, 0.86, lum));
             if (pv > 0.0) {                                           // paving stones: staggered slabs, each its own shade
               vec2 q = vLkP.xz / vec2(1.8, 0.9); q.x += 0.5 * mod(floor(q.y), 2.0); vec2 id = floor(q), e = min(fract(q), 1.0 - fract(q)) * vec2(1.8, 0.9);
               c *= mix(1.0, (0.88 + 0.2 * fract(sin(dot(id, vec2(12.99, 78.23))) * 43758.55)) * (0.66 + 0.34 * smoothstep(0.012, 0.045, min(e.x, e.y))), pv);
             }
-            lkRel = clamp(1.0 + dot(g, ls) * (wGrass * 0.55 + wSand * 0.30 + wAsph * 0.22 + wRest * mix(0.55, 0.05, pale)), 0.35, 1.7);
+            lkRel = clamp(1.0 + dot(g, ls) * (wGrass * 0.55 + wSand * 0.30 + wAsph * 0.22 + wRest * mix(0.55, 0.16, pale)), 0.35, 1.7);
+            lkRelS = clamp(1.0 + dot(g, vec2(0.45, 0.8)) * (wGrass * 0.40 + wSand * 0.24 + wAsph * 0.22 + wRest * mix(0.34, 0.12, pale)), 0.5, 1.5);      // the sky's light shows it too, in the shade
             #endif
             diffuseColor.rgb = c;
             ${NIGHT ? `if (distance(c0, vec3(1.0, 0.941, 0.784)) < 0.03) lkNight += vec3(2.6, 2.1, 1.45);              // lamp heads
@@ -1961,7 +1984,7 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
         .replace('#include <envmap_fragment>', `
           { float lit = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / (dot(diffuseColor.rgb, vec3(1.0)) + 0.02) * 1.4, 0.0, 1.0);
             vec3 sn = normalize(vLkN); outgoingLight += reflectedLight.indirectDiffuse * (0.42 * dot(sn, normalize(vec3(LK_SUN.z, 0.45, -LK_SUN.x))) + 0.10);      // shaded sides still show their shape
-            outgoingLight += reflectedLight.directDiffuse * (lkRel - 1.0) + lkSpec * (lkGlass > 0.0 ? 1.0 : 0.35 + 0.65 * lit);
+            outgoingLight += reflectedLight.indirectDiffuse * (lkRelS - 1.0) + reflectedLight.directDiffuse * (lkRel - 1.0) + lkSpec * (lkGlass > 0.0 ? 1.0 : 0.35 + 0.65 * lit);
             ${NIGHT ? 'outgoingLight += diffuseColor.rgb * nightLight(vLkP, sn) + lkNight;' : ''} }
           #include <envmap_fragment>`);
     };
@@ -3884,6 +3907,7 @@ const Physics = {
       const f = track.surface(car, fx, fz, rx, rz);
       off = f.off; offShake = 0; s.cityShake = f.shake; sGrip = f.grip; sDrag = f.drag; sTop = f.top;
     } else {
+      s.ground = null;
       const sec = track.sectionOf(q.index), offSurf = SURF[sec.surface], road = SURF.road;
       const roadEdge = q.halfWidth + CONFIG.track.kerbWidth;
       const hx = c.trackWidth / 2, wf = c.frontAxle, wr = c.frontAxle - c.wheelbase;
@@ -5585,7 +5609,7 @@ class DriveFx {
   constructor(scene, track, qualityName) {
     this.T = track;
     const lite = qualityName === 'low', big = qualityName === 'ultra' || qualityName === 'extreme';
-    this.N = lite ? 90 : big ? 340 : qualityName === 'high' ? 260 : 170; this.rate = lite ? 0.45 : big ? 1.25 : 1;
+    this.N = lite ? 90 : big ? 340 : qualityName === 'high' ? 320 : 170; this.rate = lite ? 0.45 : big ? 1.25 : 1;
     const N = this.N;
     this.P = new Float32Array(N * 3); this.V = new Float32Array(N * 3); this.A = new Float32Array(N * 4); this.C = new Float32Array(N * 4);   // A: size, spin, alpha, ground y · C: rgb, additive
     this.life = new Float32Array(N); this.max = new Float32Array(N).fill(1); this.s0 = new Float32Array(N); this.s1 = new Float32Array(N); this.a0 = new Float32Array(N); this.grav = new Float32Array(N); this.drag = new Float32Array(N); this.rot = new Float32Array(N);
@@ -5638,23 +5662,30 @@ class DriveFx {
     scene.add(this.mesh);
 
     // skid marks: a ring of quads, the oldest fading out
-    const S = this.S = lite ? 260 : 1100, sp = this.sp = new Float32Array(S * 12), sa = this.sa = new Float32Array(S * 12), si = [];
-    for (let k = 0; k < S; k++) { const v = k * 4; si.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); for (let j = 0; j < 4; j++) { sa[(v + j) * 3 + 1] = k; sa[(v + j) * 3 + 2] = j % 2 ? 1 : -1; } }   // aS: strength, age slot, edge
+    const S = this.S = lite ? 260 : qualityName === 'medium' ? 1100 : 2200, sp = this.sp = new Float32Array(S * 12), sa = this.sa = new Float32Array(S * 12), si = [];
+    for (let k = 0; k < S; k++) { const v = k * 4; si.push(v, v + 1, v + 2, v + 2, v + 1, v + 3); for (let j = 0; j < 4; j++) { sa[(v + j) * 3 + 1] = k + (j > 1 ? 0.5 : 0); sa[(v + j) * 3 + 2] = j % 2 ? 1 : -1; } }   // aS: strength (+2 on sand, +4 on soil), age slot (+0.5 at the newer end), edge
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', this.bs = new THREE.BufferAttribute(sp, 3)); sg.setAttribute('aS', this.bsa = new THREE.BufferAttribute(sa, 3)); sg.setIndex(si);
     this.bs.setUsage(THREE.DynamicDrawUsage); this.bsa.setUsage(THREE.DynamicDrawUsage);
     this.skidMat = new THREE.ShaderMaterial({
       uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { head: { value: 0 }, size: { value: S } }]), fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
-      vertexShader: `attribute vec3 aS; uniform float head, size; varying float vA; varying float vE;
+      vertexShader: `attribute vec3 aS; uniform float head, size; varying float vA, vE, vK, vL;
         #include <fog_pars_vertex>
-        void main() { float age = mod(head - aS.y - 1.0 + size, size) / size; vA = aS.x * (1.0 - smoothstep(0.75, 1.0, age)); vE = aS.z;
+        void main() { float k = floor(aS.y), age = mod(head - k - 1.0 + size, size) / size; vK = floor(aS.x * 0.5); vA = (aS.x - vK * 2.0) * (1.0 - smoothstep(0.75, 1.0, age)); vE = aS.z; vL = (aS.y - k) * 2.0;
           vec4 mvPosition = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
           #include <fog_vertex>
         }`,
-      fragmentShader: `varying float vA; varying float vE;
+      fragmentShader: `varying float vA, vE, vK, vL;
         #include <fog_pars_fragment>
-        void main() { float a = vA * (1.0 - smoothstep(0.55, 1.0, abs(vE))) ; if (a < 0.01) discard; gl_FragColor = vec4(0.045, 0.043, 0.047, 1.0);
+        void main() { float a = vA * (1.0 - smoothstep(0.55, 1.0, abs(vE))); vec3 c = vec3(0.045, 0.043, 0.047);
+          if (vK > 0.5) {                                                                      // a rut pressed into sand or soil: tread blocks in a V, one bank catching the light
+            float e = abs(vE), bar = abs(fract(vL * 2.0 + e * 0.45) - 0.5) * 2.0;
+            c = (vK > 1.5 ? vec3(0.125, 0.088, 0.052) : vec3(0.36, 0.265, 0.155)) * (0.72 + 0.5 * smoothstep(0.35, 0.65, bar));
+            float bank = smoothstep(0.66, 0.80, e); c = mix(c, (vK > 1.5 ? vec3(0.27, 0.20, 0.12) : vec3(0.92, 0.76, 0.52)) * (vE > 0.0 ? 1.0 : 0.62), bank);
+            a = vA * (1.0 - smoothstep(0.86, 1.0, e)) * (1.0 - 0.35 * bank);
+          }
+          if (a < 0.01) discard; gl_FragColor = vec4(c, 1.0);
           #include <fog_fragment>
           gl_FragColor.a = a; }`,
     });
@@ -5669,10 +5700,11 @@ class DriveFx {
     this.A.set([size0, Math.random() * 6.28, 0, ground], i * 4);
   }
 
-  clear() { this.life.fill(0); this.A.fill(0); for (let k = 0; k < this.sa.length; k += 3) this.sa[k] = 0; this.bA.needsUpdate = this.bsa.needsUpdate = true; this.cars.clear(); this.skids.visible = this.mesh.visible = false; }
+  clear() { this.life.fill(0); this.A.fill(0); for (let k = 0; k < this.sa.length; k += 3) this.sa[k] = 0; this.bsa.updateRange.count = -1; this.bA.needsUpdate = this.bsa.needsUpdate = true; this.cars.clear(); this.skids.visible = this.mesh.visible = false; }
 
-  skid(K, w, x, y, z, rx, rz, a) {
-    const q = K.w[w], hw = 0.125;
+  skid(K, w, x, y, z, rx, rz, a, kind = 0) {
+    const q = K.w[w], hw = kind ? 0.19 : 0.125;
+    if (q.kind !== kind) { q.on = false; q.kind = kind; }
     const L = [x - rx * hw, y, z - rz * hw], R = [x + rx * hw, y, z + rz * hw];
     if (a > 0.02 && q.on) {
       const d = Math.hypot(x - q.x, z - q.z);
@@ -5680,7 +5712,8 @@ class DriveFx {
       if (d < 6) {
         const k = this.skidHead; this.skidHead = (k + 1) % this.S;
         this.sp.set([...q.L, ...q.R, ...L, ...R], k * 12);
-        for (const [j, v] of [[0, q.a], [1, q.a], [2, a], [3, a]]) this.sa[(k * 4 + j) * 3] = v;
+        for (const [j, v] of [[0, q.a], [1, q.a], [2, a], [3, a]]) this.sa[(k * 4 + j) * 3] = v + kind * 2;
+        for (const b of [this.bs, this.bsa]) { const u = b.updateRange, end = u.count < 0 ? 0 : u.offset + u.count; u.offset = u.count < 0 ? k * 12 : Math.min(u.offset, k * 12); u.count = Math.max(end, k * 12 + 12) - u.offset; }   // (only what changed goes to the GPU)
         this.skidDirty = true;
       }
     }
@@ -5696,11 +5729,11 @@ class DriveFx {
     const burn = !s.air && player && s.gear === 1 && car.throttleOn && kmh > 1 && kmh < 34 ? 0.55 : 0;
     const lock = !s.air && s.braking && s.vF > 12 ? 0.22 : 0;
     const slide = s.air ? 0 : clamp(Math.max((slip - 0.11) * 3.2, s.handbrake && v > 5 ? 0.7 : 0, burn), 0, 1) * smoothstep(1, 5, v + burn * 6);
-    const sand = this.T.sectionOf(s.idx).surface === 'sand', pitch = Math.tan(s.pitch || 0);
+    const ground = s.ground || this.T.sectionOf(s.idx).surface, sand = ground === 'sand', pitch = Math.tan(s.pitch || 0);
     const rear = [W[2], W[3]].map(w => { const a = w.pivot.position.x, b = w.pivot.position.z; return [p.x + lx * a + fx * b, p.y + b * pitch, p.z + lz * a + fz * b]; });
     // skid marks
-    const mark = off > 0.5 ? 0 : clamp(Math.max(slide * 0.85, lock * 1.4), 0, 0.72);
-    rear.forEach((q, i) => this.skid(K, i, q[0], q[1] + 0.035, q[2], lx, lz, mark));
+    const soft = off > 0.4, mark = s.air ? 0 : soft ? off * smoothstep(0.4, 2.5, v) * (0.5 + 0.35 * Math.max(slide, lock)) : clamp(Math.max(slide * 0.85, lock * 1.4), 0, 0.72);
+    rear.forEach((q, i) => this.skid(K, i, q[0], q[1] + 0.035, q[2], lx, lz, mark, soft ? sand ? 1 : 2 : 0));
     if (near < 140) {
       // tyre smoke
       const sm = slide * (1 - off) * (0.45 + 0.55 * smoothstep(8, 28, v));
@@ -5712,7 +5745,8 @@ class DriveFx {
       K.d += du * 62 * k * dt;
       while (K.d > 1) { K.d--; const q = rear[R() < 0.5 ? 0 : 1], c = sand ? [0.86, 0.72, 0.50] : [0.55, 0.47, 0.34], big = 0.7 + R() * 0.6;
         this.emit(q[0] + (R() - 0.5) * 0.6, q[1] + 0.15, q[2] + (R() - 0.5) * 0.6, s.vx * 0.16 + (R() - 0.5) * 2.2, 0.8 + R() * 1.7, s.vz * 0.16 + (R() - 0.5) * 2.2, 0.42 * big, 3.0 * big, 0.9 + R() * 0.9, 0.66, ...c, 0, 0.5, 1.7, q[1]);
-        if (R() < 0.4) this.emit(q[0], q[1] + 0.12, q[2], s.vx * 0.45 + (R() - 0.5) * 3, 2 + R() * 3, s.vz * 0.45 + (R() - 0.5) * 3, 0.05 + R() * 0.06, 0.05, 0.7, 0.95, c[0] * 0.55, c[1] * 0.55, c[2] * 0.5, 0, 9.8, 0.3, q[1] - 0.6); }
+        const dig = 0.35 + 0.65 * Math.max(slide, car.throttleOn && s.gear < 3 ? 0.8 : 0);                            // clods thrown up and back, more when the wheels dig in
+        for (let i = 0; i < 2; i++) if (R() < dig) this.emit(q[0] + (R() - 0.5) * 0.3, q[1] + 0.12, q[2] + (R() - 0.5) * 0.3, s.vx * 0.5 - fx * dig * (2 + R() * 4) + (R() - 0.5) * 3, 1.8 + R() * 4 * dig, s.vz * 0.5 - fz * dig * (2 + R() * 4) + (R() - 0.5) * 3, 0.035 + R() * 0.075, 0.04, 0.75, 0.95, c[0] * 0.5, c[1] * 0.48, c[2] * 0.42, 0, 9.8, 0.3, q[1] - 0.6); }
       if (K.air && !s.air) for (let i = 0; i < 16 * k; i++) { const a = R() * 6.28; this.emit(p.x + Math.sin(a) * 1.2, p.y + 0.1, p.z + Math.cos(a) * 1.2, s.vx * 0.3 + Math.sin(a) * 3, 0.6 + R(), s.vz * 0.3 + Math.cos(a) * 3, 0.4, 2.2, 0.8 + R() * 0.4, 0.34, 0.8, 0.76, 0.7, 0, 0.5, 2, p.y); }   // landing
       // sparks along the barrier
       if (s.wall && v > 6) K.sp += Math.min(1, v / 30) * 130 * k * dt;
@@ -7235,7 +7269,7 @@ class PostFX {
         gl_FragColor = vec4(s, 1.0);
       }`, { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } });
     this.comp = sh(`
-      uniform sampler2D tScene, tBloom1, tBloom2; uniform vec2 texel; uniform float bloom, exposure, fxaa, radial, aspect; uniform vec3 sunUV; varying vec2 vUv;
+      uniform sampler2D tScene, tBloom1, tBloom2; uniform vec2 texel; uniform sampler2D tAO, tDust; uniform float ao; uniform float bloom, exposure, fxaa, radial, aspect; uniform vec3 sunUV; varying vec2 vUv;
       ${GRADE_GLSL}
       vec3 fxaaSample(vec2 uv) {
         vec3 nw = texture2D(tScene, uv + vec2(-1.0, -1.0) * texel).rgb, ne = texture2D(tScene, uv + vec2(1.0, -1.0) * texel).rgb;
@@ -7257,6 +7291,7 @@ class PostFX {
           vec2 dv = vUv - vec2(0.5, 0.46); float e = smoothstep(0.24, 0.72, length(dv * vec2(1.25, 1.0))) * radial;
           if (e > 0.01) { vec3 b = c; for (int i = 1; i < 7; i++) b += texture2D(tScene, vUv - dv * (e * 0.014 * float(i))).rgb; c = b / 7.0; }
         }
+        if (ao > 0.5) { float k = mix(texture2D(tAO, vUv).r, 1.0, min(1.0, texture2D(tDust, vUv).a * 1.15)); c *= pow(vec3(k), vec3(1.0, 0.95, 0.86)); }      // shade where things meet, a little blue like the sky that still reaches it
         c += (texture2D(tBloom1, vUv).rgb * 0.55 + texture2D(tBloom2, vUv).rgb * 0.95) * bloom;
         if (sunUV.z > 0.01) {                                                              // light shafts: the glow map smeared away from the sun
           vec2 st = (sunUV.xy - vUv) / 14.0, uv = vUv + st * fract(sin(dot(vUv, vec2(12.9898, 78.233))) * 43758.5453); vec3 r = vec3(0.0); float w = 1.0;
@@ -7270,7 +7305,44 @@ class PostFX {
         c *= 1.0 - dot(q, q) * 0.5;                                                        // subtle vignette
         gl_FragColor = vec4(c, 1.0);
       }`, { tScene: { value: null }, tBloom1: { value: null }, tBloom2: { value: null }, texel: { value: new THREE.Vector2() },
-            bloom: { value: NIGHT ? 0.85 : 0.62 }, exposure: { value: Look.EXPOSURE }, fxaa: { value: this.msaa ? 0 : 1 }, radial: { value: 0 }, aspect: { value: 1 }, sunUV: { value: new THREE.Vector3() } });
+            bloom: { value: NIGHT ? 0.85 : 0.62 }, exposure: { value: Look.EXPOSURE }, fxaa: { value: this.msaa ? 0 : 1 }, tAO: { value: null }, tDust: { value: null }, ao: { value: 0 }, radial: { value: 0 }, aspect: { value: 1 }, sunUV: { value: new THREE.Vector3() } });
+    // Ambient occlusion: solid materials write their distance into the picture's alpha (LK_DEPTH), so no second pass over
+    // the scene is needed. Half size: 12 taps on a spiral, then a blur that stops at edges.
+    this.ao = null; this.keepA = false;
+    if (half && !QUALITY.extreme) {
+      this.ao = [new THREE.WebGLRenderTarget(1, 1, bo), new THREE.WebGLRenderTarget(1, 1, bo)];
+      this.aoMat = sh(`
+        uniform sampler2D tScene; uniform vec2 res, tanv; varying vec2 vUv;
+        vec3 P(vec2 uv) { uv = (floor(uv * res) + 0.5) / res; return normalize(vec3((uv * 2.0 - 1.0) * tanv, -1.0)) * texture2D(tScene, uv).a; }
+        vec3 N(vec3 p, float w) {
+          vec2 e = w / res; vec3 l = p - P(vUv - vec2(e.x, 0.0)), r = P(vUv + vec2(e.x, 0.0)) - p, b = p - P(vUv - vec2(0.0, e.y)), t = P(vUv + vec2(0.0, e.y)) - p;
+          return normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(b.z) < abs(t.z) ? b : t));
+        }
+        void main() {
+          vec3 p = P(vUv); float d = length(p);
+          if (d < 1.6 || d > 130.0) { gl_FragColor = vec4(1.0, d, 0.0, 1.0); return; }        // (sky and unmarked things hold 1)
+          float px = res.y / (tanv.y * d); vec3 n = N(p, 3.0), m = N(p, floor(clamp(0.06 * px, 3.0, 16.0))); if (dot(n, m) > 0.7) n = m;      // the wide one is steady, the narrow one right on thin things
+          float R = mix(1.1, 3.6, smoothstep(6.0, 45.0, d)), s = 0.0, a0 = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), bias = 0.06 + d * 0.004;
+          vec2 k = min(vec2(R / d) / tanv * 0.5, vec2(0.16));
+          for (int i = 0; i < 12; i++) {
+            float f = (float(i) + 0.6) / 12.0, a = a0 + float(i) * 2.39996; vec3 v = P(vUv + vec2(cos(a), sin(a)) * f * k) - p; float dd = dot(v, v);
+            s += max(0.0, dot(v, n) - bias) / (dd + 0.04) * max(0.0, 1.0 - dd / (R * R));
+          }
+          float ao = 1.0 / (1.0 + s * R * 0.42 + s * s * R * R * 0.12); ao = max(ao, 0.22);
+          gl_FragColor = vec4(mix(ao, 1.0, smoothstep(70.0, 130.0, d)), d, 0.0, 1.0);
+        }`, { tScene: { value: null }, res: { value: new THREE.Vector2() }, tanv: { value: new THREE.Vector2() } });
+      this.aoBlur = sh(`
+        uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
+        void main() { vec4 c = texture2D(tDiffuse, vUv); float s = c.r, w = 1.0;
+          for (int i = -2; i <= 2; i++) { if (i == 0) continue; vec2 q = texture2D(tDiffuse, vUv + dir * float(i)).rg; float k = max(0.0, 1.0 - abs(q.g - c.g) / (0.12 + c.g * 0.025)); s += q.r * k; w += k; }
+          gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }`, { tDiffuse: { value: null }, dir: { value: new THREE.Vector2() } });
+      // smoke and dust lie over that shade: how much of the picture they cover, at quarter size
+      this.dust = new THREE.WebGLRenderTarget(1, 1, bo); this.dustScene = new THREE.Scene(); this.dustOf = null;
+      // see-through things (smoke, glass, glows) must leave that distance alone
+      const gl = renderer.getContext(), f = gl.blendFunc.bind(gl), fs = gl.blendFuncSeparate.bind(gl);
+      gl.blendFunc = (a, b) => this.keepA ? fs(a, b, gl.ZERO, gl.ONE) : f(a, b);
+      gl.blendFuncSeparate = (a, b, c, d) => this.keepA ? fs(a, b, gl.ZERO, gl.ONE) : fs(a, b, c, d);
+    }
     this.speed = 0; this.sunDir = null; this._sw = new THREE.Vector3(); this._fw = new THREE.Vector3();
     this.size = new THREE.Vector2();
     this.setSize();
@@ -7282,14 +7354,37 @@ class PostFX {
     this.scene.setSize(w, h);
     this.a1.setSize(w >> 1, h >> 1); this.b1.setSize(w >> 1, h >> 1);
     this.a2.setSize(w >> 2, h >> 2); this.b2.setSize(w >> 2, h >> 2);
+    if (this.ao) { for (const t of this.ao) t.setSize(w >> 1, h >> 1); this.aoMat.uniforms.res.value.set(w, h); this.dust.setSize(w >> 2, h >> 2); this.dustClean = false; }
     this.comp.uniforms.texel.value.set(1 / w, 1 / h);
   }
 
   pass(mat, target) { this.quad.material = mat; this.r.setRenderTarget(target); this.r.render(this.fsScene, this.cam); }
 
+  /** Solid materials with fog write their distance for the ambient occlusion. Call when things were added to the scene. */
+  mark(root) {
+    if (this.ao) root.traverse(o => { if (o.material) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (!m.transparent && m.fog !== false && !m.userData.lkd) { m.userData.lkd = 1; m.defines = Object.assign(m.defines || {}, { LK_DEPTH: 1 }); m.needsUpdate = true; } });
+  }
+
   render(scene, camera, target = null) {
     const r = this.r;
+    if (this.ao) { this.keepA = true; r.state.setBlending(THREE.MultiplyBlending); }                 // (switching mode makes three set its blend functions again)
     r.setRenderTarget(this.scene); r.render(scene, camera);
+    if (this.ao) {
+      this.keepA = false; r.state.setBlending(THREE.MultiplyBlending);
+      const A = this.aoMat.uniforms, t = Math.tan(camera.fov * Math.PI / 360), D = this.aoBlur.uniforms, w = this.ao[0].width, h = this.ao[0].height;
+      A.tScene.value = this.scene.texture; A.tanv.value.set(t * camera.aspect, t); this.pass(this.aoMat, this.ao[0]);
+      D.tDiffuse.value = this.ao[0].texture; D.dir.value.set(1 / w, 0); this.pass(this.aoBlur, this.ao[1]);
+      D.tDiffuse.value = this.ao[1].texture; D.dir.value.set(0, 1 / h); this.pass(this.aoBlur, this.ao[0]);
+      this.comp.uniforms.tAO.value = this.ao[0].texture; this.comp.uniforms.tDust.value = this.dust.texture;
+      const on = this.dustOf && this.dustOf.visible;
+      if (on || !this.dustClean) {
+        const a = r.getClearAlpha(), au = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.getClearColor(this._cc || (this._cc = new THREE.Color())); r.setClearColor(0x000000, 0);
+        if (on && !this.dustScene.children.length) { const m = new THREE.Mesh(this.dustOf.geometry, this.dustOf.material); m.frustumCulled = false; this.dustScene.add(m); }
+        this.dustScene.visible = !!on; this.dustScene.fog = scene.fog;
+        r.setRenderTarget(this.dust); r.render(this.dustScene, camera); r.setClearColor(this._cc, a); r.shadowMap.autoUpdate = au; this.dustClean = !on;
+      }
+    }
+    this.comp.uniforms.ao.value = this.ao && this.aoOn !== false ? 1 : 0;
     this.bright.uniforms.tDiffuse.value = this.scene.texture; this.pass(this.bright, this.a1);
     const B = this.blur.uniforms, w1 = this.a1.width, h1 = this.a1.height, w2 = this.a2.width, h2 = this.a2.height;
     B.tDiffuse.value = this.a1.texture; B.dir.value.set(1 / w1, 0); this.pass(this.blur, this.b1);
@@ -9631,7 +9726,7 @@ class FreeWorld {
       grip += sg / 4; drag += sd / 4; top += st / 4; shake += S.shake / 4; off += S.off / 4;
       if (g.surf === 'cobble') cob += 0.25;
     }
-    s.cobble = cob;
+    s.cobble = cob; s.ground = SS[this.g.surf] && SS[this.g.surf].off ? this.g.surf : 'grass';
     const o = this._sf || (this._sf = {});
     o.grip = road.grip * grip; o.drag = road.drag + drag; o.top = road.topSpeedMul * top; o.shake = shake; o.off = off;
     return o;
@@ -10959,6 +11054,7 @@ class Game {
     this.line = new RacingLine(this.track);              // (last: the tests wait for it)
     await this.progress(0.9, X ? 'Compiling Extreme shaders (can take a while)' : 'Compiling shaders');
     this.resize();
+    if (this.postFx && this.postFx.mark) { this.postFx.mark(this.scene); this.postFx.dustOf = this.driveFx && this.driveFx.mesh; }
     this.renderer.compile(this.scene, this.camera);
     if (this.post) this.renderWorld();
     await this.progress(1, 'Ready');
@@ -11198,7 +11294,7 @@ class Game {
     if (on) this.ensureCity();
     this.freeOn = on; this.wasCity = false; this.district = null;
     if (this.cityView) this.cityView.setVisible(on);
-    if (on && !this.cityCompiled) { this.cityCompiled = true; this.cityView.warm(this.renderer, this.scene, this.camera, this.traffic.meshes); }
+    if (on && !this.cityCompiled) { this.cityCompiled = true; if (this.postFx && this.postFx.mark) this.postFx.mark(this.scene); this.cityView.warm(this.renderer, this.scene, this.camera, this.traffic.meshes); }
     if (this.track.gate) this.track.gate.visible = !on;
     if (this.crashes) this.crashes.clear();
     if (this.traffic) { this.traffic.clear(); this.traffic.setDensity(on ? Settings.data.traffic : 'off'); }
@@ -11340,6 +11436,7 @@ class Game {
     this.carKey = key;
     this.car = new Car(cfg, this.scene, this.world.envMap, this.Q, cfg.colors[colorIndex]);
     if (this.reflect) this.reflect.attach(this.car);
+    if (this.postFx && this.postFx.mark) this.postFx.mark(this.car.model.root);
     this.car.manual = Settings.data.transmission === 'manual';
     this.car.handling = { style: Settings.data.handling, assist: Settings.data.assist };
     this.state = 'race'; this.paused = false;
@@ -11367,6 +11464,7 @@ class Game {
     if (this.raceOpts.mode === 'race') {
       this.race = new Race(this, this.raceOpts);
       this.race.setup(this.carKey, this.carColor);
+      if (this.postFx && this.postFx.mark) this.postFx.mark(this.scene);
       this.makeTags();
       this.sound.setOpponents(this.race);
       this.intro = CONFIG.race.introTime; this.countdown = 0;
