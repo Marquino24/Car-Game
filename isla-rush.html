@@ -11828,9 +11828,9 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
   /** Instances in view, the ones whose shadow can reach the shadow box first; far houses in their light version. Redone after a few metres or degrees. */
   cull(cam, car, sun) {
     if (this.Q.carReflections || !this.group.visible) return;
-    const p = cam.position, e = cam.matrixWorld.elements, L = this.cullKey, fx = -e[8], fy = -e[9], fz = -e[10];
-    for (const m of this.city.marks.crowdMeshes) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < 260; }
-    for (const [m, range, from] of this.city.marks.nearMeshes) { const s = m.geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < range && d >= from; }
+    const near = this.g && this.g.ease ? this.g.ease.near : 1, p = cam.position, e = cam.matrixWorld.elements, L = this.cullKey, fx = -e[8], fy = -e[9], fz = -e[10];
+    for (const m of this.city.marks.crowdMeshes) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < 260 * near; }
+    for (const [m, range, from] of this.city.marks.nearMeshes) { const s = m.geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < range * near && d >= from * near; }
     if (L && Math.abs(L[0] - p.x) + Math.abs(L[1] - p.y) + Math.abs(L[2] - p.z) < 5 && L[3] * fx + L[4] * fy + L[5] * fz > 0.9994 && L[6] === cam.fov) return;
     this.cullKey = [p.x, p.y, p.z, fx, fy, fz, cam.fov];
     const F = (this._f || (this._f = new THREE.Frustum())).setFromProjectionMatrix((this._m4 || (this._m4 = new THREE.Matrix4())).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
@@ -14888,25 +14888,27 @@ class Game {
 
   /** Extreme only: below 30 fps for 5 s while driving → offer Ultra (once per session). */
   /** Low / Medium / High: if a race stays under 45 fps for 3 s, draw slightly fewer pixels (never under 78%), and only then drop the glow.
+   *  In the city the last step brings the small things (parked cars, single leaves, people) closer before they appear.
    *  A step that does not make it at least 8% faster (a screen capped at 30, a slow CPU) is undone. For this visit only. */
   easeOff(dt) {
-    const E = this.ease || (this.ease = { scale: 1, noGlow: false, step: 0, low: 0, warm: 0, avg: 0, trial: null, done: false });
+    const E = this.ease || (this.ease = { scale: 1, noGlow: false, near: 1, step: 0, low: 0, warm: 0, avg: 0, trial: null, done: false });
     if (E.done || this.state !== 'race' || this.paused || this.results || this.photoOn || document.hidden || dt <= 0 || dt >= 0.1) { E.low = 0; return; }
     if ((E.warm += dt) < 4) return;                                     // (the first seconds still compile and upload)
     E.avg = E.avg ? E.avg * 0.95 + dt * 0.05 : dt;
-    const set = (scale, noGlow) => { E.scale = scale; E.noGlow = noGlow; this.applySettings(); this.resize(); E.avg = 0; E.low = 0; };
+    const set = (scale, noGlow, near) => { E.scale = scale; E.noGlow = noGlow; E.near = near; this.applySettings(); this.resize(); E.avg = 0; E.low = 0; };
     if (E.trial) {
       if ((E.trial.t += dt) < 2.5) return;
       const t = E.trial, before = t.avg; E.trial = null;
-      if (E.avg > before / 1.06) { set(t.scale, t.noGlow); E.done = true; }
+      if (E.avg > before / 1.06) { set(t.scale, t.noGlow, t.near); if (t.last) E.done = true; else E.step = 99; }      // (fewer pixels did not help: too much to draw, so straight to the last step)
       return;
     }
     E.low = E.avg > 1 / 45 ? E.low + dt : 0;
     if (E.low < 3) return;
-    const steps = [[0.88, E.noGlow], [0.78, E.noGlow], ...(this.glowOptional && Settings.data.glow ? [[0.78, true]] : [])];
-    if (E.step >= steps.length) { E.done = true; return; }
-    const now = { avg: E.avg, scale: E.scale, noGlow: E.noGlow, t: 0 }, [sc, ng] = steps[E.step++];
-    set(sc, ng); E.trial = now;
+    const steps = [[0.88, E.noGlow], [0.78, E.noGlow], ...(this.glowOptional && Settings.data.glow ? [[0.78, true]] : [])], last = E.step >= steps.length;
+    if (last && !this.freeOn) return;
+    const now = { avg: E.avg, scale: E.scale, noGlow: E.noGlow, near: E.near, t: 0, last }, [sc, ng] = last ? [E.scale, E.noGlow] : steps[E.step++];
+    if (last && E.near < 1) { E.done = true; return; }
+    set(sc, ng, last ? 0.6 : E.near); E.trial = now;
   }
 
   /** Settings -> Show frame rate: averaged over half a second, with the draw scale (see easeOff). */
