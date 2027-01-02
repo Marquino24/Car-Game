@@ -6038,7 +6038,7 @@ class Sound {
     // the monorail humming by overhead
     { const M = g.cityView && g.cityView.metro; let k = 0, v = 0; if (M) for (const T of M.trains) { const d = Math.hypot(T.x - s.x, T.z - s.z), q = (1 - smoothstep(8, 130, d)) * Math.min(1, T.v / 12); if (q > k) { k = q; v = T.v; } } set(this.railS.g.gain, 0.16 * k, 0.15); this.railS.f.frequency.setTargetAtTime(220 + v * 16, now, 0.2); }
     // the stadium crowd, the carousel's waltz
-    { const A = city.arena, d = Math.hypot(A.cx - s.x, A.cz - s.z), F = g.cityView && g.cityView.fields; this.fansK *= Math.exp(-dt * 0.55); set(this.fansS.g.gain, (0.055 + 0.03 * Math.sin(this.t * 0.7) + 0.34 * this.fansK) * (1 - smoothstep(45, 170, d)), 0.12); this.fansS.f.frequency.setTargetAtTime(700 + 500 * this.fansK, now, 0.1);
+    { const A = city.arena, d = Math.min(Math.hypot(A.cx - s.x, A.cz - s.z), 30 + Math.hypot(-2832 - s.x, 645 - s.z)), F = g.cityView && g.cityView.fields; this.fansK *= Math.exp(-dt * 0.55); set(this.fansS.g.gain, (0.055 + 0.03 * Math.sin(this.t * 0.7) + 0.34 * this.fansK) * (1 - smoothstep(45, 170, d)), 0.12); this.fansS.f.frequency.setTargetAtTime(700 + 500 * this.fansK, now, 0.1);
       if (F) { const R = city.rides, c = R.carousel, k = 1 - smoothstep(14, 95, Math.hypot(c.x - s.x, c.z - s.z)); if ((this.waltz.t -= dt) <= 0) { this.waltz.t = 0.2; const i = this.waltz.n++ % 48, b = Math.floor(i / 6) % 8, ROOT = [0, 0, 7, 7, 7, 7, 0, 0][b], MEL = [16, -1, 19, -1, 24, -1, 23, -1, 19, -1, 16, -1, 17, -1, 14, -1, 23, -1, 21, -1, 19, 17, 14, -1, 14, -1, 17, -1, 23, -1, 26, -1, 23, -1, 17, -1, 16, -1, 19, -1, 28, -1, 24, -1, 12, -1, -1, -1][i], hz = (q) => 261.63 * Math.pow(2, q / 12); if (k > 0.02) { const v = 0.05 * k; if (MEL >= 0) this.tone('triangle', hz(MEL), hz(MEL), 0.34, v, this.cityBus); if (i % 6 === 0) this.tone('triangle', hz(ROOT - 12), hz(ROOT - 12), 0.3, v * 0.9, this.cityBus); else if (i % 2 === 0) for (const q of ROOT ? [-1, 2, 5] : [0, 4, 7]) this.tone('triangle', hz(q), hz(q), 0.16, v * 0.35, this.cityBus); } } } }
     // distant horns: a two-note honk somewhere off to one side, more often in heavy traffic
     if (tr.max && (this.hornT -= dt) <= 0) {
@@ -12925,7 +12925,7 @@ class CityActivities {
     // ---- drift zones ----
     const zone = city.zones.find(z => z.rect ? s.x > z.rect.x0 && s.x < z.rect.x1 && s.z > z.rect.z0 && s.z < z.rect.z1 : Math.hypot(s.x - z.circle[0], s.z - z.circle[1]) < z.circle[2]) || null;
     if (zone && Math.abs(s.y - zone.y) > 4) { /* on the highway above: not in it */ }
-    else if (zone && !this.run) {
+    else if (zone && !this.run && !(this.g.jobs && this.g.jobs.job && this.g.jobs.job.kind === 'drift')) {
       this.run = { zone, pts: 0, t: 0, still: 0 };
       const b = this.rec.zone[zone.name];
       hud.showBanner(zone.name, 'drift to score' + (b ? ' · best ' + fmtPts(b) : ''), 2.5);
@@ -13216,12 +13216,13 @@ function resetAllRecords() {
  * ===================================================================== */
 const JOBS = {
   start: { r: 6, kmh: 30 },                                          // m, km/h: how close and how slow starts one
-  colors: { taxi: 0xffc21f, drop: 0x3ddc84, race: 0xff3b4e, sprint: 0x35b6ff, ride: 0xff5fa8 },
-  letter: { taxi: 'T', drop: 'D', race: 'R', sprint: 'S', ride: '\u2605' },
-  title: { taxi: 'Taxi rank', drop: 'Delivery', race: 'Street race', sprint: 'Sprint', ride: 'Ride' },
+  colors: { taxi: 0xffc21f, drop: 0x3ddc84, race: 0xff3b4e, sprint: 0x35b6ff, ride: 0xff5fa8, drift: 0xb45cff },
+  letter: { taxi: 'T', drop: 'D', race: 'R', sprint: 'S', ride: '\u2605', drift: '\u221e' },
+  title: { taxi: 'Taxi rank', drop: 'Delivery', race: 'Street race', sprint: 'Sprint', ride: 'Ride', drift: 'Drift show' },
   stops: [['the Hotel', -2730, -650], ['the Market', -2730, -590], ['the Hospital', -2730, -410], ['the School', -2730, -290], ['the Cathedral', -2760, -80], ['the Port gate', -2590, 640], ['the Malecón', -2300, -712], ['the sea view', -1500, -712], ['Downtown', -1760, -540], ['the big roundabout', -1830, -340], ['the offices', -1580, -60], ['the north side', -1850, 347], ['the villas', -2000, 680], ['the Funfair', -2352, 680], ['the Stadium', -1912, 720], ['the east road', -1236, 60], ['Old Town west', -3000, 40], ['the circuit', -690, -560]],
   taxi: [[-2730, -560, 'Hotel rank'], [-2120, -440, 'Downtown rank'], [-2460, 120, 'Old Town rank'], [-1580, 100, 'East rank']],
   rides: [[-2235, 674, 'La Serpiente', 'coaster'], [-2101, 680, 'Big wheel', 'wheel'], [-2240, 711, 'The swinging ship', 'ship'], [-2184, 711, 'Chair swings', 'swings'], [-2127, 711, 'Drop tower', 'tower']],
+  drift: { at: [-2759, 645], secs: 60, medal: { gold: [12000, 5000], silver: [7000, 2500], bronze: [3000, 1000] } },   // points, first-time prize
   drop: [[-2520, 640, 'Port freight'], [-1940, -620, 'Parcel office'], [-2640, -50, 'Old Town bakery']],
   // ways: corner points joined over the road graph. loop: laps
   races: [
@@ -13295,7 +13296,7 @@ const GOALS = {
   daily: [
     { k: 'fares', n: 3, pay: 2500, kind: 'job', t: 'Take 3 taxi passengers' }, { k: 'fares', n: 5, pay: 4000, kind: 'job', t: 'Take 5 taxi passengers' }, { k: 'rounds', n: 1, pay: 2000, kind: 'job', t: 'Finish a delivery round' }, { k: 'drops', n: 5, pay: 2500, kind: 'job', t: 'Deliver 5 parcels' },
     { k: 'streetraces', n: 2, pay: 3000, kind: 'race', t: 'Finish 2 street races' }, { k: 'wins', n: 1, pay: 3500, kind: 'race', t: 'Win a street race' }, { k: 'medals', n: 2, pay: 2800, kind: 'race', t: 'Earn 2 sprint medals' }, { k: 'podium', n: 1, pay: 3000, kind: 'race', t: 'Finish a circuit race in the top 3' }, { k: 'races', n: 2, pay: 2800, kind: 'race', t: 'Finish 2 circuit races' },
-    { k: 'passes', n: 20, pay: 2000, kind: 'drive', t: 'Make 20 close passes' }, { k: 'goals', n: 5, pay: 1800, kind: 'drive', t: 'Score 5 goals in the stadium' }, { k: 'rides', n: 2, pay: 1200, kind: 'drive', t: 'Go on 2 rides at the funfair' }, { k: 'drift', n: 6000, pay: 2500, kind: 'drive', t: 'Bank 6,000 drift points' }, { k: 'km', n: 15, pay: 1500, kind: 'drive', t: 'Drive 15 km' }, { k: 'jumps', n: 3, pay: 1500, kind: 'drive', t: 'Land 3 jumps' }, { k: 'traps', n: 3, pay: 1500, kind: 'drive', t: 'Flash 3 speed traps' }, { k: 'escapes', n: 1, pay: 3500, kind: 'drive', t: 'Escape the police' },
+    { k: 'passes', n: 20, pay: 2000, kind: 'drive', t: 'Make 20 close passes' }, { k: 'goals', n: 5, pay: 1800, kind: 'drive', t: 'Score 5 goals in the stadium' }, { k: 'rides', n: 2, pay: 1200, kind: 'drive', t: 'Go on 2 rides at the funfair' }, { k: 'drift', n: 6000, pay: 2500, kind: 'drive', t: 'Bank 6,000 drift points' }, { k: 'shows', n: 1, pay: 2000, kind: 'drive', t: 'Win a medal in the drift show' }, { k: 'km', n: 15, pay: 1500, kind: 'drive', t: 'Drive 15 km' }, { k: 'jumps', n: 3, pay: 1500, kind: 'drive', t: 'Land 3 jumps' }, { k: 'traps', n: 3, pay: 1500, kind: 'drive', t: 'Flash 3 speed traps' }, { k: 'escapes', n: 1, pay: 3500, kind: 'drive', t: 'Escape the police' },
   ],
   allThree: 4000,
   once: [
@@ -13308,7 +13309,7 @@ const GOALS = {
     { id: 'pass1', k: 'passes', n: 50, pay: 2500, name: 'Too close', t: '50 close passes' }, { id: 'pass2', k: 'passes', n: 500, pay: 15000, name: 'Paint thief', t: '500 close passes' },
     { id: 'cop1', k: 'escapes', n: 1, pay: 2000, name: 'Gone', t: 'Escape the police' }, { id: 'cop2', k: 'escapes', n: 10, pay: 15000, name: 'They know the car', t: 'Escape the police 10 times' }, { id: 'cop3', k: 'takedowns', n: 10, pay: 6000, name: 'Paperwork', t: 'Put 10 police cars out' },
     { id: 'win1', k: 'podium', n: 3, pay: 3000, name: 'On the podium', t: '3 top-three finishes on the circuit' }, { id: 'win2', k: 'racewins', n: 5, pay: 12000, name: 'Island champion', t: 'Win 5 circuit races' },
-    { id: 'dr1', k: 'drift', n: 50000, pay: 5000, name: 'Sideways', t: '50,000 drift points' }, { id: 'dr2', k: 'drift', n: 500000, pay: 25000, name: 'Smoke signals', t: '500,000 drift points' }, { id: 'jmp', k: 'jumps', n: 15, pay: 4000, name: 'Hang time', t: '15 jumps' },
+    { id: 'dr1', k: 'drift', n: 50000, pay: 5000, name: 'Sideways', t: '50,000 drift points' }, { id: 'dr2', k: 'drift', n: 500000, pay: 25000, name: 'Smoke signals', t: '500,000 drift points' }, { id: 'dr3', k: 'showGold', n: 1, pay: 6000, name: 'Crowd pleaser', t: 'Gold in the drift show at the port' }, { id: 'jmp', k: 'jumps', n: 15, pay: 4000, name: 'Hang time', t: '15 jumps' },
     { id: 'km1', k: 'km', n: 50, pay: 3000, name: 'Round the island', t: 'Drive 50 km' }, { id: 'km2', k: 'km', n: 500, pay: 20000, name: 'Needs an oil change', t: 'Drive 500 km' },
     { id: 'cup1', k: 'cups', n: 1, pay: 3000, name: 'Silverware', t: 'Win a trophy in the career' }, { id: 'cup2', k: 'cups', n: 5, pay: 30000, name: 'Full cabinet', t: 'A trophy in all 5 cups' },
     { id: 'car1', k: 'bought', n: 1, pay: 3000, name: 'New toy', t: 'Buy your first car' }, { id: 'car2', k: 'cars', n: 5, pay: 25000, name: 'Collector', t: 'Own 8 cars' }, { id: 'max', k: 'maxed', n: 1, pay: 10000, name: 'Nothing left to bolt on', t: 'Upgrade one car to the maximum' },
@@ -13491,6 +13492,7 @@ class CityJobs {
     this.mat = (map, col, o = {}) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, ...o }); this.ringT = ringT; this.colT = colT;
     for (const k of ['taxi', 'drop']) JOBS[k].forEach(([x, z, name], i) => this.marks.push(this.mark(k, x, z, name, { i })));
     for (const [x, z, name, id] of JOBS.rides) this.marks.push(this.mark('ride', x, z, name, { id }));
+    this.marks.push(this.mark('drift', JOBS.drift.at[0], JOBS.drift.at[1], 'Drift Park', {}));
     for (const r of JOBS.races) this.marks.push(this.mark('race', r.way[0][0], r.way[0][1], r.name, { def: r }));
     for (const r of JOBS.sprints) this.marks.push(this.mark('sprint', r.way[0][0], r.way[0][1], r.name, { def: r }));
     this.target = this.mark('goal', 0, 0, '', {}); this.target.root.visible = false;
@@ -13509,7 +13511,7 @@ class CityJobs {
   }
   mark(kind, x, z, name, extra) {
     const col = kind === 'goal' ? 0xc65bff : JOBS.colors[kind]; let h = 0;
-    if (kind !== 'goal' && kind !== 'ride') { const r = this.city.nearestRoad(x, z), q = Math.min(3, r.r ? r.r.hw * 0.45 : 3); h = Math.atan2(r.dx, r.dz); x = r.x - r.dz * q; z = r.z + r.dx * q; }   // in the lane on the right
+    if (kind !== 'goal' && kind !== 'ride' && kind !== 'drift') { const r = this.city.nearestRoad(x, z), q = Math.min(3, r.r ? r.r.hw * 0.45 : 3); h = Math.atan2(r.dx, r.dz); x = r.x - r.dz * q; z = r.z + r.dx * q; }   // in the lane on the right
     const y = kind === 'goal' ? 0 : this.groundY(x, z, this.city.base(x, z) + 0.5) + CITY_LIFT, root = new THREE.Group(), R = JOBS.start.r, ring = new THREE.Mesh(this.ringG, this.mat(this.ringT, col)), colm = new THREE.Mesh(this.colG, this.mat(this.colT, col, { blending: NIGHT ? THREE.AdditiveBlending : THREE.NormalBlending }));
     ring.scale.set(R, 1, R); ring.position.y = 0.06; ring.renderOrder = 5; colm.scale.set(R * 0.9, kind === 'goal' ? 14 : 3.4, R * 0.9); colm.renderOrder = 6; root.add(ring, colm);
     let icon = null; if (kind !== 'goal') { const tx = canvasTexture(96, 96, (c) => { c.fillStyle = '#' + new THREE.Color(col).getHexString(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.arc(48, 48, 42, 0, 7); c.fill(); c.stroke(); c.fillStyle = kind === 'taxi' ? '#20242b' : '#fff'; c.font = 'italic 900 62px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(JOBS.letter[kind], 46, 52); });
@@ -13538,6 +13540,7 @@ class CityJobs {
     if (k === 'ride') { const f = this.g.cityView.fields; this.job = { kind: k, id: m.id, name: m.name, t: 0, fields: f }; f.board(this.job); }
     else if (k === 'taxi') { this.job = { kind: k, streak: 0, sum: 0, fares: 0, phase: 'ride' }; this.ride(m.x, m.z); }
     else if (k === 'drop') this.startDrop(m);
+    else if (k === 'drift') this.startDrift(m);
     else this.startRun(m);
   }
   road(x0, z0, x1, z1) { const p = this.g.cityMap.find(x0, z0, x1, z1); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
@@ -13593,6 +13596,28 @@ class CityJobs {
     if (race) this.makeRivals(j);
     this.setCp(); const b = race ? this.got.race[def.id] : this.got.sprint[def.id], p = this.par(def);
     g.hud.showBanner(def.name, (race ? `${(L.len / 1000).toFixed(1)} km \u00b7 3 rivals` : `${(L.len / 1000).toFixed(1)} km \u00b7 gold ${clockText(p * JOBS.medal.gold[0], 1)}`) + (b ? ` \u00b7 your best ${clockText(b, 1)}` : ''), 3.2);
+  }
+  /* ---------- the drift show: sixty seconds, only what you slide on the course counts ---------- */
+  startDrift() {
+    const g = this.g, D = JOBS.drift, b = this.got.drift || 0; this.job = { kind: 'drift', count: 3.6, left: D.secs, sum: 0, cur: 0, pts: 0, lap: 0, was: false, out: 0 }; g.drift.reset(); g.nitro.reset(); g.activities.run = null;
+    g.hud.showBanner('Drift show', `${D.secs} seconds \u00b7 stay on the course \u00b7 gold ${fmtPts(D.medal.gold[0])}` + (b ? ` \u00b7 your best ${fmtPts(b)}` : ''), 3.2);
+  }
+  driftRun(dt, s) {
+    const j = this.job, g = this.g, D = JOBS.drift, M = D.medal, dr = g.drift;
+    if (j.count > 0) { const a = Math.ceil(j.count); j.count -= dt; const n = Math.ceil(j.count); if (n !== a && n <= 3) { g.sound.ui(n ? 'beep' : 'go'); g.hud.showBanner(n ? String(n) : 'DRIFT!', '', n ? 1 : 0.9, true); } this.hud('Drift show', '', 'handbrake into the corners'); return; }
+    let q = 1e9; for (const p of this.city.course) q = Math.min(q, (p.x - s.x) ** 2 + (p.z - s.z) ** 2); const on = q < 100;       // on the tarmac between the kerbs, or half over one
+    if (dr.active) { if (!j.was) { j.cur = 0; j.pts = 0; } if (on) j.cur += Math.max(0, dr.points - j.pts); j.pts = dr.points; }
+    else if (j.was) { if (dr.lap > j.lap) j.sum += j.cur; j.cur = j.pts = 0; }
+    j.was = dr.active; j.lap = dr.lap; j.out = on ? 0 : j.out + dt; j.left -= dt; if (j.left <= 5 && Math.ceil(j.left) !== Math.ceil(j.left + dt) && j.left > 0) g.sound.ui('beep');
+    const all = j.sum + j.cur, next = ['bronze', 'silver', 'gold'].find(k => all < M[k][0]);
+    this.hud(j.out > 1 ? 'Back on the course' : 'Drift show', fmtPts(Math.round(all)), `${clockText(Math.max(0, j.left), 0)}  \u00b7  ` + (next ? `${next} at ${fmtPts(M[next][0])}` : 'gold!'), j.left / D.secs, j.left < 10);
+    if (j.left <= 0 && (!dr.active || j.left < -4)) this.driftEnd(Math.round(all));                                            // (the last slide may finish)
+  }
+  driftEnd(pts) {
+    const M = JOBS.drift.medal, L = ['gold', 'silver', 'bronze'], of = (x) => L.findIndex(k => x >= M[k][0]), old = this.got.drift || 0, m = of(pts), was = of(old), g = this.g; let pay = 0;
+    if (m >= 0) { pay = was < 0 || m < was ? M[L[m]][1] - (was < 0 ? 0 : M[L[was]][1]) : Math.round(M[L[m]][1] * 0.25 / 50) * 50; Bank.earn(pay, 'Drift show'); this.count('shows'); if (m === 0) this.count('showGold'); }
+    const best = pts > old; if (best) { this.got.drift = pts; Bank.save(); } this.stop(); this.rode = true; g.activities.run = { zone: this.city.zones[0], pts: 0, t: 0, still: 0 }; if (m >= 0) g.sound.fansK = 1;
+    g.hud.showBanner(m >= 0 ? L[m].toUpperCase() : 'TIME', `${fmtPts(pts)} pts${pay ? '  \u00b7  ' + money(pay) : '  \u00b7  bronze is ' + fmtPts(M.bronze[0])}${best && old ? '  \u00b7  new best' : ''}`, 4, true); g.sound.ui(m >= 0 ? 'tier2' : 'lost');
   }
   setCp() {
     const j = this.job, o = j.L.at(j.cps[j.cp] - 0.5); this.aim(o.x, o.z, o.y + 1); this.target.root.scale.setScalar(1.5); const end = j.L.at(j.L.loop ? j.L.lap * j.def.laps - 0.5 : j.L.len);
@@ -13684,7 +13709,7 @@ class CityJobs {
     this.build(); const g = this.g, s = g.car.state, kmh = Math.hypot(s.vx, s.vz) * 3.6, cop = g.police.phase, lively = this.city.inRegion(s.x, s.z); this.show(true); this.t += dt; this.cool -= dt; this.quitT = (this.quitT || 0) - dt; this._pk = this.pace().k;
     if (this.job && cop === 'busted') this.stop('JOB LOST', 'the police stopped you');
     if (lively) this.passes(dt, s, kmh);
-    const j = this.job; if (j) { if (j.kind === 'ride') { j.t += dt; this.hud(j.name, j.t < 6 ? 'Hold on!' : 'Enjoy the view', 'tap here twice to get off', j.fields.progress(j)); if (j.fields.done(j)) { this.stop(j.name.toUpperCase(), 'ride over', 'perfect'); this.g.goals.tally('rides'); this.g.goals.tally('ride_' + j.id); if (['coaster', 'wheel', 'ship', 'swings', 'tower'].every(q => this.g.goals.got.n['ride_' + q])) { const n = this.g.goals.got.n; if (!n.ridesAll) this.g.goals.tally('ridesAll'); } } } else if (j.kind === 'taxi') this.taxi(dt, s, kmh); else if (j.kind === 'drop') this.drop(dt, s, kmh); else this.run(dt, s, kmh); }
+    const j = this.job; if (j) { if (j.kind === 'ride') { j.t += dt; this.hud(j.name, j.t < 6 ? 'Hold on!' : 'Enjoy the view', 'tap here twice to get off', j.fields.progress(j)); if (j.fields.done(j)) { this.stop(j.name.toUpperCase(), 'ride over', 'perfect'); this.g.goals.tally('rides'); this.g.goals.tally('ride_' + j.id); if (['coaster', 'wheel', 'ship', 'swings', 'tower'].every(q => this.g.goals.got.n['ride_' + q])) { const n = this.g.goals.got.n; if (!n.ridesAll) this.g.goals.tally('ridesAll'); } } } else if (j.kind === 'taxi') this.taxi(dt, s, kmh); else if (j.kind === 'drop') this.drop(dt, s, kmh); else if (j.kind === 'drift') this.driftRun(dt, s); else this.run(dt, s, kmh); }
     if (this.job && this.job.kind !== 'race' && this.job.kind !== 'sprint') this.target.root.scale.setScalar(1);
     if (this.job && this.job.phase && !g.cityMap.pin && Math.hypot(s.x - this.target.x, s.z - this.target.z) > 30) g.cityMap.setPin(this.target.x, this.target.z, g.car);
     // markers near you, and the one you are standing at
@@ -13694,7 +13719,7 @@ class CityJobs {
     if (!at) this.rode = false;
     if (!this.job) {
       if (close && this.cool <= 0) {
-        const k = close.kind, dd = close.def, x = k === 'ride' ? 'free, all day' : k === 'taxi' ? 'fares and tips' : k === 'drop' ? '3 parcels, against the clock' : k === 'race' ? `3 rivals \u00b7 win ${money(JOBS.racePay[0] * dd.pay)}` + (this.got.race[dd.id] ? ` \u00b7 best ${clockText(this.got.race[dd.id], 1)}` : '') : this.got.sprint[dd.id] ? `best ${clockText(this.got.sprint[dd.id], 1)} \u00b7 gold ${clockText(this.par(dd) * JOBS.medal.gold[0], 1)}` : 'beat the clock for a medal';
+        const k = close.kind, dd = close.def, x = k === 'ride' ? 'free, all day' : k === 'drift' ? (this.got.drift ? `best ${fmtPts(this.got.drift)} \u00b7 gold ${fmtPts(JOBS.drift.medal.gold[0])}` : `${JOBS.drift.secs} seconds of sliding for a medal`) : k === 'taxi' ? 'fares and tips' : k === 'drop' ? '3 parcels, against the clock' : k === 'race' ? `3 rivals \u00b7 win ${money(JOBS.racePay[0] * dd.pay)}` + (this.got.race[dd.id] ? ` \u00b7 best ${clockText(this.got.race[dd.id], 1)}` : '') : this.got.sprint[dd.id] ? `best ${clockText(this.got.sprint[dd.id], 1)} \u00b7 gold ${clockText(this.par(dd) * JOBS.medal.gold[0], 1)}` : 'beat the clock for a medal';
         if (cop === 'chase' || cop === 'search') this.hud(close.name, 'Lose the police first', x); else this.hud(JOBS.title[k] + (close.name ? ' \u00b7 ' + close.name : ''), at ? (this.rode ? 'Drive out and back in' : kmh > JOBS.start.kmh ? 'Slow down' : 'Starting\u2026') : 'Stop in the ring', x);
         if (at && !this.rode && kmh < JOBS.start.kmh && cop !== 'chase' && cop !== 'search') { if ((this.holdT = (this.holdT || 0) + dt) > 0.45) { this.holdT = 0; this.start(at); } } else this.holdT = 0;
       } else this.hide();
@@ -13715,6 +13740,7 @@ class CityJobs {
   summary() {
     const o = [], n = this.got.n, par = (d) => this.par(d), M = JOBS.medal; for (const d of JOBS.races) o.push(['\u2691 ' + d.name, this.got.race[d.id] ? clockText(this.got.race[d.id], 1) : '\u2014']);
     for (const d of JOBS.sprints) { const t = this.got.sprint[d.id], m = t && ['gold', 'silver', 'bronze'].find(k => t < par(d) * M[k][0]); o.push(['\u23F1 ' + d.name, t ? clockText(t, 1) + (m ? ' ' + m : '') : '\u2014']); }
+    o.push(['\u221e Drift show', this.got.drift ? fmtPts(this.got.drift) + ' pts' : '\u2014']);
     o.push(['Taxi fares', String(n.fares || 0)], ['Parcels delivered', String(n.drops || 0)], ['Golden shells', `${this.got.shells.length} of ${JOBS.shells.length}`], ['Billboards smashed', `${this.got.boards.length} of ${JOBS.boards.length}`]); return o;
   }
 }
