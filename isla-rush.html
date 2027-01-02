@@ -10698,7 +10698,7 @@ class CityView {
     const yaw = Math.atan2(st.ux, st.uz), cx = (st.ax + st.bx) / 2, cz = (st.az + st.bz) / 2, hz = st.len / 2;
     const top = (u) => lerp(st.y0, st.y1, u);
     if (st.kind === 'deck') {
-      G.box(cx, cz, yaw, st.hw + 0.4, hz, st.y0 - 1.1, st.y0, G.hex(0xbdb8ae), st.y1, 63);
+      G.box(cx, cz, yaw, st.hw + 0.4, hz, st.y0 - 1.1, st.y0, G.hex(0x8f897f), st.y1, 63);
       G.box(cx, cz, yaw, st.hw - 0.2, hz, st.y0, st.y0 + 0.04, G.hex(0x3d3c40), st.y1 + 0.04, 1);
       for (let k = 0; k < Math.floor(st.len / 10); k++) {           // dashed lane line on the deck
         const u = (k * 10 + 2) / st.len, x = st.ax + st.ux * u * st.len, z = st.az + st.uz * u * st.len;
@@ -10706,7 +10706,7 @@ class CityView {
       }
     } else if (st.kind === 'ramp' || st.kind === 'causeway') {
       const below = st.kind === 'causeway' ? -6 : Math.min(this.city.base(st.ax, st.az), this.city.base(st.bx, st.bz)) - 0.5;
-      G.box(cx, cz, yaw, st.hw + 0.4, hz, below, st.y0 - 0.02, G.hex(st.kind === 'causeway' ? 0xc9b48f : 0xbdb8ae), st.y1 - 0.02, 62);
+      G.box(cx, cz, yaw, st.hw + 0.4, hz, below, st.y0 - 0.02, G.hex(st.kind === 'causeway' ? 0xc9b48f : 0x989287), st.y1 - 0.02, 62);
       if (st.kind === 'ramp') G.box(cx, cz, yaw, st.hw - 0.2, hz, st.y0, st.y0 + 0.05, G.hex(0x3d3c40), st.y1 + 0.05, 1);
     } else if (st.kind === 'jump') {
       G.box(cx, cz, yaw, st.hw, hz, st.y0 - 0.2, st.y0 + 0.02, G.hex(0xf2c230), st.y1 + 0.02, 63);
@@ -10718,7 +10718,8 @@ class CityView {
     if (st.rails) for (const sd of [-1, 1]) {                         // parapets
       const ro = st.kind === 'causeway' ? 8.15 : st.hw + 0.6;     // (the causeway's deck is wider than its parapets: wheels never hang off it)
       const ox = -st.uz * sd * ro, oz = st.ux * sd * ro;
-      G.box(cx + ox, cz + oz, yaw, 0.35, hz, st.y0 - 0.3, st.y0 + 1.0, G.hex(0xe8e4dc), st.y1 + 1.0, 31);
+      G.box(cx + ox, cz + oz, yaw, 0.35, hz, st.y0 - 0.3, st.y0 + 1.0, G.hex(st.kind === 'causeway' ? 0xcfc8ba : 0x9a958b), st.y1 + 1.0, 31);
+      if (st.kind !== 'causeway') for (let k = 0, n = Math.max(1, Math.round(st.len / 9)); k <= n; k++) { const u = clamp(k / n, 0.01, 0.99), x = st.ax + st.ux * u * st.len + ox, z = st.az + st.uz * u * st.len + oz; G.box(x, z, yaw, 0.43, 0.28, top(u) - 0.5, top(u) + 1.12, G.hex(0x7d776d), top(u) + 1.12, 31); }   // posts between the panels
     }
   }
   seawall(G) {
