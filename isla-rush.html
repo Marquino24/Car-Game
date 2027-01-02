@@ -137,6 +137,7 @@
   #job i { display: none; width: 170px; height: 6px; margin: 6px auto 0; background: rgba(255, 243, 223, .2); overflow: hidden; } #job.bar i { display: block; } #job u { display: block; height: 100%; background: #5bea8b; transform-origin: 0 50%; } #job.warn b { color: #ff8a80; } #job.warn u { background: #ff5a4a; }
   #wanted.on ~ #job { top: calc(88px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast { top: calc(122px + var(--st)); } #job.on ~ #zoneBox { top: calc(122px + var(--st)); }
   @media (max-width: 1000px) { #job { padding: 4px 22px 6px; min-width: 150px; } #job small, #job span { font-size: 14px; } #job b { font-size: 25px; } #job i { width: 120px; height: 5px; margin-top: 4px; } }
+  @media (max-width: 560px) and (orientation: portrait) { #job { left: calc(8px + var(--sl)); top: calc(96px + var(--st)); transform: translate(-16px, 0); text-align: left; padding: 5px 24px 7px 10px; background: linear-gradient(90deg, rgba(var(--ink-r), .7) 60%, transparent); } #job.on { transform: none; } #job i { margin-left: 0; } #wanted.on ~ #job { top: calc(150px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast, #job.on ~ #zoneBox { top: calc(190px + var(--st)); } }
   #zoneBox { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); text-align: center; display: none; padding: 5px 26px 8px; background: rgba(var(--ink-r), .62); }
   body.inzone #zoneBox { display: block; }
   #zoneBox small { display: block; font-size: 17px; }
@@ -239,6 +240,9 @@
   .trans-row { width: 370px; border: 0; }
 
   /* money and garage */
+  #radio { position: absolute; display: none; left: 0; top: 0; max-width: 190px; padding: 6px 11px 7px; border: 0; border-radius: 8px; background: rgba(var(--ink-r), .5); color: var(--cream); text-align: left; font: italic 700 16px/1.05 var(--face); white-space: nowrap; overflow: hidden; pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+  #radio b { font: inherit; } #radio b::before { content: '\266A\00a0'; color: var(--sun); } #radio small { display: block; max-height: 0; opacity: 0; font: 600 14px/1.15 var(--face); overflow: hidden; text-overflow: ellipsis; transition: max-height .25s, opacity .25s; } #radio.say small { max-height: 20px; opacity: .85; margin-top: 2px; }
+  body.racing:not(.in-menu) #radio, body.freeroam:not(.in-menu) #radio { display: block; } body.photo #radio, body.finished #radio { display: none !important; }
   #cash { position: absolute; right: calc(20px + var(--sr)); top: calc(26px + var(--st)); text-align: right; font: italic 900 34px/1 var(--face); color: #9cf0a8; opacity: 0; transform: translateX(24px); transition: opacity .3s, transform .3s; }
   #cash.on { opacity: 1; transform: none; } #cash small { display: block; font: italic 700 22px/1.1 var(--face); color: var(--cream); } #cash.minus small { color: #ff8a80; }
   body.racing:not(.touch) #cash { top: calc(178px + var(--st)); } body.touch #cash { top: calc(140px + var(--st)); font-size: 27px; } body.touch #cash small { font-size: 18px; }
@@ -429,6 +433,7 @@
   <canvas id="minimap"></canvas>
   <div id="split"></div>
   <div id="wanted"><div><i></i><i></i><i></i><i></i><i></i></div><small></small><p><b></b></p></div>
+  <button id="radio" aria-label="Change radio station"><b></b><small></small></button>
   <div id="job"><small></small><b></b><span></span><i><u></u></i></div>
   <div id="zoneBox"><small>Drift zone</small><span id="zonePts">0</span></div>
   <div id="wrongWay">Wrong way</div>
@@ -541,6 +546,10 @@
       <div class="opt" data-nav data-kind="range" data-key="engineVolume" data-min="0" data-max="100" data-inc="10" data-unit="%"><span class="lbl">Engine volume</span>
         <span class="ctl"><button class="step" data-step="-1">&minus;</button><span class="bar"><i></i></span><span class="val"></span><button class="step" data-step="1">+</button></span></div>
       <div class="opt" data-nav data-kind="range" data-key="sfxVolume" data-min="0" data-max="100" data-inc="10" data-unit="%"><span class="lbl">Effects volume</span>
+        <span class="ctl"><button class="step" data-step="-1">&minus;</button><span class="bar"><i></i></span><span class="val"></span><button class="step" data-step="1">+</button></span></div>
+      <div class="opt" data-nav data-kind="choice" data-key="radio" data-values="neon,calle,marea,off" data-labels="Neón 88.1,Calle 94.5,Marea 101.7,Off"><span class="lbl">Radio<br><span class="note">Synthwave, dembow, lo-fi &middot; N changes station</span></span>
+        <span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button></span></div>
+      <div class="opt" data-nav data-kind="range" data-key="radioVolume" data-min="0" data-max="100" data-inc="10" data-unit="%"><span class="lbl">Radio volume</span>
         <span class="ctl"><button class="step" data-step="-1">&minus;</button><span class="bar"><i></i></span><span class="val"></span><button class="step" data-step="1">+</button></span></div>
       <h3>Controller</h3>
       <div class="opt" data-nav data-kind="toggle" data-key="rumble"><span class="lbl">Controller rumble</span><span class="ctl"><span class="val"></span></span></div>
@@ -1513,7 +1522,7 @@ const DEFAULT_BINDINGS = {
 const copyBindings = (b) => JSON.parse(JSON.stringify(b));
 
 const Settings = {
-  data: { car: 'brisaGT', colors: {}, sensitivity: 100, speedFx: 100, volume: 80, engineVolume: 80, sfxVolume: 80, muted: false, rumble: true, hidRumble: false, police: true, sky: 'sunset', mode: 'race', laps: 3, difficulty: 'normal', transmission: 'auto', handling: 'motorfest', assist: 'high', spawn: 'circuit', traffic: 'medium', ghost: 'on', glow: true, fps: false,
+  data: { car: 'brisaGT', colors: {}, sensitivity: 100, speedFx: 100, volume: 80, engineVolume: 80, sfxVolume: 80, radio: 'neon', radioVolume: 60, muted: false, rumble: true, hidRumble: false, police: true, sky: 'sunset', mode: 'race', laps: 3, difficulty: 'normal', transmission: 'auto', handling: 'motorfest', assist: 'high', spawn: 'circuit', traffic: 'medium', ghost: 'on', glow: true, fps: false,
           x_ssaa: true, x_msaa: true, x_aa: true, x_csm: true, x_pcss: true, x_contact: true, x_ssao: true, x_rays: true, x_flare: true, x_lamps: true,
           x_carRefl: true, x_ocean: true, x_foam: true, x_wet: true, x_materials: true, x_grass: true, x_sway: true, x_clouds: true, x_bloom: true,
           x_motion: true, x_dof: true, x_chroma: true, x_grain: true, x_grade: true, x_exposure: 100,
@@ -5160,6 +5169,7 @@ class Input {
       if (act || e.code === 'KeyG') e.preventDefault();
       if (!e.repeat && !this.menuActive && (act === 'reset' || act === 'camera' || act === 'pause' || act === 'gearUp' || act === 'gearDown')) this.actions.push(act);
       if (!e.repeat && !this.menuActive && e.code === 'KeyG') this.actions.push('quality');
+      if (!e.repeat && !this.menuActive && e.code === 'KeyN' && !act) this.actions.push('radio');
       if (e.code === 'Tab' && !this.menuActive) { e.preventDefault(); if (!e.repeat) this.actions.push('map'); }
       if (!e.repeat && act === 'mute') this.actions.push('mute');                    // works in menus too
       this.keys.add(e.code);
@@ -5375,6 +5385,149 @@ class Nitro {
   }
 }
 
+/* ======================================================================== *
+ *  Car radio: three stations, nine tracks. No sound files: each track is
+ *  written out note by note, rendered off the main thread bar by bar
+ *  while it plays.
+ * ======================================================================== */
+const RADIO = {
+  order: ['neon', 'calle', 'marea'], bars: 32,
+  neon: { name: 'Ne\u00f3n 88.1', style: 'synthwave', tracks: [
+    { name: 'Night Ferry', bpm: 104, key: 45, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']], seed: 11, lv: 0.68 },
+    { name: 'Chrome Palms', bpm: 112, key: 41, prog: [[0, 'm'], [3, 'M'], [10, 'M'], [5, 'm']], seed: 27, lv: 0.56 },
+    { name: 'Last Exit South', bpm: 98, key: 43, prog: [[0, 'm'], [10, 'M'], [8, 'M'], [8, 'M']], seed: 34, lv: 0.56 }] },
+  calle: { name: 'Calle 94.5', style: 'dembow', tracks: [
+    { name: 'Esquina Caliente', bpm: 96, key: 45, prog: [[0, 'm'], [8, 'M'], [3, 'M'], [10, 'M']], seed: 5, lv: 0.61 },
+    { name: 'Malec\u00f3n a las 3', bpm: 92, key: 40, prog: [[0, 'm'], [5, 'm'], [8, 'M'], [7, 'M']], seed: 18, lv: 0.58 },
+    { name: 'Sube el Vidrio', bpm: 100, key: 42, prog: [[0, 'm'], [3, 'M'], [8, 'M'], [7, 'M']], seed: 42, lv: 0.76 }] },
+  marea: { name: 'Marea 101.7', style: 'lofi', tracks: [
+    { name: 'Wet Sand', bpm: 78, key: 48, prog: [[2, 'm7'], [7, '7'], [0, 'M7'], [9, 'm7']], seed: 8, lv: 1.46 },
+    { name: 'Slow Tide', bpm: 72, key: 45, prog: [[0, 'M7'], [9, 'm7'], [2, 'm7'], [7, '7']], seed: 21, lv: 1.54 },
+    { name: 'Rain on the Roof', bpm: 82, key: 43, prog: [[5, 'M7'], [4, 'm7'], [9, 'm7'], [0, 'M7']], seed: 55, lv: 1.51 }] },
+};
+const CHORD = { m: [0, 3, 7], M: [0, 4, 7], m7: [0, 3, 7, 10], M7: [0, 4, 7, 11], 7: [0, 4, 7, 10] };
+const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+class Radio {
+  constructor(sound) { this.sound = sound; this.st = 'off'; this.i = {}; this.live = []; this.gen = 0; this.on = false; this.title = ''; this.onTitle = null; this.vol = 60; this.want = -1; this.failed = 0; }
+  get ctx() { return this.sound.ctx; }
+  /** Station name for the screen. */
+  label() { return this.st === 'off' ? 'Radio off' : RADIO[this.st].name; }
+  set(st) { if (st !== 'off' && !RADIO[st]) st = 'off'; if (st === this.st) return; this.stop(); this.st = st; }
+  next() { const o = [...RADIO.order, 'off']; return o[(o.indexOf(this.st) + 1) % o.length]; }
+  stop() {
+    this.gen++; this.on = false; this.title = ''; if (!this.ctx || !this.fade) return; const t = this.ctx.currentTime; this.fade.gain.setTargetAtTime(0, t, 0.05);
+    for (const s of this.live) { try { s.onended = null; s.stop(t + 0.3); } catch (e) { /* already over */ } } this.live = [];
+  }
+  ensure() {
+    if (this.bus) return; const c = this.ctx; this.bus = c.createGain(); this.bus.gain.value = 0; this.lp = c.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 900; this.lp.Q.value = 0.5; this.lp.connect(this.bus); this.bus.connect(this.sound.master);
+    try { new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, 64, 32000); this.sr = 32000; } catch (e) { this.sr = 44100; }   // (older Safari: 44.1 kHz and up)
+  }
+  /** Play the station: bar after bar, each written and rendered a few seconds before it is heard. */
+  async play() {
+    const gen = ++this.gen, c = this.ctx, st = this.st, T = RADIO[st].tracks, nap = (ms) => new Promise(ok => setTimeout(ok, ms)); this.on = true; this.ensure(); const fade = this.fade = c.createGain(); fade.connect(this.lp);
+    if (this.i[st] === undefined) this.i[st] = Math.floor(Math.random() * T.length); let at = 0;
+    try {
+      for (;;) {
+        const k = this.i[st] % T.length, bar = 240 / T[k].bpm; this.i[st] = k + 1;
+        for (let b = 0; b < RADIO.bars; b++) {
+          const q = await Radio.bar(st, k, b, this.sr); if (gen !== this.gen) return; const now = c.currentTime; if (at < now + 0.06) at = now + (at ? 0.1 : 0.25);
+          const s = c.createBufferSource(), g = c.createGain(); s.buffer = q; g.gain.value = T[k].lv; s.connect(g); g.connect(fade); s.start(at); this.live.push(s); s.onended = () => { g.disconnect(); this.live = this.live.filter(x => x !== s); }; at += bar;
+          if (b === 0) { await nap(Math.max(0, (at - bar - c.currentTime) * 1000)); if (gen !== this.gen) return; this.title = T[k].name; if (this.onTitle) this.onTitle(); }
+          while (at - c.currentTime > 7 || c.state !== 'running') { await nap(400); if (gen !== this.gen) return; }
+        }
+        at += 1.2;
+      }
+    } catch (e) { this.failed++; if (gen === this.gen) { this.on = false; this.title = ''; } }
+  }
+  /** Loud while driving, muffled and low in menus and pause. */
+  frame(g, now) {
+    if (!this.on && this.st !== 'off' && this.failed < 3) this.play(); if (!this.bus) return;
+    const drive = g.state === 'race' && !g.paused && !g.results, v = Math.pow(this.vol / 100, 1.5) * (drive ? 0.9 : 0.3); if (v !== this.want) { this.want = v; this.bus.gain.setTargetAtTime(v, now, 0.25); this.lp.frequency.setTargetAtTime(drive ? 15000 : 900, now, 0.2); }
+  }
+  /** One bar of a track (with its tail) as sound. */
+  static bar(st, k, b, sr) {
+    const S = RADIO[st], T = S.tracks[k], beat = 60 / T.bpm, c = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.ceil((beat * 4 + 2.4) * sr), sr), B = new Band(c, mulberry32(T.seed * 977 + 3), beat); B[S.style](T, RADIO.bars, b);
+    return new Promise((ok, no) => { c.oncomplete = (e) => ok(e.renderedBuffer); const p = c.startRendering(); if (p && p.catch) p.catch(no); });
+  }
+}
+
+/** Instruments and three styles, written into an offline audio context. */
+class Band {
+  constructor(c, rnd, beat) {
+    this.c = c; this.r = rnd; this.beat = beat; this.s16 = beat / 4; const n = c.sampleRate; let K = Band.kit; if (!K || K.n !== n) { const w = mulberry32(77); K = Band.kit = { n, nb: c.createBuffer(1, n, n), ir: c.createBuffer(2, n * 1.8, n) }; const d = K.nb.getChannelData(0); for (let i = 0; i < n; i++) d[i] = w() * 2 - 1; for (let ch = 0; ch < 2; ch++) { const q = K.ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (w() * 2 - 1) * Math.pow(1 - i / q.length, 2.6); } } this.nb = K.nb;
+    this.out = c.createGain(); { const eq = (ty, f, g, to) => { const b = c.createBiquadFilter(); b.type = ty; b.frequency.value = f; b.gain.value = g; b.connect(to); return b; }; this.out.connect(eq('lowshelf', 170, -9, eq('highshelf', 700, 6, c.destination))); } /* tablet speakers have no bass: let the tune carry */ this.drums = this.gain(1, this.out); this.mus = this.gain(1, this.out); this.duck = this.gain(1, this.mus);
+    const v = this.verb = c.createConvolver(); v.buffer = K.ir; v.connect(this.gain(0.16, this.out));
+    const e = this.echo = c.createDelay(1.5), fb = this.gain(0.38), lp = c.createBiquadFilter(); e.delayTime.value = beat * 0.75; lp.frequency.value = 2600; e.connect(lp); lp.connect(fb); fb.connect(e); lp.connect(this.gain(0.5, this.mus)); lp.connect(this.gain(0.3, v));
+  }
+  gain(v, to) { const g = this.c.createGain(); g.gain.value = v; if (to) g.connect(to); return g; }
+  env(t, a, peak, hold, rel, to) { const g = this.gain(0, to), p = g.gain; p.setValueAtTime(0, t); p.linearRampToValueAtTime(peak, t + a); p.setValueAtTime(peak, t + a + hold); p.exponentialRampToValueAtTime(0.0004, t + a + hold + rel); return g; }
+  osc(type, f, t, d, to, det = 0) { const o = this.c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = det; o.connect(to); o.start(t); o.stop(t + d); return o; }
+  noise(t, d, type, f, q, peak, to, a = 0.001) { const s = this.c.createBufferSource(), b = this.c.createBiquadFilter(); s.buffer = this.nb; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); b.connect(this.env(t, a, peak, 0, d, to)); s.start(t, this.r() * 0.9); s.stop(t + d + a + 0.05); }
+  filt(type, f, q, to) { const b = this.c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.connect(to); return b; }
+  /* drums */
+  kick(t, v = 1, f0 = 150, f1 = 46, d = 0.32) { const g = this.env(t, 0.002, v, 0.03, d, this.drums), o = this.osc('sine', f0, t, d + 0.1, g); o.frequency.exponentialRampToValueAtTime(f1, t + 0.09); this.noise(t, 0.012, 'highpass', 1800, 0.5, v * 0.25, this.drums); }
+  snare(t, v = 0.5, verb = 0.5, f = 190) { const o = this.osc('triangle', f, t, 0.16, this.env(t, 0.001, v * 0.7, 0.01, 0.1, this.drums)); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.08); this.noise(t, 0.17, 'highpass', 1500, 0.6, v * 0.75, this.drums); if (verb) this.noise(t, 0.16, 'bandpass', 2200, 0.5, v * verb, this.verb); }
+  clap(t, v = 0.4) { for (const k of [0, 0.011, 0.023]) this.noise(t + k, k ? 0.11 : 0.02, 'bandpass', 1500, 1.1, v, this.drums); this.noise(t, 0.14, 'bandpass', 1700, 0.8, v * 0.6, this.verb); }
+  hat(t, v = 0.16, open = 0) { this.noise(t, open ? 0.22 : 0.045, 'highpass', 7800, 0.7, v, this.drums); }
+  tom(t, f, v = 0.4) { const o = this.osc('sine', f * 1.5, t, 0.3, this.env(t, 0.002, v, 0.01, 0.2, this.drums)); o.frequency.exponentialRampToValueAtTime(f, t + 0.07); }
+  /** Push the music down on a kick. */
+  pump(t, to = 0.45, d = 0.26) { const p = this.duck.gain; p.setValueAtTime(to, t); p.linearRampToValueAtTime(1, t + d); }
+  /* tuned */
+  saw(m, t, d, v, o) { const e = this.env(t, o.a || 0.01, v, Math.max(0.01, d - (o.a || 0.01)), o.r || 0.12, o.to || this.duck), b = this.filt('lowpass', o.f0 || 900, o.q || 1, e), dd = d + (o.r || 0.12) + 0.05; b.frequency.setValueAtTime(o.f0 || 900, t); if (o.f1) b.frequency.exponentialRampToValueAtTime(o.f1, t + (o.ft || d)); for (const x of o.det || [-7, 7]) this.osc(o.type || 'sawtooth', hz(m), t, dd, b, x); if (o.send) for (const [n, k] of o.send) e.connect(this.gain(k, n)); }
+  keys(m, t, d, v, to = this.duck) { const c = this.c, f = hz(m), e = this.env(t, 0.006, v, 0.02, d, to), o = this.osc('sine', f, t, d + 0.1, e), mo = c.createOscillator(), mg = c.createGain(); mo.frequency.value = f * 2; mg.gain.setValueAtTime(f * 1.3, t); mg.gain.exponentialRampToValueAtTime(f * 0.05, t + 0.35); mo.connect(mg); mg.connect(o.frequency); mo.start(t); mo.stop(t + d + 0.1); e.connect(this.gain(0.5, this.verb)); return o; }
+  pluck(m, t, v, to = this.duck) { const e = this.env(t, 0.003, v, 0.01, 0.22, to), b = this.filt('lowpass', 3800, 3, e); b.frequency.setValueAtTime(4200, t); b.frequency.exponentialRampToValueAtTime(500, t + 0.18); this.osc('square', hz(m), t, 0.3, b, -4); this.osc('sawtooth', hz(m), t, 0.3, b, 5); e.connect(this.gain(0.45, this.echo)); }
+  /** A tune: a two-bar phrase in the minor/major pentatonic, repeated with a changed ending, landing on chord notes. */
+  tune(prog, key, minor, dens, lo = -2, hi = 7) {
+    const sc = minor ? [0, 3, 5, 7, 10] : [0, 2, 4, 7, 9], note = (i) => key + sc[((i % 5) + 5) % 5] + 12 * Math.floor(i / 5), r = this.r, rh = []; let s = r() < 0.5 ? 0 : 2; while (s < 30) { const l = [2, 3, 3, 4, 6][Math.floor(r() * 5)]; if (r() < dens || !rh.length) rh.push([s, l]); s += l; }
+    const mo = []; let p = 2 + Math.floor(r() * 3); for (const q of rh) { mo.push([q[0], q[1], p]); p = clamp(p + [-2, -1, -1, 1, 1, 2, 0][Math.floor(r() * 7)], lo, hi); }
+    return (bar, play) => { const ph = Math.floor(bar / 2) % 4, sh = [0, 0, 1, 0][ph]; for (const [q, l, i] of mo) { if (Math.floor(q / 16) !== bar % 2) continue; let j = i + (ph === 2 ? sh : 0); if (ph === 3 && q > 20) j -= 1; let m = note(j); if (q % 8 === 0) { const [ro, ty] = prog[bar % prog.length], ct = CHORD[ty].map(x => (key + ro + x) % 12); for (const e of [0, -1, 1, -2, 2]) if (ct.includes(((m + e) % 12 + 12) % 12)) { m += e; break; } } play(m, q % 16, l); } };
+  }
+
+  synthwave(T, bars, b) {
+    const B = this, s = B.s16, bar = s * 16, tune = B.tune(T.prog, T.key + 24, true, 0.8), arpP = [[0, 1, 2, 1, 3, 2, 1, 2], [0, 2, 1, 3, 2, 3, 1, 2], [3, 2, 1, 0, 1, 2, 3, 2]][T.seed % 3];
+    for (let i = 0; i < b; i++) B.r(); {
+      const t0 = 0, [ro, ty] = T.prog[b % 4], ch = CHORD[ty].map(x => T.key + ro + x), full = b >= 4 && !(b >= 20 && b < 24), lead = (b >= 8 && b < 20 && !(b >= 12 && b < 14)) || b >= 24, end = b >= bars - 2;
+      for (let q = 0; q < 4; q++) { const t = t0 + q * 4 * s; if (full || (b >= 2 && q % 2 === 0)) { B.kick(t, 0.95); B.pump(t); } if (full && q % 2) B.snare(t, 0.62, 0.9); }
+      if (b >= 2) for (let q = 0; q < 16; q += 2) B.hat(t0 + q * s, q % 4 === 2 ? 0.17 : 0.08, full && q === 14 && b % 2);
+      if (b % 8 === 7) [[12, 190], [13, 150], [14, 120], [15, 92]].forEach(([q, f]) => B.tom(t0 + q * s, f, 0.5));
+      const bn = T.key - 12 + (ro > 7 ? ro - 12 : ro); for (let q = 0; q < 16; q += 2) { if (b < 2 || end) break; B.saw(bn + (q % 8 === 6 ? 12 : 0), t0 + q * s, s * 1.5, 0.34, { f0: full ? 900 : 420, f1: 220, ft: s * 1.6, det: [-5, 5], r: 0.05 }); }
+      ch.forEach((m, i) => B.saw(m + 12 - (m + 12 > T.key + 20 ? 12 : 0), t0, bar, 0.055, { a: 0.35, r: 0.5, f0: full ? 1500 : 700, f1: full ? 2200 : 1500, det: [-12, 0, 11], send: [[B.verb, 0.7]] }));
+      if (!end) for (let q = 0; q < 16; q += 1) { if (!full && q % 2) continue; const i = arpP[q % 8], m = T.key + 24 + ro + [...CHORD[ty], 12][i]; B.saw(m - (ro > 7 ? 12 : 0), t0 + q * s, s * 0.6, b >= 24 || b < 8 ? 0.055 : 0.034, { type: 'square', f0: 2600, f1: 900, ft: s, det: [0], r: 0.05, send: [[B.echo, 0.4]] }); }
+      if (lead && !end) tune(b, (m, q, l) => B.saw(m, t0 + q * s, l * s * 0.9, 0.10, { a: 0.015, r: 0.18, f0: 3000, f1: 1700, det: [-6, 6], q: 1.5, to: B.mus, send: [[B.echo, 0.5], [B.verb, 0.5]] }));
+    }
+  }
+
+  dembow(T, bars, b) {
+    const B = this, s = B.s16, bar = s * 16, tune = B.tune(T.prog, T.key + 24, true, 0.75, -1, 6), hook = B.tune(T.prog, T.key + 24, true, 0.95, 0, 5);
+    for (let i = 0; i < b; i++) B.r(); {
+      const t0 = 0, [ro, ty] = T.prog[b % 4], full = b >= 4 && !(b >= 16 && b < 18), end = b >= bars - 1, brk = b % 8 === 7;
+      for (let q = 0; q < 16; q += 4) { if (full && !(brk && q === 12)) { B.kick(t0 + q * s, 1, 130, 50, 0.24); B.pump(t0 + q * s, 0.62, 0.16); } }
+      if (b >= 2) for (const q of [3, 6, 11, 14]) { B.snare(t0 + q * s, q === 6 || q === 14 ? 0.55 : 0.42, 0.25, q === 3 || q === 11 ? 240 : 205); if (b >= 18 && q % 8 === 6) B.clap(t0 + q * s, 0.26); }
+      if (brk) for (const q of [12, 13, 14, 15]) B.snare(t0 + q * s, 0.3 + (q - 12) * 0.08, 0.3, 230 + q * 6);
+      if (full) for (let q = 0; q < 16; q++) if (q % 2 === 0 || B.r() < 0.28) B.hat(t0 + q * s, q % 4 === 2 ? 0.15 : 0.07);
+      const bn = T.key - 12 + (ro > 7 ? ro - 12 : ro); if (b >= 2 && !end) for (const [q, l, u] of [[0, 3, 0], [3, 3, 0], [6, 2, 12], [8, 3, 0], [11, 3, 7], [14, 2, 0]]) { const g = B.env(t0 + q * s, 0.006, 0.5, l * s * 0.7, 0.06, B.duck); B.osc('sine', hz(bn + u), t0 + q * s, l * s + 0.1, g); const lp = B.filt('lowpass', 500, 1, B.gain(0.35, g)); B.osc('sawtooth', hz(bn + u), t0 + q * s, l * s + 0.1, lp); }
+      // offbeat chord stabs and a soft pad
+      const ch = CHORD[ty].map(x => T.key + 12 + ro + x - (ro > 5 ? 12 : 0)); if (b >= 4 && !end) for (const q of [2, 6, 10, 13]) ch.forEach(m => B.pluck(m + 12, t0 + q * s, 0.07)); ch.forEach(m => B.saw(m, t0, bar, 0.035, { a: 0.2, r: 0.3, f0: 900, f1: 1300, det: [-9, 9], send: [[B.verb, 0.6]] }));
+      if (!end && (b < 4 || (b >= 8 && b < 16) || b >= 24)) hook(b, (m, q) => B.pluck(m, t0 + q * s, 0.15, B.mus)); if (!end && b >= 16 && b < 24 || (b >= 24 && b % 4 > 1)) tune(b, (m, q, l) => B.saw(m, t0 + q * s, l * s * 0.8, 0.085, { type: 'square', a: 0.01, r: 0.14, f0: 1900, f1: 1100, det: [-3, 4], to: B.mus, send: [[B.echo, 0.4], [B.verb, 0.4]] }));
+    }
+  }
+
+  lofi(T, bars, b) {
+    const B = this, c = B.c, s = B.s16, bar = s * 16, sw = s * 0.34, at = (q) => q * s + (q % 2 ? sw : 0), tune = B.tune(T.prog, T.key + 12, false, 0.55, 0, 7);
+    // tape: soft top end, slow wobble, dust
+    const tape = B.filt('lowpass', 3400, 0.4, B.out), del = c.createDelay(0.05), lfo = c.createOscillator(), lg = B.gain(0.0011, del.delayTime); del.delayTime.value = 0.012; lfo.frequency.value = 0.55; lfo.connect(lg); lfo.start(); B.mus.disconnect(); B.mus.connect(del); del.connect(tape); B.drums.disconnect(); B.drums.connect(B.filt('lowpass', 6200, 0.3, B.out));
+    { const h = c.createBufferSource(); h.buffer = B.nb; h.loop = true; h.connect(B.filt('bandpass', 1400, 0.3, B.gain(0.010, B.out))); h.start(); h.stop(bar); for (let t = 0; t < bar; t += 0.05 + B.r() * 0.35) B.noise(t, 0.004, 'highpass', 2500, 0.5, 0.05 + B.r() * 0.12, B.out); }
+    for (let i = 0; i < b; i++) B.r(); {
+      const t0 = 0, [ro, ty] = T.prog[b % 4], beatOn = b >= 4 && !(b >= 20 && b < 22), end = b >= bars - 1, base = T.key + (ro > 6 ? ro - 12 : ro);
+      if (beatOn && !end) { for (const q of b % 2 ? [0, 7, 10] : [0, 10]) { B.kick(t0 + at(q), q ? 0.6 : 0.85, 110, 48, 0.22); B.pump(t0 + at(q), 0.72, 0.2); } for (const q of [4, 12]) { B.snare(t0 + at(q) + 0.008, 0.36, 0.35, 180); } for (let q = 0; q < 16; q += 2) B.hat(t0 + at(q) + B.r() * 0.008, 0.05 + B.r() * 0.05); if (b % 4 === 3) B.hat(t0 + at(15), 0.07, 1); }
+      const ch = CHORD[ty]; for (const [q, d, v] of end ? [[0, 3.5, 0.13]] : [[0, 2.2, 0.13], [b % 2 ? 7 : 10, 1.1, 0.08]]) ch.concat(b % 4 === 2 ? [14] : []).forEach((x, i) => B.keys(base + x + (x < 3 ? 12 : 0), t0 + at(q) + i * 0.014, d, v));
+      if (!end) for (const [q, l, u] of [[0, 5, 0], [6, 2, 0], [10, 4, b % 2 ? 7 : 12]]) { const g = B.env(t0 + at(q), 0.012, 0.42, l * s * 0.7, 0.12, B.duck); B.osc('triangle', hz(base - 12 + u - (u > 7 ? 12 : 0)), t0 + at(q), l * s + 0.3, g); }
+      if ((b >= 8 && b < 20) || (b >= 22 && !end)) tune(b, (m, q, l) => B.keys(m + 12, t0 + at(q), 0.5 + l * s, 0.13, B.mus));
+    }
+  }
+}
+
 /* =====================================================================
  * AUDIO
  * Procedural Web Audio only: a layered engine per car (sub rumble + mid tone
@@ -5387,7 +5540,7 @@ class Sound {
   constructor() {
     this.ctx = null; this.eng = null; this.carKey = null;
     this.rpm = 0; this.thr = 0; this.prevThr = 0; this.crackleT = 0; this.lastImpact = 0; this.wasBoost = false;
-    this.t = 0; this.birdT = 2; this.seaMix = 1; this.mtnMix = 0; this.vol = null; this.errors = 0;
+    this.t = 0; this.birdT = 2; this.seaMix = 1; this.mtnMix = 0; this.vol = null; this.errors = 0; this.radio = new Radio(this);
     const unlock = () => this.unlock();
     for (const ev of ['keydown', 'pointerdown', 'mousedown', 'touchend']) window.addEventListener(ev, unlock, true);
     document.addEventListener('visibilitychange', () => {
@@ -5518,7 +5671,7 @@ class Sound {
   }
 
   applyVolume(d) {
-    this.vol = d;
+    this.vol = d; this.radio.vol = d.radioVolume; this.radio.set(d.radio);
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     this.master.gain.setTargetAtTime(d.muted ? 0 : Math.pow(d.volume / 100, 1.5), now, 0.03);
@@ -5694,6 +5847,7 @@ class Sound {
     const c = this.ctx, now = c.currentTime, car = g.car, s = car.state, cfg = car.cfg, E = cfg.sound;
     const set = (param, v, tau) => param.setTargetAtTime(v, now, tau);
     this.t += dt;
+    this.radio.frame(g, now); if ((this.chipAt = (this.chipAt || 0) - dt) <= 0) { this.chipAt = 0.5; g.chipT = (g.chipT || 0) - 0.5; g.radioChip(); }
     const racing = g.state === 'race' && !g.paused;
     set(this.raceBus.gain, racing ? 1 : 0, 0.06);
     set(this.engineMix.gain, racing ? 1 : 0, 0.06);
@@ -12512,6 +12666,7 @@ class Game {
     this.cityMap = new CityMap(this.city, this.track); this.cityMap.bind(document.getElementById('mapcv'), this);
     this.police = new Police(this); this.jobs = new CityJobs(this);
     document.getElementById('minimap').addEventListener('click', () => this.openMap());
+    document.getElementById('radio').addEventListener('click', (e) => { e.currentTarget.blur(); this.nextStation(); }); this.sound.radio.onTitle = () => this.radioChip(true);
     Look.dress(this.cityView.group);
     if (this.Q.extreme) {                                            // Extreme: the city's materials too, its lamps, its parks
       ExtremeFX.upgradeTree(this.cityView.group, this.world.envMap);
@@ -12578,6 +12733,14 @@ class Game {
   }
 
   /** Tap the minimap (or Tab): straight to the big map; Back returns to the road. */
+  /** Radio button / N: the next station, then off. */
+  nextStation() { Settings.data.radio = this.sound.radio.next(); Settings.save(); this.applySettings(); this.radioChip(true); }
+  /** The small station label by the minimap; the track's name shows for a few seconds when it changes. */
+  radioChip(say) {
+    const el = document.getElementById('radio'), R = this.sound.radio; el.firstChild.textContent = R.label(); el.lastChild.textContent = R.title; if (say) this.chipT = 5; el.classList.toggle('say', this.chipT > 0 && !!R.title);
+    const m = document.getElementById('minimap').getBoundingClientRect(); if (!m.width) return; const w = el.offsetWidth, h = 30, below = m.bottom + h + 14 < innerHeight && document.body.classList.contains('touch'), right = m.left > innerWidth / 2;
+    el.style.left = Math.round(right ? m.right - w : m.left) + 'px'; el.style.top = Math.round(below ? m.bottom + 8 : m.top - el.offsetHeight - 8) + 'px';
+  }
   openMap() {
     if (this.state !== 'race' || !this.freeOn || this.paused || this.results || this.photoOn) return;
     this.setPaused(true); this.menu.stack = []; this.menu.show('map', false); this.sound.ui('select');
@@ -12619,6 +12782,7 @@ class Game {
     let a;
     while ((a = this.input.popAction())) {
       if (a === 'mute') { this.toggleMute(); continue; }
+      if (a === 'radio') { this.nextStation(); continue; }
       if (this.state !== 'race') continue;
       if (this.results) continue;
       if (a === 'pause' && this.photoOn) this.exitPhoto();
