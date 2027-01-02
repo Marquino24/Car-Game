@@ -5720,6 +5720,7 @@ class Sound {
     this.hornT = 3; this.craneT = 2; this.gullT = 1; if (NIGHT) { this.rainS = loop('highpass', 2600, 0.4, this.sfxBus); this.rainLow = loop('lowpass', 420, 0.5, this.sfxBus); }
     // police: two sirens (the two nearest cars) and the helicopter's blades
     this.sirens = [0, 1].map(k => { const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; o.type = 'sawtooth'; o2.type = 'square'; f.type = 'bandpass'; f.frequency.value = 1250; f.Q.value = 0.9; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(this.cityBus); } else g.connect(this.cityBus); o.start(); o2.start(); return { o, o2, f, g, p, t: k * 2.3 }; });
+    this.jetS = loop('lowpass', 520, 0.5, this.sfxBus); this.railS = loop('bandpass', 380, 1.1, this.cityBus);
     { const b = loop('lowpass', 260, 0.8, this.cityBus), o = c.createOscillator(), a = c.createGain(); o.type = 'sawtooth'; o.frequency.value = 12.5; a.gain.value = 0; o.connect(a); a.connect(b.g.gain); o.start(); this.blades = { g: b.g, a }; }
     if (this.vol) this.applyVolume(this.vol);
     this.voices = [];
@@ -5738,6 +5739,7 @@ class Sound {
    *  the plaza fountain, and the tunnel's echo. Returns the share of sea waves to keep. */
   cityFrame(dt, g, now) {
     const set = (param, v, tau) => param.setTargetAtTime(v, now, tau);
+    set(this.jetS.g.gain, g.state === 'race' && !g.paused && g.life ? 0.3 * g.life.jetNear * g.life.jetNear : 0, 0.3);
     const inCity = g.freeOn && g.free && g.free.inCity && g.state === 'race' && !g.paused;
     set(this.cityBus.gain, inCity ? 1 : 0, 0.4);
     if (!inCity) { set(this.verbWet.gain, 0, 0.15); return 1; }
@@ -5745,6 +5747,8 @@ class Sound {
     let near = 0; for (const c of tr.cars) if (Math.abs(c.x - s.x) + Math.abs(c.z - s.z) < 160) near++;
     set(this.hum.g.gain, 0.03 + 0.09 * Math.min(1, near / 14) + 0.04 * dens, 0.6);
     this.hum.f.frequency.setTargetAtTime(150 + 60 * Math.sin(this.t * 0.4), now, 0.5);
+    // the monorail humming by overhead
+    { const M = g.cityView && g.cityView.metro; let k = 0, v = 0; if (M) for (const T of M.trains) { const d = Math.hypot(T.x - s.x, T.z - s.z), q = (1 - smoothstep(8, 130, d)) * Math.min(1, T.v / 12); if (q > k) { k = q; v = T.v; } } set(this.railS.g.gain, 0.16 * k, 0.15); this.railS.f.frequency.setTargetAtTime(220 + v * 16, now, 0.2); }
     // distant horns: a two-note honk somewhere off to one side, more often in heavy traffic
     if (tr.max && (this.hornT -= dt) <= 0) {
       this.hornT = 3 + Math.random() * 9 / (0.4 + dens);
@@ -5754,8 +5758,9 @@ class Sound {
     }
     // port: crane clanks + gulls near the quay
     const port = clamp(1 - Math.hypot(s.x + 2780, s.z - 700) / 520, 0, 1);
-    if (port > 0.05) {
-      if ((this.craneT -= dt) <= 0) {
+    const shore = NIGHT ? 0 : clamp(1 - (-city.coast(s.x, s.z) - 20) / 90, 0, 1) * 0.55, gull = Math.max(port, shore);
+    if (gull > 0.05) {
+      if (port > 0.05 && (this.craneT -= dt) <= 0) {
         this.craneT = 2.5 + Math.random() * 6;
         this.burst(0.25, 'bandpass', 900 + Math.random() * 500, 300, 6, 0.12 * port, this.cityBus);
         this.tone('square', 95, 70, 0.22, 0.05 * port, this.cityBus);
@@ -5763,7 +5768,7 @@ class Sound {
       if ((this.gullT -= dt) <= 0) {
         this.gullT = 1.5 + Math.random() * 4;
         const base = 1300 + Math.random() * 500, n = 2 + (Math.random() * 3 | 0);
-        for (let i = 0; i < n; i++) this.tone('sine', base * 1.25, base * 0.82, 0.18 + Math.random() * 0.1, 0.035 * port, this.cityBus, i * 0.24);
+        for (let i = 0; i < n; i++) this.tone('sine', base * 1.25, base * 0.82, 0.18 + Math.random() * 0.1, 0.035 * gull, this.cityBus, i * 0.24);
       }
     }
     this.policeFrame(dt, g, set);
@@ -5915,6 +5920,8 @@ class Sound {
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.05);
   }
 
+  /** Pigeons taking off. */
+  flutter(k) { if (!this.running) return; for (let i = 0; i < 9; i++) this.burst(0.05, 'bandpass', 900 + Math.random() * 900, 500, 1.3, 0.11 * k * (1 - i / 12), this.sfxBus, i * 0.055 + Math.random() * 0.02); }
   pop(a) { this.burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 1800, 400, 1.1, a, this.engineMix); }
   whoosh() { this.burst(0.75, 'bandpass', 300, 3400, 1.4, 0.55, this.raceBus); this.tone('sine', 140, 60, 0.35, 0.25, this.raceBus); }
   thud(k) { this.tone('sine', 120, 38, 0.32, 0.85 * k, this.raceBus); this.burst(0.2, 'lowpass', 1100, 180, 0.7, 0.55 * k, this.raceBus); }
@@ -10145,9 +10152,16 @@ function loft(secs, n, col) {
     for (const [q, d] of [[secs[0], -1], [secs[secs.length - 1], 1]]) if (q.w > 0.02) for (let i = 0; i < n; i++) { const A = at(q, i), B = at(q, i + 1), h = col((A[2] + B[2]) / 2, (A[3] + B[3]) / 2, q.z + d * 0.01), c = [0, q.y || 0, q.z]; if (h !== null) d > 0 ? tri(c, A[0], B[0], [0, 0, 1], [0, 0, 1], [0, 0, 1], h) : tri(c, B[0], A[0], [0, 0, -1], [0, 0, -1], [0, 0, -1], h); }
   });
 }
+/** Turn every triangle so that its front is the side its normals point to. */
+function facing(g) {
+  const P = g.attributes.position.array, N = g.attributes.normal.array, C = g.attributes.color && g.attributes.color.array; for (let i = 0; i < P.length; i += 9) {
+    const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2], x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx;
+    if (x * (N[i] + N[i + 3] + N[i + 6]) + y * (N[i + 1] + N[i + 4] + N[i + 7]) + z * (N[i + 2] + N[i + 5] + N[i + 8]) < 0) for (const A of C ? [P, N, C] : [P, N]) for (let k = 3; k < 6; k++) { const q = A[i + k]; A[i + k] = A[i + k + 3]; A[i + k + 3] = q; }
+  } return g;
+}
 /** Several ready geometries (position, normal, colour) as one. */
 function joinGeos(list) {
-  const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const A = list.map(g => (g.index ? g.toNonIndexed() : g).attributes[k].array), a = new Float32Array(A.reduce((n, q) => n + q.length, 0)); let o = 0; for (const q of A) { a.set(q, o); o += q.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return out;
+  const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const A = list.map(g => (g.index ? g.toNonIndexed() : g).attributes[k].array), a = new Float32Array(A.reduce((n, q) => n + q.length, 0)); let o = 0; for (const q of A) { a.set(q, o); o += q.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return facing(out);
 }
 
 /** The monorail you see: beams, piers, stations and two trains that go up and down the line. */
@@ -10181,11 +10195,11 @@ class MetroView {
     }
     const st = new THREE.Mesh(mergeGeos(L), mat); st.castShadow = st.receiveShadow = Q.shadows; g.add(st); const glow = this.glow = new THREE.MeshBasicMaterial({ vertexColors: true }); g.add(new THREE.Mesh(mergeGeos(lit), glow));
     // trains: two ends and a middle each
-    const win = NIGHT ? null : 0x20303a, body = (v, x, z) => (v > 0.94 ? 0xdfe3e6 : v > 0.1 && v < 0.72 && Math.abs(x) > 0.5 ? win : v <= 0.1 && v > -0.12 ? 0x12a3a8 : v < -0.8 ? 0x2b3238 : 0xf4f4f0), nose = (v, x, z) => (z > 4.3 && v > -0.05 && v < 0.93 ? 0x10181d : z > 4.3 ? (v <= -0.05 && v > -0.3 ? 0x12a3a8 : 0xf4f4f0) : body(v, x, z));
+    const win = NIGHT ? null : 0x20303a, body = (v, x, z) => (v > 0.94 ? 0xcdd2d6 : v > 0.1 && v < 0.72 && Math.abs(x) > 0.5 ? win : v <= 0.1 && v > -0.12 ? 0x12a3a8 : v < -0.8 ? 0x2b3238 : 0xdcdcd8), nose = (v, x, z) => (z > 4.3 && v > -0.05 && v < 0.93 ? 0x10181d : z > 4.3 ? (v <= -0.05 && v > -0.3 ? 0x12a3a8 : 0xdcdcd8) : body(v, x, z));
     const base = { w: 1.42, h: 1.62, y: 1.62, p: 5 }, N = QUALITY_NAME === 'low' ? 16 : 24, mid = [-6.5, 6.5].map(z => ({ ...base, z })), end = [{ ...base, z: -6.5 }, { ...base, z: 4.2 }, { z: 5.4, w: 1.38, h: 1.5, y: 1.52, p: 4.4 }, { z: 6.6, w: 1.24, h: 1.18, y: 1.22, p: 3.6 }, { z: 7.5, w: 0.96, h: 0.8, y: 0.9, p: 3 }, { z: 7.9, w: 0.5, h: 0.42, y: 0.72, p: 2.4 }];
     const bits = (z0, z1) => { const A = []; for (const x of [-1, 1]) { A.push([new THREE.BoxGeometry(0.3, 1.5, z1 - z0 - 1), 0x2b3238, M(x * 0.68, -0.55, (z0 + z1) / 2)]); for (const z of [-3.4, 1.6]) A.push([new THREE.BoxGeometry(0.06, 2.1, 1.5), 0xe7e9ea, M(x * 1.43, 1.5, z)], [new THREE.BoxGeometry(0.07, 1.0, 1.15), 0x20303a, M(x * 1.435, 2.0, z)]); } A.push([new THREE.BoxGeometry(1.5, 0.35, 5), 0xc4c9cc, M(0, 3.3, -0.5)], [new THREE.BoxGeometry(1.6, 2.2, 0.7), 0x23282d, M(0, 1.5, z0 - 0.25)]); return mergeGeos(A); };
-    const inst = (geo, mt, n) => { const I = new THREE.InstancedMesh(geo, mt, n); I.frustumCulled = false; I.castShadow = Q.shadows; g.add(I); return I; };
-    this.ends = [inst(joinGeos([loft(end, N, nose), bits(-6.5, 6)]), mat, 4)]; this.mids = [inst(joinGeos([loft(mid, N, body), bits(-6.5, 6.5)]), mat, 2)];
+    const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.noXt = true; const inst = (geo, mt, n) => { const I = new THREE.InstancedMesh(geo, mt, n); I.frustumCulled = false; I.castShadow = Q.shadows; g.add(I); return I; };
+    this.ends = [inst(joinGeos([loft(end, N, nose), bits(-6.5, 6)]), tm, 4)]; this.mids = [inst(joinGeos([loft(mid, N, body), bits(-6.5, 6.5)]), tm, 2)];
     const light = (zs) => mergeGeos([1, -1].flatMap(x => [[new THREE.BoxGeometry(0.05, 1.0, zs), 0xffe2a8, M(x * 1.40, 2.22, zs === 13 ? 0 : -1.15)]]).concat(zs === 13 ? [] : [[new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(0.55, 0.95, 7.45)], [new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(-0.55, 0.95, 7.45)]]));
     if (NIGHT) { this.ends.push(inst(light(10.7), glow, 4)); this.mids.push(inst(light(13), glow, 2)); } else this.ends.push(inst(mergeGeos([[new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(0.55, 0.95, 7.45)], [new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(-0.55, 0.95, 7.45)]]), glow, 4));
     for (const I of this.ends.concat(this.mids)) if (I.material === glow) I.castShadow = false;
@@ -10202,6 +10216,102 @@ class MetroView {
       put(this.ends, k * 2, T.s + 13.9, false); put(this.mids, k, T.s, false); put(this.ends, k * 2 + 1, T.s - 13.9, true);
     });
     for (const I of this.ends.concat(this.mids)) I.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** Life on the water and in the air, everywhere on the island: sailing boats, motor boats, a cruise ship, an airliner, a banner plane, balloons, gulls and the city's pigeons. */
+class Life {
+  constructor(g) {
+    this.g = g; this.t = 0; const Q = g.Q, G = this.group = new THREE.Group(), W = g.world, lite = QUALITY_NAME === 'low', r = this.r = mulberry32(606); g.scene.add(G);
+    const mat = this.mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), glow = this.glow = new THREE.MeshBasicMaterial({ vertexColors: true }), mi = mat.clone(); mat.userData.noXt = mi.userData.noXt = true;      // (plain paint and cloth: no stone or plaster grain)
+    const box = (w, h, d, c, x, y, z, yaw = 0, rx = 0, rz = 0) => [new THREE.BoxGeometry(w, h, d), c, M(x, y, z, yaw, 1, 1, 1, rx, rz)], inst = (geo, n, m = mi, sh = false) => { const I = new THREE.InstancedMesh(geo, m, n); I.frustumCulled = false; I.castShadow = sh && Q.shadows; G.add(I); return I; };
+    // ---- where there is water: clear of the circuit's island, the city and the mountain
+    const LC = CONFIG.city.land, sea = this.sea = (x, z, q = 40) => (x < LC.x0 - q || x > LC.x1 + q || z < LC.z0 - q || z > LC.z1 + q) && Math.hypot(x - Sierra.cx, z - Sierra.cz) > 560 + q && !(Math.abs(x + 1930) < 130 + q && z > 1000 && z < 1400) && W.landMask(x - q, z) + W.landMask(x + q, z) + W.landMask(x, z - q) + W.landMask(x, z + q) < 0.02 && !(x > LC.x1 - 20 && x < -600 && z > -820 && z < -580);
+    const spot = (boxes, R) => { for (let k = 0; k < 400; k++) { const b = boxes[Math.floor(r() * boxes.length)], x = lerp(b[0], b[1], r()), z = lerp(b[2], b[3], r()); let ok = true; for (let a = 0; a < 8 && ok; a++) ok = sea(x + Math.cos(a * 0.785) * R, z + Math.sin(a * 0.785) * R, 26); if (ok) return [x, z]; } return null; };
+    // ---- hulls: a half pipe that narrows to the bow
+    const hull = (L, w, h, d, top, low) => Scenery.plant((tri) => {
+      const S = (t) => { const b = t < 0.55 ? 0.86 + 0.14 * Math.sin(t / 0.55 * 1.57) : Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.55) / 0.45, 2.2))), z = (t - 0.5) * L, up = h * (1 + 0.28 * Math.pow(t, 3)); return [[-w * b, up, z + t * t * L * 0.05], [-w * b * 0.86, 0.1, z], [0, -d * (1 - 0.7 * Math.pow(t, 4)), z - t * 0.03 * L], [w * b * 0.86, 0.1, z], [w * b, up, z + t * t * L * 0.05]]; }, K = 9;
+      for (let k = 0; k < K; k++) { const A = S(k / K), B = S((k + 1) / K); for (let i = 0; i < 4; i++) { const sx = i < 2 ? -1 : 1, v = i === 0 || i === 3 ? 0.25 : -0.8, l = Math.hypot(1, v), n = [sx / l, v / l, 0.4 * smoothstep(0.35, 0.9, (k + 0.5) / K)]; tri(A[i], A[i + 1], B[i + 1], n, n, n, i === 0 || i === 3 ? top : low); tri(A[i], B[i + 1], B[i], n, n, n, i === 0 || i === 3 ? top : low); } const up = [0, 1, 0], dk = 0xb98a55, a = A[0].slice(), b = A[4].slice(), c = B[4].slice(), e = B[0].slice(); for (const q of [a, b, c, e]) q[1] -= h * 0.22; tri(a, b, c, up, up, up, dk); tri(a, c, e, up, up, up, dk); }
+      const A = S(0), n = [0, 0, -1]; tri(A[0], A[1], A[2], n, n, n, top); tri(A[0], A[2], A[4], n, n, n, top); tri(A[2], A[3], A[4], n, n, n, top);
+    });
+    const sail = (P, c, c2) => Scenery.plant((tri) => { const N = 6, [a, b, t] = P, bl = P[3] || 0.5; for (let k = 0; k < N; k++) { const q = (u, v) => { const x = lerp(lerp(a[0], b[0], u), t[0], v), y = lerp(lerp(a[1], b[1], u), t[1], v), z = lerp(lerp(a[2], b[2], u), t[2], v); return [x + bl * Math.sin(u * 3.14) * (1 - v) * Math.sin(Math.min(1, v * 2 + 0.3) * 1.57), y, z]; }; for (let j = 0; j < 4; j++) { const A = q(j / 4, k / N), B = q((j + 1) / 4, k / N), C = q((j + 1) / 4, (k + 1) / N), D = q(j / 4, (k + 1) / N), n = [0.9, 0.2, 0.25], h = c2 && k % 2 ? c2 : c; tri(A, B, C, n, n, n, h); tri(A, C, D, n, n, n, h); } } });
+    const sailer = (c, c2) => joinGeos([hull(9.5, 1.5, 0.9, 0.7, 0xd8d7d2, 0x1c3550), sail([[0.1, 2.0, 0.6], [0.1, 1.9, -4.1], [0.1, 12.6, 0.5], 0.75], c, c2), sail([[0.06, 1.5, 4.7], [0.06, 1.8, 0.8], [0.06, 11.2, 0.7], 0.6], 0xd6d2c6), mergeGeos([box(0.13, 12, 0.13, 0xd8dcdf, 0, 6.8, 0.6), box(0.1, 0.1, 4.8, 0xd8dcdf, 0.05, 1.85, -1.7), box(1.5, 0.6, 2.6, 0xf4f1e8, 0, 1.15, 0.2), box(1.52, 0.22, 1.8, 0x2a3c48, 0, 1.22, 0.3), box(0.35, 0.75, 0.35, 0xd8412f, 0.5, 1.4, -2.6), box(0.3, 0.3, 0.3, 0xc99a74, 0.5, 1.95, -2.6)])]);
+    const motor = joinGeos([hull(7.2, 1.25, 0.85, 0.5, 0xd6d6d2, 0xd8412f), mergeGeos([box(1.7, 0.5, 0.1, 0x24343e, 0, 1.25, 0.5, 0, -0.5), box(1.8, 0.35, 1.9, 0xd6d6d2, 0, 0.95, 1.3), box(1.9, 0.4, 0.6, 0x9c3a2c, 0, 0.95, -1.9), box(0.5, 0.9, 0.5, 0x23282d, 0, 0.9, -3.6), box(0.4, 0.8, 0.35, 0x3b5266, 0.35, 1.2, -0.5), box(0.28, 0.3, 0.28, 0xc99a74, 0.35, 1.75, -0.5)])]);
+    const nS = lite ? 9 : 16, nM = lite ? 4 : 7, zones = [[-3050, -1100, -1080, -800], [-3050, -1100, -1400, -900], [-3420, -3140, -600, 1000], [-1100, 900, -1350, -880], [1080, 1500, -700, 700], [-2900, -2560, 1160, 1900]];
+    this.boats = []; for (let k = 0; k < nS + nM; k++) { const m = k >= nS, R = m ? 70 + r() * 60 : 40 + r() * 70, p = spot(zones, R + 10); if (p) this.boats.push({ m, x: p[0], z: p[1], R, a: r() * 6.28, w: (r() < 0.5 ? -1 : 1) * (m ? 11 + r() * 5 : 2.2 + r() * 1.3) / R, e: 0.6 + r() * 0.4, v: k % 3, ph: r() * 6 }); }
+    this.sails = [[0xd9d5ca], [0xd9d5ca, 0xe2574a], [0xd8a83c, 0xd6cfc0]].map(c => inst(sailer(...c), Math.ceil(nS / 3) + 1)); this.motors = inst(motor, nM);
+    const wk = canvasTexture(64, 256, (c, w, h) => { const im = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = 1 - y / h, u = Math.abs(x / w - 0.5) * 2, arm = Math.exp(-Math.pow((u - 0.12 - v * 0.8) / 0.1, 2)), mid = Math.exp(-Math.pow(u / (0.14 + v * 0.3), 2)) * 0.6 * Math.pow(1 - v, 1.4), n = 0.55 + 0.45 * Math.sin(x * 1.7 + y * 0.9) * Math.sin(y * 0.55 - x * 0.4), o = (y * w + x) * 4; im.data[o] = im.data[o + 1] = im.data[o + 2] = 255; im.data[o + 3] = 235 * clamp((arm * Math.pow(1 - v, 0.9) + mid) * n * Math.min(1, v * 14), 0, 1); } c.putImageData(im, 0, 0); });
+    this.wakes = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), nM + 1, new THREE.MeshBasicMaterial({ map: wk, transparent: true, depthWrite: false, color: NIGHT ? 0x56657a : 0xfff4e6, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -60 })); this.wakes.renderOrder = 3;
+    // ---- the cruise ship, slowly along the horizon
+    { const L = [], H = hull(190, 14, 11, 6, 0xdadad6, 0x12324a), lit = NIGHT ? 0xffd79a : 0x31424d; for (let k = 0; k < 7; k++) { const z0 = -84 + k * 1.5, z1 = 58 - k * 5.5, d = z1 - z0, w = 26 - k * 0.5; L.push(box(w, 1.5, d, 0xdcdbd6, 0, 10.6 + k * 3.2, (z0 + z1) / 2)); } L.push(box(21, 2.6, 30, 0xdcdbd6, 0, 33.6, 14), box(12, 1, 22, 0x3fa9c9, 0, 32.9, -34), box(8, 11, 15, 0xe2574a, 0, 38.6, -58, 0, -0.18), box(8.4, 2.4, 15.4, 0x14324a, 0, 43.4, -59, 0, -0.18), box(1, 15, 1, 0xe8e8e8, 0, 41, 18), box(13, 0.7, 2, 0xe8e8e8, 0, 41.5, 18)); for (const x of [-1, 1]) for (let k = 0; k < 9; k++) L.push(box(2.6, 2.4, 9, 0xe8722e, x * 14.2, 12.4, -66 + k * 13.2));
+      const D = []; for (let k = 0; k < 7; k++) { const z0 = -84 + k * 1.5, z1 = 58 - k * 5.5, n = Math.floor((z1 - z0) / 3.4); for (const x of [-1, 1]) if (NIGHT) for (let i = 0; i < n; i++) { if (r() < 0.24) continue; D.push(box(0.4, 1.3, 2.3, [0xffd79a, 0xffe9c4, 0xffc070][i % 3], x * (12.9 - k * 0.25), 12.1 + k * 3.2, z0 + (i + 0.5) * 3.4)); } else { D.push(box(0.4, 1.7, z1 - z0 - 1, lit, x * (12.7 - k * 0.25), 12.2 + k * 3.2, (z0 + z1) / 2)); for (let i = 0; i < n / 2; i++) L.push(box(1.1, 1.8, 0.35, 0xdcdbd6, x * (12.8 - k * 0.25), 12.2 + k * 3.2, z0 + (i + 0.5) * 6.8)); } }
+      const s = this.ship = new THREE.Group(), b = new THREE.Mesh(joinGeos([H, mergeGeos(L)]), mat); s.add(b, new THREE.Mesh(mergeGeos(D), NIGHT ? glow : mat)); G.add(s); this.shipX = -3900 + r() * 2600; }
+    // ---- airliner
+    { const body = (v, x, z) => (z > 17.2 && z < 19.4 && v > 0.15 && v < 0.75 ? 0x1b2830 : v > 0.12 && v < 0.3 && Math.abs(x) > 0.6 && z > -15 && z < 15 ? 0x2c3a44 : v < -0.35 ? 0xb9c0c6 : z < -11 ? 0x12a3a8 : 0xdcdcd8), S = [[-21, 0.3, 0.35, 1.3], [-17, 1.1, 1.15, 0.75], [-11, 1.85, 1.9, 0.15], [-6, 2, 2, 0], [0, 2, 2, 0], [6, 2, 2, 0], [13, 2, 2, 0], [17, 1.85, 1.85, -0.08], [19.5, 1.3, 1.25, -0.3], [21, 0.5, 0.5, -0.5]].map(([z, w, h, y]) => ({ z, w, h, y }));
+      const wing = (x0, z0, c0, x1, z1, c1, y0, y1, th, h) => Scenery.plant((tri) => { for (const q of x0 === x1 ? [1] : [1, -1]) { const P = (x, y, z) => [x * q, y, z], a = P(x0, y0, z0), b = P(x0, y0, z0 - c0), c = P(x1, y1, z1 - c1), d = P(x1, y1, z1), up = x0 === x1 ? [1, 0, 0] : [0, 1, 0], dn = up.map(v => -v), o = (p) => p.map((v, i) => v + up[i] * th), u = (p) => p.map((v, i) => v - up[i] * th * 0.4); tri(o(a), o(b), o(c), up, up, up, h); tri(o(a), o(c), o(d), up, up, up, h); tri(u(a), u(c), u(b), dn, dn, dn, 0xaab1b7); tri(u(a), u(d), u(c), dn, dn, dn, 0xaab1b7); const f = [0, 0.2, 1]; tri(o(a), o(d), u(d), f, f, f, h); tri(o(a), u(d), u(a), f, f, f, h); } });
+      const eng = [6.6, -6.6].map(x => loft([[-2.4, 0.5], [-1, 0.95], [1.4, 1.1], [2, 1.0]].map(([z, w]) => ({ z: z + 3, w, h: w, y: -1.55 })), 12, (v, xx, z) => (z > 5 ? 0x23282d : 0xf2f2ee)).applyMatrix4(M(x, 0, 0)));
+      const p = this.jet = new THREE.Group(); p.add(new THREE.Mesh(joinGeos([loft(S, 18, body), wing(1.4, 5, 7.5, 18.5, -7, 2.2, -0.7, 1.1, 0.35, 0xdfe3e6), wing(0.5, -14.5, 4.2, 7, -18.5, 1.7, 1.0, 1.3, 0.2, 0xdfe3e6), wing(0, -12.5, 7, 0, -19.5, 2.8, 1.6, 8.2, 0.24, 0x12a3a8), ...eng]), mat));
+      const lamp = (x, y, z, c, s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(s, s, s), new THREE.MeshBasicMaterial({ color: c, fog: false })); m.position.set(x, y, z); p.add(m); return m; }; lamp(18.4, 1.2, -8, 0xff2a2a, 0.5); lamp(-18.4, 1.2, -8, 0x2aff5a, 0.5); this.strobe = [lamp(0, 2.3, -2, 0xffffff, 0.7), lamp(0, 8.4, -21, 0xffffff, 0.6)]; if (NIGHT) for (const x of [-2.4, 2.4]) lamp(x, -0.6, 5.3, 0xfff2cc, 0.8); p.visible = false; G.add(p); this.jetWait = 12; }
+    // ---- banner plane (fair weather)
+    if (!NIGHT) {
+      const p = this.prop = new THREE.Group(); p.add(new THREE.Mesh(joinGeos([loft([[-3.6, 0.12, 0.3, 0.3], [-1, 0.5, 0.65, 0.1], [0.6, 0.62, 0.95, 0.15], [1.6, 0.6, 0.7, 0], [2.9, 0.5, 0.5, 0], [3.2, 0.2, 0.2, 0]].map(([z, w, h, y]) => ({ z, w, h, y })), 12, (v, x, z) => (v > 0.25 && z > -0.6 && z < 1.5 ? 0x22323c : v < 0 ? 0xd8d4c8 : 0xe8432f)), mergeGeos([box(10.5, 0.16, 1.5, 0xe8432f, 0, 1.15, 0.5), box(3.6, 0.1, 0.9, 0xe8432f, 0, 0.45, -3.3), box(0.1, 1.4, 1.0, 0xd8d4c8, 0, 1.0, -3.4), box(0.08, 1.4, 0.08, 0xdddddd, 1.6, 0.5, 0.5, 0, 0, -0.6), box(0.08, 1.4, 0.08, 0xdddddd, -1.6, 0.5, 0.5, 0, 0, 0.6), box(0.3, 0.6, 0.6, 0x23282d, 0.9, -0.95, 1), box(0.3, 0.6, 0.6, 0x23282d, -0.9, -0.95, 1)])]), mat));
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 20), new THREE.MeshBasicMaterial({ color: 0x2a2a2a, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); disc.position.z = 3.25; p.add(disc); G.add(p);
+      const tx = canvasTexture(1024, 128, (c, w, h) => { c.fillStyle = '#cfc8b8'; c.fillRect(0, 0, w, h); c.fillStyle = '#e8432f'; c.fillRect(0, 0, w, 9); c.fillRect(0, h - 9, w, 9); c.font = 'italic 900 92px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#12606c'; c.fillText('BIENVENIDOS A PUERTO BRISA', w / 2, h / 2 + 5); }); tx.anisotropy = 4;
+      const fl = (b) => { const ge = new THREE.PlaneGeometry(34, 4.2, 34, 1).rotateY(b ? Math.PI / 2 : -Math.PI / 2), m = new THREE.Mesh(ge, new THREE.MeshLambertMaterial({ map: tx, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.06 })); m.userData.z = Array.from({ length: ge.attributes.position.count }, (_, i) => ge.attributes.position.getZ(i)); m.userData.sd = b ? 1 : -1; m.frustumCulled = false; G.add(m); return m; }; this.flags = [fl(0), fl(1)];
+      // ---- balloons
+      const P = [[0, 5.2], [0.7, 5.15], [2.6, 5.9], [4.6, 7.9], [6.3, 10.6], [7.3, 13.6], [7.5, 16], [6.9, 18.6], [5.4, 20.9], [3.2, 22.3], [0, 22.8]], bal = (A) => joinGeos([Scenery.plant((tri) => { const N = 16; for (let k = 1; k < P.length - 1; k++) for (let i = 0; i < N; i++) { const q = (j, kk) => { const t = j / N * 6.2832, R = P[kk][0]; return [Math.cos(t) * R, P[kk][1], Math.sin(t) * R]; }, n = (j, kk) => { const t = j / N * 6.2832, a = P[Math.max(0, kk - 1)], b = P[Math.min(P.length - 1, kk + 1)], dy = b[1] - a[1], dr = b[0] - a[0], l = Math.hypot(dy, dr) || 1; return [Math.cos(t) * dy / l, -dr / l, Math.sin(t) * dy / l]; }, h = k > 4 && k < 7 && A[3] ? A[3] : A[i % 3 === 2 ? 2 : i % 2]; tri(q(i, k), q(i, k + 1), q(i + 1, k + 1), n(i, k), n(i, k + 1), n(i + 1, k + 1), h); tri(q(i, k), q(i + 1, k + 1), q(i + 1, k), n(i, k), n(i + 1, k + 1), n(i + 1, k), h); } }), mergeGeos([box(1.9, 1.3, 1.9, 0x8a5a34, 0, 0.65, 0), box(2.05, 0.16, 2.05, 0x5b3c22, 0, 1.3, 0), ...[-1, 1].flatMap(x => [-1, 1].map(z => box(0.06, 4.4, 0.06, 0x3a3f45, x * 1.1, 3.3, z * 1.1, 0, z * 0.11, -x * 0.11))), box(0.34, 0.8, 0.3, 0x2a6cb8, 0.4, 1.6, 0.3), box(0.26, 0.28, 0.26, 0xc99a74, 0.4, 2.15, 0.3), box(0.34, 0.8, 0.3, 0xd8b040, -0.4, 1.6, -0.2), box(0.26, 0.28, 0.26, 0x9a6b48, -0.4, 2.15, -0.2)])]);
+      this.bal = [[-2230, 760, 62, [0xe8432f, 0xd9ceb8, 0xf3b13a]], [-1690, 560, 95, [0x12a3a8, 0xd9ceb8, 0x12a3a8, 0xf3b13a]], [-2620, -930, 80, [0x6a3fc0, 0xf3c64a, 0xe2574a]], [-60, -1060, 74, [0xf3b13a, 0xe8432f, 0xd9ceb8]], [330, 330, 128, [0x2468d8, 0xd9ceb8, 0x2468d8, 0xe8432f]], [-760, 260, 170, [0xe2578a, 0xd9ceb8, 0x7a3fc0]]].slice(0, lite ? 4 : 6).map(([x, z, y, A], i) => { const m = new THREE.Mesh(bal(A), mat); G.add(m); return { m, x, z, y, i }; });
+    }
+    // ---- birds: gulls over the coast, pigeons on the squares
+    const bm = this.birdM = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); bm.userData.noXt = true;
+    const wingG = (sd) => Scenery.plant((tri) => { const n = [0, 1, 0], a = [0.05 * sd, 0, 0.13], b = [0.05 * sd, 0, -0.1], c = [0.42 * sd, 0.05, -0.07], d = [0.42 * sd, 0.05, 0.13], e = [0.84 * sd, 0, -0.1]; tri(a, b, c, n, n, n, 0xffffff); tri(a, c, d, n, n, n, 0xffffff); tri(d, c, e, n, n, n, 0x9aa0a8); });
+    const birdG = loft([[-0.34, 0.07, 0.015, 0.0], [-0.2, 0.06, 0.05, 0], [0, 0.09, 0.09, 0], [0.16, 0.07, 0.075, 0.02], [0.24, 0.055, 0.06, 0.05], [0.31, 0.035, 0.035, 0.05], [0.38, 0.008, 0.01, 0.035]].map(([z, w, h, y]) => ({ z, w, h, y })), 6, (v, x, z) => (z > 0.3 ? 0xf0a030 : 0xffffff));
+    this.gulls = []; const GL = [[-2900, -742], [-2450, -745], [-1950, -745], [-1450, -745], [-3090, 300], [-3090, 720], [-700, -760], [200, -800], [-1930, 1180]]; GL.forEach(([x, z], f) => { for (let k = 0; k < (lite ? 4 : 7); k++) this.gulls.push({ x, z, f, R: 9 + r() * 26, a: r() * 6.28, w: (r() < 0.25 ? -1 : 1) * (0.22 + r() * 0.25), y: 9 + r() * 16, ph: r() * 6, s: 1.25 + r() * 0.35 }); });
+    this.flocks = []; this.pigeons = []; const N = this.gulls.length + 10 * 9; this.birds = [birdG, wingG(1), wingG(-1)].map(q => inst(facing(q), N, bm)); const white = new THREE.Color(0xf6f4ee), c = new THREE.Color(); for (let i = 0; i < N; i++) { if (i < this.gulls.length) c.copy(white); else c.setHSL(0.6, 0.06 + r() * 0.08, 0.42 + r() * 0.26); for (const b of this.birds) b.setColorAt(i, c); }
+    this._m = new THREE.Matrix4(); this._f = new THREE.Vector3(); this._z = new THREE.Matrix4().makeScale(0, 0, 0); for (const b of this.birds) for (let i = 0; i < N; i++) b.setMatrixAt(i, this._z);
+  }
+  /** Pigeon flocks need the city's ground: called once the city stands. */
+  settle(city) {
+    const P = city.plaza, r = this.r, L = [[P.cx - 45, P.cz - 20], [P.cx + 46, P.cz + 24], [P.cx - 30, P.cz + 34], [-2414, -560], [-2416, -250], [-2560, -722], [-2200, -722], [-1850, -722], [-1560, -722]];
+    for (const [x, z] of L) { const F = { x, z, st: 'sit', t: 0, L: [] }; for (let k = 0; k < 10; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * 4.5, bx = x + Math.cos(a) * q, bz = z + Math.sin(a) * q; F.L.push({ x: bx, z: bz, y: city.groundAt(bx, bz, city.base(bx, bz) + 0.5, {}).h + CITY_LIFT, h: r() * 6.28, ph: r() * 9, a: r() * 6.28, u: 0.6 + r() * 0.7, hop: r() }); } this.flocks.push(F); }
+  }
+  wave(x, z) { const t = this.g.world.seaMat.uniforms.time.value, w = (dx, dz, f, s, a) => a * Math.sin((x * dx + z * dz) * f + t * s); return w(0.96, 0.28, 0.075, 0.85, 0.30) + w(-0.37, 0.93, 0.13, 1.12, 0.17); }
+  put(i, x, y, z, yaw, pitch, roll, s, flap, fold = 1) { const B = M(x, y, z, yaw, s, s, s, pitch, roll), W = this._m; this.birds[0].setMatrixAt(i, B); for (const q of [1, 2]) { W.makeRotationZ(q === 1 ? flap : -flap); if (fold !== 1) { W.scale(this._f.set(fold, 1, 1.5)); } W.premultiply(B); this.birds[q].setMatrixAt(i, W); } }
+  frame(dt, cam) {
+    const t = (this.t += dt), p = cam.position, g = this.g;
+    // boats
+    const n = [0, 0, 0]; let m = 0; for (const b of this.boats) {
+      b.a += b.w * dt; const ca = Math.cos(b.a), sa = Math.sin(b.a), x = b.x + ca * b.R, z = b.z + sa * b.R * b.e, sg = Math.sign(b.w), yaw = Math.atan2(-sa * sg, ca * b.e * sg), near = Math.hypot(x - p.x, z - p.z) < 900, y = near ? this.wave(x, z) * 0.8 : 0;
+      if (b.m) { this.motors.setMatrixAt(m, M(x, y + 0.15, z, yaw, 1, 1, 1, -0.09 + 0.03 * Math.sin(t * 3 + b.ph), -0.1 * sg)); const L = 34; this.wakes.setMatrixAt(m, M(x - Math.sin(yaw) * 1.5, y * 0.5 + 0.34, z - Math.cos(yaw) * 1.5, yaw, 12, 1, L)); m++; }
+      else this.sails[b.v].setMatrixAt(n[b.v]++, M(x, y - 0.1, z, yaw, 1, 1, 1, 0.02 * Math.sin(t * 0.9 + b.ph), 0.13 + 0.05 * Math.sin(t * 0.6 + b.ph)));
+    }
+    this.sails.forEach((I, k) => { I.count = n[k]; I.instanceMatrix.needsUpdate = true; }); this.motors.count = m; this.motors.instanceMatrix.needsUpdate = true;
+    // cruise ship
+    this.shipX += dt * 6; if (this.shipX > 2600) this.shipX = -5200; this.ship.position.set(this.shipX, 0.2 * Math.sin(t * 0.4), -1480); this.ship.rotation.set(0, Math.PI / 2, 0.004 * Math.sin(t * 0.5)); this.wakes.setMatrixAt(m, M(this.shipX - 88, 0.5, -1480, Math.PI / 2, 60, 1, 220)); this.wakes.count = m + 1; this.wakes.instanceMatrix.needsUpdate = true;
+    // airliner: comes over about once a minute and a half
+    const J = this.jet; if (J.visible) { const q = this.fly; q.d += 82 * dt; J.position.set(q.x + q.dx * q.d, q.y + q.d * 0.022, q.z + q.dz * q.d); if (q.d > 2600) { J.visible = false; this.jetWait = 45 + Math.random() * 50; } const on = (t * 1.1) % 1 < 0.09; for (const s of this.strobe) s.visible = on; }
+    else if ((this.jetWait -= dt) <= 0) { const a = Math.random() * 6.28, off = (Math.random() - 0.5) * 240, dx = Math.sin(a), dz = Math.cos(a); this.fly = { dx, dz, d: -2600, x: p.x + dz * off, z: p.z - dx * off, y: 215 + Math.random() * 60 }; J.visible = true; J.rotation.set(-0.03, a, 0, 'YXZ'); J.position.y = -500; }
+    this.jetNear = J.visible ? 1 - smoothstep(150, 1500, J.position.distanceTo(p)) : 0;
+    // banner plane
+    if (this.prop) {
+      const city = g.freeOn, cx = city ? -2050 : 100, cz = city ? -500 : -250, Rx = city ? 760 : 820, Rz = city ? 470 : 560, at = (a) => [cx + Math.cos(a) * Rx, cz + Math.sin(a) * Rz], a = (this.pa = (this.pa || 1) + dt * 25 / ((Rx + Rz) / 2)), [x, z] = at(a), y = 86 + 5 * Math.sin(t * 0.13), [x1, z1] = at(a + 0.02), h = Math.atan2(x1 - x, z1 - z); this.prop.position.set(x, y, z); this.prop.rotation.set(0.03 * Math.sin(t * 0.7), h, 0.16, 'YXZ');
+      const bx = at(a - 27 / ((Rx + Rz) / 2)); const h2 = Math.atan2(x - bx[0], z - bx[1]); this.flags.forEach((f) => { f.position.set(bx[0], y - 0.6, bx[1]); f.rotation.y = h2; const P = f.geometry.attributes.position, Z = f.userData.z; for (let i = 0; i < Z.length; i++) P.setX(i, Math.sin(Z[i] * 0.42 + t * 7) * 0.42 * (17 - Z[i]) / 34 + f.userData.sd * 0.02); P.needsUpdate = true; });
+      for (const b of this.bal) { b.m.position.set(b.x + 26 * Math.sin(t * 0.021 + b.i * 2), b.y + 5 * Math.sin(t * 0.07 + b.i), b.z + 26 * Math.cos(t * 0.017 + b.i)); b.m.rotation.y = t * 0.03 + b.i; }
+    }
+    // gulls
+    let i = 0; for (const b of this.gulls) { const d = Math.abs(b.x - p.x) + Math.abs(b.z - p.z); if (d > 620) { this.birds[0].setMatrixAt(i, this._z); this.birds[1].setMatrixAt(i, this._z); this.birds[2].setMatrixAt(i, this._z); i++; continue; } b.a += b.w * dt; const gl = Math.sin(t * 0.5 + b.ph), fl = gl > 0.1 ? Math.sin(t * 9 + b.ph * 7) * 0.6 * Math.min(1, (gl - 0.1) * 4) : 0.06; this.put(i++, b.x + Math.cos(b.a) * b.R + 14 * Math.sin(t * 0.11 + b.f), b.y + 1.6 * Math.sin(t * 0.43 + b.ph), b.z + Math.sin(b.a) * b.R * 0.7, Math.atan2(-Math.sin(b.a) * b.w, Math.cos(b.a) * b.w), -0.04, b.w > 0 ? 0.28 : -0.28, b.s, fl + 0.12); }
+    // pigeons: peck about, take off when a car comes close, come back when it is quiet
+    const s = g.car.state, v = Math.hypot(s.vx || 0, s.vz || 0); for (const F of this.flocks) {
+      const d = Math.hypot(F.x - s.x, F.z - s.z), dc = Math.hypot(F.x - p.x, F.z - p.z), show = g.freeOn && dc < 220;
+      if (F.st === 'sit' && d < 9 + v * 0.55 && v > 2.5) { F.st = 'up'; F.t = 0; F.dx = (F.x - s.x) / (d || 1); F.dz = (F.z - s.z) / (d || 1); if (show && g.sound && g.sound.flutter) g.sound.flutter(clamp(1 - d / 40, 0.2, 1)); }
+      if (F.st === 'up') { F.t += dt; if (F.t > 9) { F.st = 'gone'; F.t = 0; } } else if (F.st === 'gone') { F.t += dt; if (F.t > 14 && d > 45) { F.st = 'down'; F.t = 0; } } else if (F.st === 'down') { F.t += dt; if (F.t > 5) F.st = 'sit'; if (d < 14 && v > 2.5) { F.st = 'up'; F.t = 0; F.dx = (F.x - s.x) / (d || 1); F.dz = (F.z - s.z) / (d || 1); } }
+      for (const b of F.L) {
+        if (!show || F.st === 'gone') { for (const q of this.birds) q.setMatrixAt(i, this._z); i++; continue; }
+        if (F.st === 'sit') { const k = Math.sin(t * 1.3 + b.ph), peck = k > 0.55 ? 0.5 + 0.35 * Math.sin(t * 11 + b.ph) : 0; this.put(i++, b.x + 0.25 * Math.sin(t * 0.3 + b.ph), b.y + 0.2, b.z + 0.25 * Math.cos(t * 0.27 + b.ph), b.h + 0.8 * Math.sin(t * 0.4 + b.ph), peck - 0.28, 0, 1.15, -0.9, 0.11); continue; }
+        const up = F.st === 'up', u = up ? Math.max(0, F.t - b.hop * 0.25) * b.u : (5 - F.t) * 0.8 * b.u, vx = F.dx * 7 + Math.cos(b.a) * 3.2, vz = F.dz * 7 + Math.sin(b.a) * 3.2, tu = u * (up ? 1 : 1); this.put(i++, b.x + vx * tu, b.y + 0.15 + Math.min(26, 5.2 * tu + 0.3 * tu * tu), b.z + vz * tu, Math.atan2(vx, vz) + (up ? 0 : Math.PI), up ? -0.35 : 0.2, 0, 0.9, Math.sin((t + b.ph) * 26) * 0.95);
+      }
+    }
+    for (; i < this.birds[0].count; i++) for (const q of this.birds) q.setMatrixAt(i, this._z); for (const q of this.birds) q.instanceMatrix.needsUpdate = true;
   }
 }
 
@@ -13215,7 +13325,7 @@ class Game {
     await this.progress(0.55, 'Towns, palms and forests');
     this.scenery = new Scenery(this.track, this.world, Q, this.scene);
     this.scenery.build();
-    Look.dress(this.scene);
+    this.life = new Life(this); Look.dress(this.scene);
     Physics.init(this.track);
     await this.progress(0.7, 'Cars');
 
@@ -13510,7 +13620,7 @@ class Game {
     this.police = new Police(this); this.jobs = new CityJobs(this);
     document.getElementById('minimap').addEventListener('click', () => this.openMap());
     document.getElementById('radio').addEventListener('click', (e) => { e.currentTarget.blur(); this.nextStation(); }); this.sound.radio.onTitle = () => this.radioChip(true);
-    Look.dress(this.cityView.group);
+    Look.dress(this.cityView.group); this.life.settle(this.city);
     if (this.Q.extreme) {                                            // Extreme: the city's materials too, its lamps, its parks
       ExtremeFX.upgradeTree(this.cityView.group, this.world.envMap);
       const tm = ExtremeFX.upgrade(this.traffic.meshes[0].material, 'plain', this.world.envMap);
@@ -14107,7 +14217,7 @@ class Game {
       this.hud.toast('Press any key or click once to turn on sound', 4);
     }
     { const p = this.paused; if (this.replay.on) this.paused = !this.replay.on.play; this.sound.update(dt, this); this.paused = p; }
-    if (this.cityView && this.freeOn && !this.paused) this.cityView.metro.frame(dt);
+    if (!this.paused && this.state === 'race' || this.menu.name !== 'select' && this.state === 'menu') this.life.frame(Math.min(dt, 0.1), this.camera); if (this.cityView && this.freeOn && !this.paused) this.cityView.metro.frame(dt);
     if (this.cityView && this.cityView.sierra && this.freeOn) this.cityView.sierra.frame(this.paused && !this.replay.on ? 0 : dt, this.camera, this.renderer.domElement.height);
     if (this.menu.name === 'garage') { this.showroom.render(this.renderer, dt, this.camera.aspect); this.hud.update(dt, this); }
     else if (this.state === 'race' && this.replay.on) this.replay.frame(dt);
