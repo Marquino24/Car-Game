@@ -2204,6 +2204,9 @@ if (toneMappingExposure > 0.0) gl_FragColor.rgb = lkGrade(gl_FragColor.rgb, tone
             wAsph = 0.0; wSand *= 0.5;
             #endif
             float wRest = clamp(1.0 - wGrass - wAsph - wSand, 0.0, 1.0);
+            #ifdef LK_SNOW
+            g *= 1.0 - 0.55 * smoothstep(0.55, 0.72, lum) * wRest;                 // snow lies soft
+            #endif
             #ifdef LK_SWAY
             c *= 0.80 + 0.34 * a.b;
             #else
@@ -9899,15 +9902,15 @@ class SierraView {
             float rk = smoothstep(0.80, 0.70, up + (b.b - 0.5) * 0.14 + (a.a - 0.5) * 0.10), sn = smoothstep(-3.0, 3.0, vS + (b.a - 0.5) * 16.0 + (c.b - 0.5) * 7.0);
             vec3 gr = mix(vec3(0.34, 0.40, 0.20), vec3(0.50, 0.50, 0.29), a.a), sand = vec3(0.80, 0.70, 0.52); gr = mix(sand, gr, smoothstep(1.6, 2.8, vSP.y + b.b * 1.2));
             float band = texture2D(sbN, vec2((p.x + p.y) * 0.002, vSP.y * 0.021 + a.a * 0.14)).a; vec3 rock = mix(vec3(0.27, 0.245, 0.23), vec3(0.50, 0.46, 0.42), smoothstep(0.25, 0.75, band * 0.6 + b.b * 0.4));
-            vec3 wh = mix(vec3(0.73, 0.79, 0.90), vec3(0.86, 0.90, 0.98), smoothstep(0.3, 0.7, a.a * 0.5 + b.a * 0.5)) * ${GOLD ? '0.80' : '0.93'};
+            vec3 wh = mix(vec3(0.73, 0.79, 0.90), vec3(0.86, 0.90, 0.98), smoothstep(0.3, 0.7, a.a * 0.5 + b.a * 0.5)) * ${NIGHT ? 'vec3(0.78, 0.66, 0.54)' : GOLD ? '0.80' : '0.93'};
             vec3 col = mix(gr, mix(rock, rock * vec3(0.9, 0.95, 1.05), sn), rk); col = mix(col, wh, sn * (1.0 - rk * 0.92 * smoothstep(0.78, 0.62, up + (c.b - 0.5) * 0.2)));
             vec2 uv = (p - sbB.xy) * sbB.zw; float d = uv.x > 0.0 && uv.x < 1.0 && uv.y > 0.0 && uv.y < 1.0 ? texture2D(sbT, uv).r * 9.0 : 9.0;
             float e = d + (c.b - 0.5) * 1.5 + (b.b - 0.5) * 0.9, tr = 1.0 - smoothstep(${(S.hw - 0.7).toFixed(2)}, ${(S.hw + 0.25).toFixed(2)}, e);
             if (d < 8.5) {
-              vec3 di = mix(vec3(0.42, 0.315, 0.215), vec3(0.58, 0.46, 0.33), b.b * 0.6 + c.b * 0.4), pk = mix(vec3(0.66, 0.69, 0.74), vec3(0.78, 0.80, 0.83), b.b) * ${GOLD ? '0.84' : '0.96'};
+              vec3 di = mix(vec3(0.42, 0.315, 0.215), vec3(0.58, 0.46, 0.33), b.b * 0.6 + c.b * 0.4), pk = mix(vec3(0.66, 0.69, 0.74), vec3(0.78, 0.80, 0.83), b.b) * ${NIGHT ? 'vec3(0.78, 0.68, 0.58)' : GOLD ? '0.84' : '0.96'};
               float rut = (1.0 - smoothstep(0.18, 0.55, abs(d - 1.35) + (c.b - 0.5) * 0.5)); float ps = smoothstep(0.0, 8.0, vS + (b.a - 0.5) * 10.0);
               vec3 ro = mix(di * (1.0 - 0.28 * rut), mix(pk, di * 0.86, rut * 0.62 + 0.22 * smoothstep(0.55, 0.8, b.b)), ps);
-              col = mix(col, mix(di * 0.9, vec3(0.93, 0.95, 0.97) * ${GOLD ? '0.84' : '0.97'}, ps), (1.0 - smoothstep(0.0, 1.1, abs(e - ${(S.hw + 0.5).toFixed(2)}))) * 0.75);      // the shoulder: loose stones below, ploughed snow above
+              col = mix(col, mix(di * 0.9, vec3(0.93, 0.95, 0.97) * ${NIGHT ? 'vec3(0.78, 0.68, 0.58)' : GOLD ? '0.84' : '0.97'}, ps), (1.0 - smoothstep(0.0, 1.1, abs(e - ${(S.hw + 0.5).toFixed(2)}))) * 0.75);      // the shoulder: loose stones below, ploughed snow above
               col = mix(col, ro, tr);
             }
             float li = length(p - vec2(${S.cx.toFixed(1)}, ${S.cz.toFixed(1)})); if (li < ${(S.lakeR + 3).toFixed(1)}) {
@@ -13063,6 +13066,8 @@ class Game {
     for (const b of city.buildings) { const f = [Math.sin(b.yaw), Math.cos(b.yaw)]; if (b.kind.startsWith('house') || b.kind === 'villa') Night.add(b.x + f[0] * (b.d / 2 + 2), b.z + f[1] * (b.d / 2 + 2), 8, 0.26); else if (b.kind === 'tower') for (const [s, w] of [[1, b.d], [-1, b.d]]) Night.add(b.x + f[0] * s * (w / 2 + 2), b.z + f[1] * s * (w / 2 + 2), 13, 0.42); }
     for (const [, hex, m] of K.glow) { const e = m.elements; if (e[13] < city.base(e[12], e[14]) + 6) Night.add(e[12] + e[8] * 1.5, e[14] + e[10] * 1.5, 6, 0.13); }
     for (const s of K.signs) { const e = s.m.elements; Night.add(e[12] + e[8] * 0.6, e[14] + e[10] * 0.6, 6, 0.2, 0xffd9a8); }
+    for (const h of city.sierra.huts) { const x = h.x + Math.sin(h.yaw) * (h.d / 2 + 2.2), z = h.z + Math.cos(h.yaw) * (h.d / 2 + 2.2); Night.add(x, z, 15, 0.8); L.push([x, h.y + 2.7, z, 3, 0xffc27a, 0]); }
+    { const t = Sierra.T[city.sierra.gate]; Night.add(t[0], t[1], 20, 0.7); const e = city.sierra.lift; L.push([e[0].x, e[0].top + 1.2, e[0].z, 3.4, 0xffc27a, 0], [e[5].x, e[5].top + 1.2, e[5].z, 3.4, 0xffc27a, 0]); for (let i = 1; i < 5; i++) L.push([e[i].x, e[i].top + 0.8, e[i].z, 2.2, 0xff4030, 0]); }
     { Look.U.lkFlood.value.set(city.cath.cx, city.cath.cz, 50, 1.5); }
     for (const [x, y, z, hex] of K.bulbs) { L.push([x, y, z, 1.7, hex, 0]); Night.add(x, z, 9, 0.12, hex); }
     { const p = city.plaza; Night.add(p.cx, p.cz, 26, 0.5, 0x7fd4ff); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; L.push([p.cx + Math.sin(a) * 6.6, city.base(p.cx, p.cz) + 1.3, p.cz + Math.cos(a) * 6.6, 3.4, 0x4fb8ff, 0]); } }
