@@ -8919,6 +8919,7 @@ class City {
     Sierra.build(); this.road([[-1930, 1037], [-1930, 1100], [-1930, 1206]], 6, 'tarmac', { smooth: true, rank: 1, name: 'Carretera de la Sierra' });
     this.trail = { pts: Sierra.T.filter((t, i) => i % 2 === 0 || i === Sierra.T.length - 1).flatMap(t => [t[0], t[1]]), hw: Sierra.hw, surf: 'dirt', rank: 0.5, name: 'Sierra track', closed: false, lanes: 2, cut: null, kind: 'trail' }; this.roads.push(this.trail);
     this.indexRoads();                                       // every road exists now: index them for the placement tests below
+    this.metroLine();
     this.north(pastel);
 
     // ---- tunnel hill ----
@@ -8932,7 +8933,7 @@ class City {
     this.furniture();
     this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens();
     this.trafficRoutes();
-    this.sierraThings();
+    this.sierraThings(); this.metroPiers();
   }
 
   /** The causeway from the Malecón's east end to a gap in the circuit's seafront sea wall. */
@@ -9133,10 +9134,29 @@ class City {
     for (let k = 0; k < 14; k++) this.props.push({ type: 'cone', x: -2700 + k * 6, z: 720, yaw: 0 });
   }
 
+  /** Monorail: a twin beam from the Malecón past Old Town and the port to the foot of the Sierra, on the outer side of the ring road. */
+  metroLine() {
+    const c = new THREE.CatmullRomCurve3([[-2424, -672], [-2424, -400], [-2424, 0], [-2424, 260], [-2431, 450], [-2436, 640], [-2431, 850], [-2400, 945], [-2318, 1014], [-2200, 1049], [-2060, 1066], [-1930, 1071], [-1800, 1071], [-1660, 1058]].map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal'), L = c.getLength(), n = Math.round(L / 4), P = c.getSpacedPoints(n);
+    const near = (x, z) => { let b = 0, d = 1e9; P.forEach((p, i) => { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) { d = q; b = i; } }); return b * L / n; };
+    this.metro = { P, n, L, y: this.base(-2424, 0) + 9.4, off: 2.35, piers: [], stations: [['Malecón', 30], ['Casco Antiguo', near(-2424, -95)], ['Puerto', near(-2436, 560)], ['Sierra Blanca', L - 30]].map(([name, s]) => ({ name, s })) };
+  }
+  metroAt(s, o = {}) { const m = this.metro, f = clamp(s / m.L * m.n, 0, m.n - 0.001), i = Math.floor(f), t = f - i, a = m.P[i], b = m.P[i + 1]; o.x = lerp(a.x, b.x, t); o.z = lerp(a.z, b.z, t); const l = Math.hypot(b.x - a.x, b.z - a.z); o.fx = (b.x - a.x) / l; o.fz = (b.z - a.z) / l; return o; }
+  metroDist(x, z) { let d = 1e9; for (const p of this.metro.P) { const q = (p.x - x) ** 2 + (p.z - z) ** 2; if (q < d) d = q; } return Math.sqrt(d); }
+  metroPiers() {
+    const m = this.metro, o = {}, clear = (x, z) => !this.roadAt(x, z, null, 2.2) && !this.cols.some(c => { if (Math.abs(c.x - x) > 60 || Math.abs(c.z - z) > 60) return false; if (c.r !== undefined) return Math.hypot(c.x - x, c.z - z) < c.r + 1.3; const dx = x - c.x, dz = z - c.z; return Math.abs(dx * c.c - dz * c.s) < c.hx + 1.3 && Math.abs(dx * c.s + dz * c.c) < c.hz + 1.3; });
+    const put = (s, reach, st) => { for (let k = 0; k <= reach; k++) for (const q of k ? [1, -1] : [1]) { const u = s + k * q; if (u < 2 || u > m.L - 2) continue; this.metroAt(u, o); if (!clear(o.x, o.z)) continue; const y = this.base(o.x, o.z); m.piers.push({ x: o.x, z: o.z, y, yaw: Math.atan2(o.fx, o.fz), st }); this.circle(o.x, o.z, 0.9, y - 3, m.y - 1); return u; } return null; };
+    for (const S of m.stations) {
+      for (const q of [-12, 12]) put(S.s + q, 4, true);
+      // the stairs: a small tower on the side away from the road
+      this.metroAt(S.s, o); S.yaw = Math.atan2(o.fx, o.fz); S.x = o.x; S.z = o.z; S.y = this.base(o.x, o.z); for (const u of [0, 8, -8, 14, -14]) { this.metroAt(S.s + u, o); const x = o.x - -o.fz * 9.2, z = o.z - o.fx * 9.2; if (!clear(x, z) || this.roadAt(x, z, null, 3.4)) continue; S.stair = { x, z, y: this.base(x, z), yaw: Math.atan2(o.fx, o.fz) }; this.box(x, z, S.stair.yaw, 1.6, 2.6, S.stair.y - 3, m.y + 4); break; }
+    }
+    for (let s = 6; s < m.L - 4; s += 27) { if (m.stations.some(S => Math.abs(S.s - s) < 22)) continue; const u = put(s, 12, false); if (u !== null && u > s) s = u; }
+  }
+
   north(pastel) {
     const rnd = this.rnd, roads = this.roads.filter(r => r.name === 'Calle del Norte' || (r.hw === 6 && r.surf === 'tarmac'));
     const occupied = [];
-    const free = (x, z, rad) => !occupied.some(([ox, oz, orr]) => Math.hypot(ox - x, oz - z) < orr + rad);
+    const free = (x, z, rad) => this.metroDist(x, z) > rad + 6 && !occupied.some(([ox, oz, orr]) => Math.hypot(ox - x, oz - z) < orr + rad);
     for (const r of roads) {
       const P = r.pts;
       for (let k = 2; k < P.length / 2 - 2; k += 4) {
@@ -10113,6 +10133,78 @@ class SierraView {
   }
 }
 
+/** Smooth body through cross-sections [{ z, w, h, y, p }] (half width, half height, middle height, squareness); col(v, side, z) gives each face its colour (v: -1 bottom .. 1 top). */
+function loft(secs, n, col) {
+  return Scenery.plant((tri) => {
+    const at = (q, i) => { const t = i / n * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), e = 2 / (q.p || 2), x = Math.sign(c) * Math.pow(Math.abs(c), e), y = Math.sign(s) * Math.pow(Math.abs(s), e), l = Math.hypot(c / Math.max(q.w, 0.01), s / Math.max(q.h, 0.01)) || 1; return [[x * q.w, (q.y || 0) + y * q.h, q.z], [c / Math.max(q.w, 0.01) / l, s / Math.max(q.h, 0.01) / l, 0], y, x]; };
+    for (let k = 0; k < secs.length - 1; k++) for (let i = 0; i < n; i++) {
+      const A = at(secs[k], i), B = at(secs[k], i + 1), C = at(secs[k + 1], i + 1), D = at(secs[k + 1], i), h = col((A[2] + B[2] + C[2] + D[2]) / 4, (A[3] + B[3]) / 2, (secs[k].z + secs[k + 1].z) / 2);
+      if (h === null) continue; const sl = (secs[k].w + secs[k].h - secs[k + 1].w - secs[k + 1].h) / (2 * Math.max(0.01, secs[k + 1].z - secs[k].z)), N = (q) => { const l = Math.hypot(1, sl); return [q[1][0] / l, q[1][1] / l, sl / l]; };
+      tri(A[0], B[0], C[0], N(A), N(B), N(C), h); tri(A[0], C[0], D[0], N(A), N(C), N(D), h);
+    }
+    for (const [q, d] of [[secs[0], -1], [secs[secs.length - 1], 1]]) if (q.w > 0.02) for (let i = 0; i < n; i++) { const A = at(q, i), B = at(q, i + 1), h = col((A[2] + B[2]) / 2, (A[3] + B[3]) / 2, q.z + d * 0.01), c = [0, q.y || 0, q.z]; if (h !== null) d > 0 ? tri(c, A[0], B[0], [0, 0, 1], [0, 0, 1], [0, 0, 1], h) : tri(c, B[0], A[0], [0, 0, -1], [0, 0, -1], [0, 0, -1], h); }
+  });
+}
+/** Several ready geometries (position, normal, colour) as one. */
+function joinGeos(list) {
+  const out = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'color']) { const A = list.map(g => (g.index ? g.toNonIndexed() : g).attributes[k].array), a = new Float32Array(A.reduce((n, q) => n + q.length, 0)); let o = 0; for (const q of A) { a.set(q, o); o += q.length; } out.setAttribute(k, new THREE.BufferAttribute(a, 3)); } return out;
+}
+
+/** The monorail you see: beams, piers, stations and two trains that go up and down the line. */
+class MetroView {
+  constructor(city, parent, Q) {
+    this.city = city; this.t = 0; const g = this.group = new THREE.Group(), m = city.metro, mat = this.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); mat.userData.smooth = true; parent.add(g);
+    // beams, in pieces so that what is behind you is not drawn
+    const SEC = 6, per = Math.ceil(m.n / SEC), grey = 0xb9b4aa, o = {};
+    for (let c = 0; c < SEC; c++) {
+      const a = c * per, b = Math.min(m.n, a + per); if (a >= b) continue;
+      const geo = Scenery.plant((tri) => { for (const q of [-1, 1]) for (let i = a; i < b; i++) {
+        const E = (k) => { const p = m.P[k], u = m.P[Math.max(0, k - 1)], v = m.P[Math.min(m.n, k + 1)], l = Math.hypot(v.x - u.x, v.z - u.z), rx = (v.z - u.z) / l, rz = -(v.x - u.x) / l; return [[q * m.off - 0.42, 0], [q * m.off + 0.42, 0], [q * m.off + 0.42, -1.3], [q * m.off - 0.42, -1.3]].map(([d, y]) => [p.x + rx * d, m.y + y, p.z + rz * d]).concat([[rx, 0, rz]]); }, A = E(i), B = E(i + 1), up = [0, 1, 0], dn = [0, -1, 0], R = A[4], Lf = R.map(w => -w);
+        for (const [j, k, N, h] of [[0, 1, up, 0xcac5bb], [1, 2, R, grey], [2, 3, dn, 0x8f8b84], [3, 0, Lf, grey]]) { tri(A[j], B[j], B[k], N, N, N, h); tri(A[j], B[k], A[k], N, N, N, h); }
+      } });
+      const me = new THREE.Mesh(geo, mat); me.castShadow = me.receiveShadow = Q.shadows; g.add(me);
+    }
+    mat.side = THREE.DoubleSide;
+    const L = [], B = (w, h, d, c, x, y, z, yaw = 0, rx = 0, rz = 0) => L.push([new THREE.BoxGeometry(w, h, d), c, M(x, y, z, yaw, 1, 1, 1, rx, rz)]);
+    for (const p of m.piers) { const top = m.y - 1.3, h = top - p.y; L.push([new THREE.CylinderGeometry(0.62, 0.78, h + 0.6, 10), 0xbdb8ae, M(p.x, p.y + h / 2 - 0.4, p.z)]); B(p.st ? 14.6 : 6.4, 0.8, 1.5, 0xaaa59b, p.x, top - 0.36, p.z, p.yaw); if (!p.st) B(4.4, 0.7, 1.3, 0xaaa59b, p.x, top - 1.0, p.z, p.yaw); B(1.9, 0.5, 1.9, 0xa39e94, p.x, p.y + 0.15, p.z, p.yaw); }
+    const lit = [], P2 = (w, h, d, c, x, y, z, yaw) => lit.push([new THREE.BoxGeometry(w, h, d), c, M(x, y, z, yaw)]), fl = m.y + 0.95;
+    for (const S of m.stations) {
+      const c = Math.cos(S.yaw), q = Math.sin(S.yaw), W = (x, z) => [S.x + x * c + z * q, S.z - x * q + z * c], F = (w, h, d, col, x, y, z, rx = 0, rz = 0) => { const [X, Z] = W(x, z); B(w, h, d, col, X, y, Z, S.yaw, rx, rz); };
+      for (const sd of [-1, 1]) {
+        F(3.3, 0.45, 42, 0xd8d2c6, sd * 5.6, fl - 0.22, 0); F(0.3, 0.06, 42, 0xf0c030, sd * 4.15, fl + 0.02, 0); F(0.12, 1.1, 42, 0x7fa9b8, sd * 7.15, fl + 0.6, 0); F(0.16, 0.1, 42, 0xe9e6df, sd * 7.15, fl + 1.2, 0);
+        for (const z of [-15, -5, 5, 15]) { F(0.22, 3.4, 0.22, 0xe9e6df, sd * 6.3, fl + 1.7, z); F(1.2, 0.1, 2.4, 0x8a5a34, sd * 6.4, fl + 0.45, z + 4); F(0.1, 0.4, 2.2, 0x3a3f45, sd * 6.4, fl + 0.2, z + 4); }
+        F(5.2, 0.16, 38, 0x1d7f8c, sd * 5.5, fl + 3.55, 0, 0, sd * 0.1); F(5.3, 0.08, 38.3, 0xf3efe6, sd * 5.5, fl + 3.66, 0, 0, sd * 0.1);
+        for (const z of [-12, 0, 12]) { const [X, Z] = W(sd * 5.4, z); P2(0.25, 0.06, 5, 0xfff0cf, X, fl + 3.3, Z, S.yaw); }
+      }
+      const T = S.stair; if (T) { const h = m.y + 4 - T.y, tc = Math.cos(T.yaw), ts = Math.sin(T.yaw); B(3.2, h, 5.2, 0xe4ddcf, T.x, T.y + h / 2, T.z, T.yaw); B(3.5, 0.3, 5.6, 0x1d7f8c, T.x, T.y + h, T.z, T.yaw); B(3.3, h - 4.4, 3, 0x35505c, T.x, T.y + 3 + (h - 4.4) / 2, T.z, T.yaw); B(3.34, 2.4, 1.6, 0x23333b, T.x, T.y + 1.2, T.z, T.yaw); B(2.6, 0.3, 2.4, 0xd8d2c6, T.x + tc * 2.6, fl - 0.2, T.z - ts * 2.6, T.yaw); for (const k of [-1, 1]) P2(0.1, h - 5, 0.3, NIGHT ? 0xffdf9f : 0xbfe3ea, T.x + tc * k * 1.68, T.y + 3.2 + (h - 5) / 2, T.z - ts * k * 1.68, T.yaw); }
+      for (const sd of [-1, 1]) for (const z of [-20.4, 20.4]) { const b = SierraView.board(7.2, 1.15, [[S.name, 0.54, 62]], '#12606c'), [X, Z] = W(sd * 5.5, z); b.position.set(X, fl + 2.75, Z); b.rotation.y = S.yaw + (z > 0 ? 0 : Math.PI); b.material.side = THREE.FrontSide; b.scale.set(0.62, 0.9, 1); g.add(b); }
+    }
+    const st = new THREE.Mesh(mergeGeos(L), mat); st.castShadow = st.receiveShadow = Q.shadows; g.add(st); const glow = this.glow = new THREE.MeshBasicMaterial({ vertexColors: true }); g.add(new THREE.Mesh(mergeGeos(lit), glow));
+    // trains: two ends and a middle each
+    const win = NIGHT ? null : 0x20303a, body = (v, x, z) => (v > 0.94 ? 0xdfe3e6 : v > 0.1 && v < 0.72 && Math.abs(x) > 0.5 ? win : v <= 0.1 && v > -0.12 ? 0x12a3a8 : v < -0.8 ? 0x2b3238 : 0xf4f4f0), nose = (v, x, z) => (z > 4.3 && v > -0.05 && v < 0.93 ? 0x10181d : z > 4.3 ? (v <= -0.05 && v > -0.3 ? 0x12a3a8 : 0xf4f4f0) : body(v, x, z));
+    const base = { w: 1.42, h: 1.62, y: 1.62, p: 5 }, N = QUALITY_NAME === 'low' ? 16 : 24, mid = [-6.5, 6.5].map(z => ({ ...base, z })), end = [{ ...base, z: -6.5 }, { ...base, z: 4.2 }, { z: 5.4, w: 1.38, h: 1.5, y: 1.52, p: 4.4 }, { z: 6.6, w: 1.24, h: 1.18, y: 1.22, p: 3.6 }, { z: 7.5, w: 0.96, h: 0.8, y: 0.9, p: 3 }, { z: 7.9, w: 0.5, h: 0.42, y: 0.72, p: 2.4 }];
+    const bits = (z0, z1) => { const A = []; for (const x of [-1, 1]) { A.push([new THREE.BoxGeometry(0.3, 1.5, z1 - z0 - 1), 0x2b3238, M(x * 0.68, -0.55, (z0 + z1) / 2)]); for (const z of [-3.4, 1.6]) A.push([new THREE.BoxGeometry(0.06, 2.1, 1.5), 0xe7e9ea, M(x * 1.43, 1.5, z)], [new THREE.BoxGeometry(0.07, 1.0, 1.15), 0x20303a, M(x * 1.435, 2.0, z)]); } A.push([new THREE.BoxGeometry(1.5, 0.35, 5), 0xc4c9cc, M(0, 3.3, -0.5)], [new THREE.BoxGeometry(1.6, 2.2, 0.7), 0x23282d, M(0, 1.5, z0 - 0.25)]); return mergeGeos(A); };
+    const inst = (geo, mt, n) => { const I = new THREE.InstancedMesh(geo, mt, n); I.frustumCulled = false; I.castShadow = Q.shadows; g.add(I); return I; };
+    this.ends = [inst(joinGeos([loft(end, N, nose), bits(-6.5, 6)]), mat, 4)]; this.mids = [inst(joinGeos([loft(mid, N, body), bits(-6.5, 6.5)]), mat, 2)];
+    const light = (zs) => mergeGeos([1, -1].flatMap(x => [[new THREE.BoxGeometry(0.05, 1.0, zs), 0xffe2a8, M(x * 1.40, 2.22, zs === 13 ? 0 : -1.15)]]).concat(zs === 13 ? [] : [[new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(0.55, 0.95, 7.45)], [new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(-0.55, 0.95, 7.45)]]));
+    if (NIGHT) { this.ends.push(inst(light(10.7), glow, 4)); this.mids.push(inst(light(13), glow, 2)); } else this.ends.push(inst(mergeGeos([[new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(0.55, 0.95, 7.45)], [new THREE.BoxGeometry(0.34, 0.12, 0.1), 0xfff6e0, M(-0.55, 0.95, 7.45)]]), glow, 4));
+    for (const I of this.ends.concat(this.mids)) if (I.material === glow) I.castShadow = false;
+    this.trains = [{ off: 1, leg: 0, dir: 1, wait: 4, t: 0 }, { off: -1, leg: 3, dir: -1, wait: 9, t: 0 }]; for (const t of this.trains) t.s = m.stations[t.leg].s; this.frame(0);
+  }
+  /** Each frame: pull out, run, brake and wait at the next station. */
+  frame(dt) {
+    const m = this.city.metro, V = 21, A = 1.5, o = {}, p = {}; this.trains.forEach((T, k) => {
+      if (T.wait > 0) { T.wait -= dt; T.v = 0; } else {
+        const a = m.stations[T.leg].s, b = m.stations[T.leg + T.dir].s, D = Math.abs(b - a), ta = V / A, all = D / V + ta; T.t += dt; const t = T.t, d = t < ta ? A * t * t / 2 : t < all - ta ? V * (t - ta / 2) : D - A * Math.max(0, all - t) ** 2 / 2; T.v = t < ta ? A * t : t < all - ta ? V : A * Math.max(0, all - t); T.s = a + Math.sign(b - a) * d;
+        if (t >= all) { T.leg += T.dir; if (T.leg === 0 || T.leg === 3) T.dir *= -1; T.t = 0; T.wait = 9; T.s = b; }
+      }
+      const put = (I, i, s, flip) => { const a = this.city.metroAt(s - 4.4, o), x0 = a.x, z0 = a.z, b = this.city.metroAt(s + 4.4, p), fx = b.x - x0, fz = b.z - z0, l = Math.hypot(fx, fz) || 1, x = (x0 + b.x) / 2 + fz / l * m.off * T.off, z = (z0 + b.z) / 2 - fx / l * m.off * T.off, yaw = Math.atan2(fx, fz) + (flip ? Math.PI : 0), R = M(x, m.y + 0.06, z, yaw); for (const q of I) q.setMatrixAt(i, R); if (i === (I === this.mids ? k : -1)) { T.x = x; T.z = z; } };
+      put(this.ends, k * 2, T.s + 13.9, false); put(this.mids, k, T.s, false); put(this.ends, k * 2 + 1, T.s - 13.9, true);
+    });
+    for (const I of this.ends.concat(this.mids)) I.instanceMatrix.needsUpdate = true;
+  }
+}
+
 class CityView {
   constructor(city, scene, quality, qualityName) {
     this.city = city; this.scene = scene; this.Q = quality; this.CQ = CONFIG.city.quality[qualityName] || CONFIG.city.quality.low;
@@ -10125,7 +10217,7 @@ class CityView {
     this.rnd = mulberry32(31337);
     this.buildAlways();
     this.makeInstanced();
-    city.marks.view(this.group, this); this.sierra = new SierraView(city, this.group, quality, qualityName); this.bridge = new Drawbridge(city, this);
+    city.marks.view(this.group, this); this.sierra = new SierraView(city, this.group, quality, qualityName); this.bridge = new Drawbridge(city, this); this.metro = new MetroView(city, this.group, quality);
   }
 
   chunkOf(x, z) { const B = this.city.bounds, S = CONFIG.city.chunk; return Math.floor((x - B.x0) / S) * 64 + Math.floor((z - B.z0) / S); }
@@ -12038,6 +12130,7 @@ class CityMap {
       const w = Math.max(2, r.hw * 2 * this.sc);
       line(r.pts, r.closed, pass ? w : w + 2.5, pass ? (r.kind === 'trail' ? '#d9a464' : r.surf === 'cobble' ? '#e9dcc6' : r.rank >= 3 ? '#ffffff' : '#e8e8e8') : 'rgba(0,0,0,.5)');
     }
+    { const q = []; for (let i = 0; i <= city.metro.n; i += 6) { const a = city.metro.P[Math.min(i, city.metro.n)]; q.push(a.x, a.z); } const c = g; line(q, false, Math.max(3, 5 * this.sc), 'rgba(0,0,0,.45)'); c.setLineDash([9, 6]); line(q, false, Math.max(1.6, 3 * this.sc), '#37e0e6'); c.setLineDash([]); }
     const H = city.hwy; line([H.xw, H.z, H.xe, H.z], false, Math.max(3, H.hw * 2 * this.sc), '#ffb36b');
     // circuit
     const cp = []; for (let i = 0; i <= track.n; i += 2) { const k = i % track.n; cp.push(track.X[k], track.Z[k]); }
@@ -14014,6 +14107,7 @@ class Game {
       this.hud.toast('Press any key or click once to turn on sound', 4);
     }
     { const p = this.paused; if (this.replay.on) this.paused = !this.replay.on.play; this.sound.update(dt, this); this.paused = p; }
+    if (this.cityView && this.freeOn && !this.paused) this.cityView.metro.frame(dt);
     if (this.cityView && this.cityView.sierra && this.freeOn) this.cityView.sierra.frame(this.paused && !this.replay.on ? 0 : dt, this.camera, this.renderer.domElement.height);
     if (this.menu.name === 'garage') { this.showroom.render(this.renderer, dt, this.camera.aspect); this.hud.update(dt, this); }
     else if (this.state === 'race' && this.replay.on) this.replay.frame(dt);
