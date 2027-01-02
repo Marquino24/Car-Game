@@ -276,6 +276,20 @@
   .goal i { display: block; height: 4px; margin-top: 6px; background: rgba(255, 243, 223, .16); overflow: hidden; } .goal u { display: block; height: 100%; background: var(--sun); transform-origin: 0 50%; } .goal span { text-align: right; font: 600 16px/1.2 var(--face); white-space: nowrap; } .goal em { display: block; font: italic 900 20px/1.1 var(--face); color: #9cf0a8; }
   .goal.done { opacity: .6; } .goal.done i { display: none; } .goalcash { margin: 0; padding: 2px 12px; font: italic 900 34px/1.1 var(--face); color: #9cf0a8; } .goalcash small { display: block; font: 600 16px/1.3 var(--face); color: var(--cream); opacity: .75; }
   @media (orientation: portrait), (max-width: 700px) { .panelx.goals { grid-template-columns: minmax(0, 1fr); } .panelx.goals > div + div { margin-top: 18px; } }
+  #menu #scr-career, #menu #scr-cup { background: rgba(var(--ink-r), .88) !important; }
+  body:not(.cup) .cup-only, body.cup .cup-not { display: none !important; }
+  .cups { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 12px; width: min(1180px, 100%); padding: 4px 4px 6px; overflow-x: auto; touch-action: pan-x pan-y; }
+  .cupc { display: flex; flex-direction: column; cursor: pointer; padding: 16px 14px 14px; background: rgba(255, 243, 223, .08); box-shadow: inset 0 0 0 2px rgba(255, 243, 223, .12); } .cupc svg { height: clamp(86px, 17vh, 150px); align-self: center; margin-bottom: 12px; }
+  .cupc b { font: italic 900 27px/.95 var(--face); min-height: 1.9em; } .cupc small { font: 600 16px/1.25 var(--face); opacity: .8; } .cupc em { font: italic 900 22px/1.1 var(--face); color: #9cf0a8; margin-top: auto; padding-top: 10px; } .cupc ol { margin: 8px 0 0; padding: 0; list-style: none; font: 600 16px/1.35 var(--face); }
+  .cupc.focus { background: var(--sun); color: var(--ink); box-shadow: none; } .cupc.focus em { color: #0c5a34; } .cupc.lock { opacity: .5; } .cupc.lock.focus { background: rgba(255, 243, 223, .22); color: var(--cream); opacity: .8; }
+  .panelx.cupbody { position: relative; width: min(1000px, 100%); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 0 34px; } .cupbody h3 { margin-top: 2px; } .cupbody p { margin: 8px 12px 0; }
+  .cupev { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-bottom: 1px solid rgba(255, 243, 223, .13); } .cupev > i { flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px #fff; font: italic 900 20px/33px var(--face); text-align: center; } .cupev > div { flex: 1; min-width: 0; } .cupev b { display: block; font: 700 20px/1.1 var(--face); } .cupev small { font: 600 16px/1.2 var(--face); opacity: .78; } .cupev span { font: italic 900 24px/1 var(--face); } .cupev.next { background: rgba(255, 243, 223, .13); } .cupev.past { opacity: .72; }
+  .cupst td { padding: 7px 10px; } .cupst td:last-child { text-align: right; font-weight: 700; } .cupst small { font: 600 15px/1 var(--face); opacity: .75; margin-left: 8px; } .cupst tr.me td { background: var(--sun); color: var(--ink); font-weight: 700; }
+  .cupwin { text-align: center; } .cupwin svg { height: clamp(150px, 34vh, 300px); animation: cupin .7s cubic-bezier(.2, 1.5, .4, 1) both; } .cupwin b { display: block; font: italic 900 34px/1 var(--face); margin-top: 8px; } .cupwin em { display: block; font: italic 900 30px/1.2 var(--face); color: #9cf0a8; }
+  @keyframes cupin { from { transform: scale(.2) rotate(-16deg); opacity: 0; } }
+  .confetti { position: absolute; top: -30px; width: 9px; height: 15px; animation: confetti linear infinite; pointer-events: none; } @keyframes confetti { to { transform: translateY(110vh) rotate(900deg) rotateX(720deg); } }
+  @media (orientation: portrait), (max-width: 700px) { .panelx.cupbody { grid-template-columns: minmax(0, 1fr); } .panelx.cupbody > div + div { margin-top: 18px; } .cups { grid-template-columns: minmax(0, 1fr); } .cupc { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 0 14px; padding: 10px 12px; } .cupc svg { height: 84px; grid-row: 1 / 6; margin: 0; } .cupc b { min-height: 0; } .cupc em { padding-top: 4px; } .cupc ol { margin-top: 4px; } .cupc ol li { display: inline; } .cupc ol li + li::before { content: "\00b7"; margin: 0 6px; } }
+  @media (max-height: 520px) and (orientation: landscape) { .cupc svg { height: 58px; margin-bottom: 6px; } .cupc { padding: 10px; } .cupc b { font-size: 22px; } .cupc ol, .cupc small { font-size: 14px; } .cupev { padding: 5px 10px; } .cupst td { padding: 4px 8px; font-size: 18px; } .cupwin svg { height: 120px; } }
   .panelx.res, .panelx.rec { width: min(860px, 100%); }
   .res tr.me td { background: var(--sun); color: var(--ink); font-weight: 700; }
   .res .sw2 { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; box-shadow: 0 0 0 1px rgba(var(--ink-r), .4); }
@@ -478,6 +492,7 @@
     <p class="tagline">Eight cars, one island, sunset or rain</p>
     <div class="mbtns">
       <button class="mbtn" data-nav data-act="play">Play</button>
+      <button class="mbtn" data-nav data-act="career">Career</button>
       <button class="mbtn" data-nav data-act="trial">Time trial</button>
       <button class="mbtn" data-nav data-act="garage">Garage</button>
       <button class="mbtn" data-nav data-act="goals">Goals</button>
@@ -600,9 +615,10 @@
     <h2 class="mtitle" id="res-title">Results</h2>
     <div class="panelx res scroll"><table id="res-table"></table><p class="note" id="res-drift"></p></div>
     <div class="mbtns row">
+      <button class="mbtn cup-only" data-nav data-act="cup-back">Continue</button>
+      <button class="mbtn cup-not" data-nav data-act="again">Restart</button>
+      <button class="mbtn cup-not" data-nav data-act="change">Change car</button>
       <button class="mbtn" data-nav data-act="replay">Watch replay</button>
-      <button class="mbtn" data-nav data-act="again">Restart</button>
-      <button class="mbtn" data-nav data-act="change">Change car</button>
       <button class="mbtn" data-nav data-act="quit">Main menu</button>
     </div>
   </div>
@@ -672,6 +688,18 @@
     <h2 class="mtitle">Time trial records</h2>
     <div class="panelx rec scroll"><table id="rec-table"></table><p class="note" id="rec-note"></p></div>
     <div class="mbtns row"><button class="mbtn" data-nav data-act="back">Back</button></div>
+  </div>
+
+  <div class="screen shade" id="scr-career" data-back="back">
+    <h2 class="mtitle">Career</h2>
+    <div class="cups scroll" id="cups"></div>
+    <div class="mbtns row"><button class="mbtn" data-nav data-act="back">Back</button></div>
+  </div>
+
+  <div class="screen shade" id="scr-cup" data-back="cup-list">
+    <h2 class="mtitle" id="cup-title">Cup</h2>
+    <div class="panelx cupbody scroll" id="cup-body"></div>
+    <div class="mbtns row"><button class="mbtn" data-nav data-act="cup-list">Back</button><button class="mbtn" data-nav data-act="cup-car" id="cup-car">Car</button><button class="mbtn" data-nav data-act="cup-new" id="cup-new">Start over</button><button class="mbtn" data-nav data-act="cup-go" id="cup-go">Start</button></div>
   </div>
 
   <div class="screen shade" id="scr-goals" data-back="back">
@@ -6733,12 +6761,13 @@ class Menu {
     if (name === 'controls') this.buildControls();
     if (name === 'map') this.g.drawMap();
     if (name === 'records') this.refreshRecords();
+    if (name === 'career') this.g.career.drawList(); if (name === 'cup') this.g.career.drawCup();
     if (name === 'goals') { const b = document.getElementById('goals-body'); b.innerHTML = this.g.goals.html(); b.scrollTop = 0; }
     if (name === 'photo') this.refreshPhoto();
     if (name === 'adv') { this.buildAdv(); this.advOpen = Object.fromEntries(XT_KEYS.map(([k]) => [k, Settings.data[k]])); }
     if (name === 'pause') this.refreshPause();
     const rows = this.rows();
-    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode') ? rows.length - 1 : name === 'garage' ? 1 : 0);
+    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode' || name === 'cup') ? rows.length - 1 : name === 'career' ? Math.max(0, rows.findIndex(r => r.dataset.now)) : name === 'garage' ? 1 : 0);
   }
 
   close() {
@@ -6798,6 +6827,7 @@ class Menu {
     if (kind === 'look') { this.fitLook(row.dataset.look); return; }
     if (kind === 'plate') { const i = document.getElementById('g-plate'); i.focus(); i.select(); return; }
     if (kind === 'choice') { this.adjust(1); return; }
+    if (row.dataset.cup) { this.g.career.pick(row.dataset.cup); return; }
     if (act) this.go(act, gesture);
   }
 
@@ -6813,6 +6843,12 @@ class Menu {
       case 'trial': Settings.data.mode = 'trial'; Settings.save(); this.show('select'); break;
       case 'records': this.show('records'); break;
       case 'goals': this.show('goals'); break;
+      case 'career': this.show('career'); break;
+      case 'cup-list': this.stack = [{ name: 'main', focus: 1 }]; this.show('career', false); break;
+      case 'cup-go': g.career.go(); break;
+      case 'cup-back': g.career.toCup(); break;
+      case 'cup-new': g.career.again(); break;
+      case 'cup-car': g.career.nextCar(); break;
       case 'ghost': Settings.data.ghost = Settings.data.ghost === 'on' ? 'off' : 'on'; Settings.save(); this.refreshPause(); break;
       case 'resetrec': {
         const note = document.getElementById('resetrec-note');
@@ -7088,6 +7124,7 @@ class Menu {
     for (const k of CONFIG.carOrder) { const l = (Bests.data[k] || {}).lap; if (l && (!best || l < best[0])) best = [l, CONFIG.cars[k].name]; }
     foot.innerHTML = ''; const b = document.createElement('b'); b.textContent = 'Puerto Brisa circuit';
     foot.append(b, (T.length / 1000).toFixed(1) + ' km' + (best ? ', best lap ' + formatTime(best[0]) + ' in the ' + best[1] : ', no lap set yet'));
+    const C = this.g.career; if (C && C.count()) foot.append(document.createElement('br'), `Career: ${C.count()} of ${CUPS.length} trophies`);
   }
 
   refreshPause() { const b = document.getElementById('btn-ghost'); if (b) b.textContent = 'Ghost: ' + (Settings.data.ghost === 'on' ? 'on' : 'off'); }
@@ -8412,7 +8449,7 @@ class Race {
     // class-matched field: in the Ciclón R you race hypercars, otherwise the four sports cars (close racing, no runaway boss)
     const hyperRace = CONFIG.hyperCars.includes(playerKey), pool = hyperRace ? ['ciclonR', 'ciclonR', 'vendavalV12'] : CONFIG.rivalCars;
     const ref = R.classPace, refP = ref[playerKey] || 125;
-    const names = DRIVER_NAMES.slice().sort(() => rnd() - 0.5);
+    const names = g.career.names() || DRIVER_NAMES.slice().sort(() => rnd() - 0.5);
     const paints = AI_PAINTS.filter(c => c !== playerColor).sort(() => rnd() - 0.5);
     const slots = [0, 1, 2, 3, 4, 5].filter(k => k !== R.playerSlot);
     this.racers.push(this.makeRacer(g.car, 'You', playerKey, null, R.playerSlot));
@@ -12294,6 +12331,7 @@ const GOALS = {
     { id: 'win1', k: 'podium', n: 3, pay: 3000, name: 'On the podium', t: '3 top-three finishes on the circuit' }, { id: 'win2', k: 'racewins', n: 5, pay: 12000, name: 'Island champion', t: 'Win 5 circuit races' },
     { id: 'dr1', k: 'drift', n: 50000, pay: 5000, name: 'Sideways', t: '50,000 drift points' }, { id: 'dr2', k: 'drift', n: 500000, pay: 25000, name: 'Smoke signals', t: '500,000 drift points' }, { id: 'jmp', k: 'jumps', n: 15, pay: 4000, name: 'Hang time', t: '15 jumps' },
     { id: 'km1', k: 'km', n: 50, pay: 3000, name: 'Round the island', t: 'Drive 50 km' }, { id: 'km2', k: 'km', n: 500, pay: 20000, name: 'Needs an oil change', t: 'Drive 500 km' },
+    { id: 'cup1', k: 'cups', n: 1, pay: 3000, name: 'Silverware', t: 'Win a trophy in the career' }, { id: 'cup2', k: 'cups', n: 5, pay: 30000, name: 'Full cabinet', t: 'A trophy in all 5 cups' },
     { id: 'car1', k: 'cars', n: 2, pay: 3000, name: 'New toy', t: 'Buy your first car' }, { id: 'car2', k: 'cars', n: 5, pay: 25000, name: 'Collector', t: 'Own 8 cars' }, { id: 'max', k: 'maxed', n: 1, pay: 10000, name: 'Nothing left to bolt on', t: 'Upgrade one car to the maximum' },
   ],
 };
@@ -12309,7 +12347,7 @@ class Goals {
   /** How far along a one-off goal is. */
   have(k) {
     const o = this.got; switch (k) {
-      case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'shellsAll': return (o.shells || []).length;
+      case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'shellsAll': return (o.shells || []).length;
       case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
   }
   /** Count something that has no counter of its own yet, then look at the goals. */
@@ -12333,6 +12371,73 @@ class Goals {
     const once = GOALS.once.map(q => [q, this.have(q.k), o.goals.includes(q.id)]).sort((a, b) => a[2] - b[2] || b[1] / b[0].n - a[1] / a[0].n), n = o.goals.length;
     return `<div><h3>Today <small>new in ${this.left()}</small></h3>${L.map((q, i) => row(q.t, '', D.p[i], q.n, q.pay, D.p[i] >= q.n)).join('')}<p class="note">All three in one day: ${money(GOALS.allThree)} extra.</p><h3>Cash</h3><p class="goalcash">${money(Bank.data.cash)}<small>${money(Bank.data.earned)} earned so far</small></p></div><div><h3>Goals <small>${n} of ${GOALS.once.length}</small></h3>${once.map(([q, v, d]) => row(q.name, q.t, v, q.n, q.pay, d)).join('')}</div>`;
   }
+}
+
+/** Career: cups made of street races, sprints and circuit races; points per event, a trophy for the top three. */
+const CUPS = [
+  { id: 'brisa', name: 'Copa Brisa', diff: 'easy', prize: [10000, 6000, 3500], ev: [['race', 'malecon'], ['sprint', 'port'], ['lap', 1]], who: ['Ana Solís', 'Sami Haddad', 'Bruna Lima', 'Théo Laurent', 'Noa Kealoha'] },
+  { id: 'old', name: 'Old Town Cup', diff: 'normal', prize: [18000, 11000, 6000], ev: [['sprint', 'alley'], ['race', 'gp'], ['lap', 1], ['sprint', 'high']], who: ['Diego Rivas', 'Inés Calvo', 'Ana Solís', 'Sami Haddad', 'Lúa Ferreira'] },
+  { id: 'sierra', name: 'Copa Sierra', diff: 'normal', prize: [28000, 17000, 9000], ev: [['sprint', 'hill'], ['sprint', 'climb'], ['race', 'ring'], ['sprint', 'down']], who: ['Yuki Sato', 'Diego Rivas', 'Théo Laurent', 'Noa Kealoha', 'Inés Calvo'] },
+  { id: 'coast', name: 'Coast Masters', diff: 'normal', prize: [42000, 25000, 14000], ev: [['race', 'express'], ['lap', 3], ['sprint', 'coast'], ['race', 'malecon']], who: ['Marco Bellini', 'Yuki Sato', 'Lúa Ferreira', 'Diego Rivas', 'Bruna Lima'] },
+  { id: 'corona', name: 'Corona de la Isla', diff: 'hard', prize: [90000, 50000, 28000], ev: [['lap', 3], ['race', 'gp'], ['sprint', 'high'], ['race', 'ring'], ['race', 'express']], who: ['Rafa Ortega', 'Kenji Mori', 'Marco Bellini', 'Yuki Sato', 'Diego Rivas'] },
+];
+const CUP_POINTS = [10, 7, 5, 3, 2, 1], CUP_COL = ['#f0b93a', '#cfd6de', '#c07a40'], PLACE = (n) => n + (['st', 'nd', 'rd'][n - 1] || 'th');
+class Career {
+  constructor(g) { this.g = g; this.active = false; this.cup = CUPS[0]; this.wait = 0; this.last = null; const o = Bank.data.got; if (!o.career || typeof o.career !== 'object') o.career = {}; if (!o.career.won || typeof o.career.won !== 'object') o.career.won = {}; if (!o.career.runs || typeof o.career.runs !== 'object') o.career.runs = {}; this.data = o.career; }
+  count() { return CUPS.filter(c => this.data.won[c.id]).length; }
+  open(c) { const i = CUPS.indexOf(c); return i <= 0 || !!this.data.won[CUPS[i - 1].id]; }
+  /** Where a cup stands: results so far as lists of names (yours is 'You'). */
+  run(c) { const r = this.data.runs[c.id]; if (r && Array.isArray(r.res) && r.res.length <= c.ev.length && r.res.every(x => Array.isArray(x))) return r; return (this.data.runs[c.id] = { res: [], t: [] }); }
+  static info([k, v]) {
+    if (k === 'lap') return { k, name: 'Puerto Brisa circuit', sub: v + (v > 1 ? ' laps' : ' lap') + ' \u00b7 6 cars', L: 'C', col: '#8d5bff' };
+    const d = (k === 'race' ? JOBS.races : JOBS.sprints).find(q => q.id === v); return { k, def: d, name: d.name, sub: k === 'race' ? 'Street race \u00b7 4 cars' : 'Sprint \u00b7 against the clock', L: JOBS.letter[k], col: '#' + JOBS.colors[k].toString(16).padStart(6, '0') };
+  }
+  table(c) { const P = {}, R = this.run(c).res; for (const n of ['You', ...c.who]) P[n] = [0, 9]; for (const r of R) r.forEach((n, i) => { if (P[n]) { P[n][0] += CUP_POINTS[i] || 0; P[n][1] = Math.min(P[n][1], i); } }); return Object.entries(P).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || (a[0] === 'You' ? -1 : b[0] === 'You' ? 1 : 0)); }
+  /** Names for the next field, strongest first; for a street race, the best placed in the cup. */
+  names(n = 5) { if (!this.active) return null; const w = this.cup.who; if (n >= w.length) return w.slice(); const top = this.table(this.cup).map(q => q[0]).filter(q => q !== 'You').slice(0, n); return w.filter(q => top.includes(q)); }
+  static trophy(rank, lock = false) {
+    const c = rank ? CUP_COL[rank - 1] : 'none', s = rank ? 'rgba(0,0,0,.28)' : 'currentColor', hi = rank ? '<path d="M37 16c0 22 3 34 9 42" stroke="#fff" stroke-opacity=".65" stroke-width="5" stroke-linecap="round" fill="none"/>' : '', w = rank ? 2 : 3;
+    return `<svg viewBox="0 0 120 130" aria-hidden="true"><g fill="${c}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" ${rank ? '' : 'opacity=".55"'}><path d="M28 18H10c0 24 10 36 27 39l-2-8c-9-3-14-10-16-22h10zM92 18h18c0 24-10 36-27 39l2-8c9-3 14-10 16-22H91z"/><path d="M27 8h66c1 40-9 62-27 68v14h-12V76C36 70 26 48 27 8z"/><path d="M44 90h32l4 12H40z"/><path d="M32 102h56v18H32z"/></g>${hi}${rank ? `<text x="60" y="117" text-anchor="middle" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-style="italic" font-weight="900" font-size="18" fill="rgba(0,0,0,.72)">${rank}</text><path d="M60 24l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#fff" fill-opacity=".5"/>` : lock ? '<path d="M48 42v-7a12 12 0 0 1 24 0v7h4v22H44V42zm6 0h12v-7a6 6 0 0 0-12 0z" fill="currentColor"/>' : ''}</svg>`;
+  }
+  drawList() {
+    let now = null; for (const c of CUPS) if (!now && this.open(c) && !this.data.won[c.id]) now = c.id;
+    document.getElementById('cups').innerHTML = CUPS.map((c, i) => { const o = this.open(c), w = this.data.won[c.id], r = this.run(c), n = r.res.length; return `<div class="cupc${o ? '' : ' lock'}" data-nav data-cup="${c.id}"${c.id === (now || 'corona') ? ' data-now="1"' : ''}>${Career.trophy(w, !o)}<b>${c.name}</b><small>${!o ? `Win a trophy in the ${CUPS[i - 1].name} first` : n && n < c.ev.length ? `Event ${n + 1} of ${c.ev.length} is next` : `${{ easy: 'Easy', normal: 'Normal', hard: 'Hard' }[c.diff]} \u00b7 ${c.ev.length} events`}</small><ol>${c.ev.map(e => `<li>${Career.info(e).name}</li>`).join('')}</ol><em>${money(c.prize[0])}</em></div>`; }).join('');
+  }
+  pick(id) { const c = CUPS.find(q => q.id === id); if (!this.open(c)) { this.g.sound.ui('lost'); this.g.hud.toast(`Finish in the top three of the ${CUPS[CUPS.indexOf(c) - 1].name} to open this cup`, 3); return; } this.cup = c; this.prize = null; if (this.run(c).res.length >= c.ev.length) this.data.runs[c.id] = { res: [], t: [] }; this.car(); this.g.menu.show('cup'); }
+  car() { const m = this.g.menu; if (!Garage.owns(m.selCar)) m.selCar = Garage.owns(Settings.data.car) ? Settings.data.car : CONFIG.carOrder.find(k => Garage.owns(k)); return m.selCar; }
+  nextCar() { const L = CONFIG.carOrder.filter(k => Garage.owns(k)), m = this.g.menu; m.selCar = L[(L.indexOf(this.car()) + 1) % L.length]; Settings.data.car = m.selCar; Settings.save(); this.drawCup(); }
+  drawCup() {
+    const c = this.cup, next = CUPS[CUPS.indexOf(c) + 1], r = this.run(c), n = r.res.length, T = this.table(c), over = n >= c.ev.length, $ = (k) => document.getElementById(k), last = n ? r.res[n - 1] : null, lt = n ? r.t[n - 1] : null, me = T.findIndex(q => q[0] === 'You') + 1;
+    $('cup-title').textContent = over ? ['Cup won!', 'Second overall', 'Third overall'][me - 1] || PLACE(me) + ' overall' : c.name;
+    const ev = c.ev.map((e, i) => { const q = Career.info(e), p = i < n ? r.res[i].indexOf('You') + 1 : 0; return `<div class="cupev${i < n ? ' past' : i === n ? ' next' : ''}"><i style="background:${q.col}">${q.L}</i><div><b>${q.name}</b><small>${q.sub}</small></div><span>${p ? PLACE(p) : i === n ? 'Next' : ''}</span></div>`; }).join('');
+    const st = `<h3>Standings</h3><table class="cupst">${T.map(([k, v], i) => { const a = last ? last.indexOf(k) : -1; return `<tr class="${k === 'You' ? 'me' : ''}"><td>${i + 1}</td><td>${k}${a >= 0 ? `<small>+${CUP_POINTS[a]}${lt && lt[a] ? ' \u00b7 ' + clockText(lt[a], 1) : ''}</small>` : ''}</td><td>${v[0]}</td></tr>`; }).join('')}</table>`;
+    const conf = over && me <= 3 ? Array.from({ length: 34 }, (_, i) => `<i class="confetti" style="left:${(i * 37.7) % 100}%;background:${['#ffb454', '#18d8ff', '#ff4b62', '#9cf0a8', '#fff3df'][i % 5]};animation-duration:${2.6 + (i * 7 % 10) / 5}s;animation-delay:-${(i * 13 % 30) / 10}s"></i>`).join('') : '';
+    $('cup-body').innerHTML = over ? `<div class="cupwin">${Career.trophy(me <= 3 ? me : 0)}<b>${c.name}</b>${me <= 3 ? `<em>${this.prize ? money(this.prize) : ''}</em>` : '<p>No trophy this time. The top three get one.</p>'}</div><div>${st}</div>${conf}` : `<div><h3>Events</h3>${ev}</div><div>${st}<p class="note">Points: 10, 7, 5, 3, 2, 1. First place wins ${money(c.prize[0])}${next ? ', and a place in the top three opens the next cup' : ''}.</p></div>`;
+    $('cup-go').textContent = over ? (me > 3 ? 'Try again' : next ? 'Next cup' : 'All cups') : n ? 'Next: ' + Career.info(c.ev[n]).name : 'Start the cup'; $('cup-car').textContent = CONFIG.cars[this.car()].name; $('cup-car').style.display = over ? 'none' : ''; $('cup-new').style.display = n && !over ? '' : 'none'; $('cup-new').textContent = 'Start over'; this.arm = 0; $('cup-body').scrollTop = 0;
+  }
+  again() { if (!this.arm || performance.now() - this.arm > 4000) { this.arm = performance.now(); document.getElementById('cup-new').textContent = 'Press again'; return; } this.data.runs[this.cup.id] = { res: [], t: [] }; Bank.save(); this.drawCup(); }
+  /** The big button: the next event, or on from a finished cup. */
+  go() {
+    const c = this.cup, g = this.g, r = this.run(c), n = r.res.length;
+    if (n >= c.ev.length) { const me = this.table(c).findIndex(q => q[0] === 'You') + 1, next = CUPS[CUPS.indexOf(c) + 1]; if (me > 3) { this.data.runs[c.id] = { res: [], t: [] }; this.drawCup(); } else if (next) { this.cup = next; this.prize = null; if (this.run(next).res.length >= next.ev.length) this.data.runs[next.id] = { res: [], t: [] }; this.drawCup(); } else g.menu.go('cup-list'); return; }
+    const key = this.car(), e = c.ev[n], col = Settings.colorIndex(key); Settings.data.car = key; Settings.save(); this.active = true; this.done = false; this.wait = 0; this.ev = e; document.body.classList.add('cup');
+    if (e[0] === 'lap') { g.startRace(key, col, { mode: 'race', laps: e[1], difficulty: c.diff }); return; }
+    g.startRace(key, col, { mode: 'free' }); g.spawnFree('downtown'); const J = g.jobs; J.build(); J.startRun(J.marks.find(m => m.def && m.def.id === e[1])); document.body.classList.add('onjob'); const s = g.car.state; g.cityView.update(s.x, s.z, true);
+  }
+  put(order, times = null) {
+    const c = this.cup, r = this.run(c); r.res.push(order); r.t.push(times ? times.map(t => Math.round(t * 100) / 100) : null); this.done = true;
+    if (r.res.length >= c.ev.length) { const me = this.table(c).findIndex(q => q[0] === 'You') + 1, was = this.data.won[c.id]; if (me <= 3) { this.prize = was ? Math.round(c.prize[me - 1] * (me < was ? 0.6 : 0.3) / 100) * 100 : c.prize[me - 1]; this.data.won[c.id] = was ? Math.min(was, me) : me; Bank.earn(this.prize, c.name); this.g.goals.tally('trophies'); } else this.prize = null; }
+    Bank.save();
+  }
+  lapped(rows) { if (this.active && !this.done) this.put(rows.map(r => r.isPlayer ? 'You' : r.name)); }
+  raced(rivals, rank) { if (!this.active || this.done) return; const L = rivals.slice().sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.d - a.d).map(r => r.name); L.splice(rank - 1, 0, 'You'); this.put(L); this.wait = 4.2; }
+  ran(t, par) {
+    if (!this.active || this.done) return; const d = { easy: [1.17, 0.085], normal: [1.08, 0.065], hard: [1.02, 0.05] }[this.cup.diff], L = this.cup.who.map((n, i) => [n, par * (d[0] + d[1] * i + (Math.random() - 0.5) * 0.09)]); L.push(['You', t]); L.sort((a, b) => a[1] - b[1]); this.put(L.map(q => q[0]), L.map(q => q[1])); this.wait = 4.2;
+  }
+  /** While driving: back to the cup screen when a city event is over, or when you left it. */
+  update(dt) { if (!this.active || !this.g.freeOn) return; if (this.wait > 0) { if ((this.wait -= dt) <= 0) this.toCup(); } else if (!this.g.jobs.job) { this.wait = 1.6; } }
+  toCup() { const g = this.g, won = this.done && this.run(this.cup).res.length >= this.cup.ev.length; g.toMainMenu(); g.menu.stack = [{ name: 'main', focus: 1 }, { name: 'career', focus: 0 }]; g.menu.show('cup', false); if (won && this.prize) g.sound.ui('tier2'); }
+  leave() { this.active = false; this.wait = 0; document.body.classList.remove('cup'); }
 }
 
 class CityJobs {
@@ -12462,9 +12567,9 @@ class CityJobs {
   }
   routeLine() { const j = this.job, M = this.g.cityMap, R = [], q = {}; for (let d = j.d + 4; d < Math.min(j.L.len, j.d + (j.L.loop ? Math.min(900, j.L.lap - 40) : 1e9)); d += 12) { j.L.at(d, q); R.push([q.x, q.z]); } if (!R.length) R.push(M.pin); M.route = R; M.left = Math.max(0, j.L.len - j.d); }
   makeRivals(j) {
-    const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.k);
+    const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = g.career.names(3) || DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.k);
     j.prof = prof.V; j.rivals = [[13, 2.4, 0.95], [13, -2.4, 0.915], [4, -2.4, 0.88]].map(([d, off, k], i) => {
-      k *= { easy: 0.88, normal: 1, hard: 1.09 }[Settings.data.difficulty] || 1;
+      k *= { easy: 0.88, normal: 1, hard: 1.09 }[g.career.active ? g.career.cup.diff : Settings.data.difficulty] || 1;
       const key = pool[i % pool.length], car = new Car(CONFIG.cars[key], g.scene, g.world.envMap, g.Q, cols[i]), c = CONFIG.cars[key];
       const r = { car, name: names[i], d, off, offT: off, lane: off, k, v: 0, go: 0.15 + Math.random() * 0.4, kx: 0, kz: 0, done: 0, box: null };
       r.box = { rival: r, mode: 'rival', type: { name: 'rival', hl: c.length / 2, hw: c.width / 2 }, x: 0, y: 0, z: 0, h: 0, v: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, kw: 0, ky: 0, hold: 0, still: 0, id: 1e6 + i, spd: 0, col: 0, ti: 0, r: this.city.routes[0], d: 0 };
@@ -12519,11 +12624,13 @@ class CityJobs {
   }
   raceEnd(rank) {
     const j = this.job, P = this.pace(), pay = Math.round(JOBS.racePay[rank - 1] * j.def.pay * (P.hy ? 1.25 : 1) / 50) * 50, old = this.got.race[j.def.id], best = !old || j.t < old; if (best) this.got.race[j.def.id] = Math.round(j.t * 100) / 100; if (pay) Bank.earn(pay, 'Street race'); this.count('streetraces'); if (rank === 1) { (this.got.won = this.got.won || {})[j.def.id] = 1; this.count('wins'); }
+    this.g.career.raced(j.rivals, rank);
     const t = j.t; this.stop(); this.g.hud.showBanner(['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'][rank - 1], `${pay ? money(pay) + '  \u00b7  ' : ''}${clockText(t, 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(rank === 1 ? 'tier2' : rank < 4 ? 'tier0' : 'lost');
   }
   sprintEnd() {
     const j = this.job, M = JOBS.medal, par = this.par(j.def), t = j.t, m = ['gold', 'silver', 'bronze'].find(k => t < par * M[k][0]), old = this.got.sprint[j.def.id], rank = (x) => (x ? ['gold', 'silver', 'bronze'].findIndex(k => x < par * M[k][0]) + 1 || 4 : 4), was = rank(old), now = rank(t); let pay = 0;
     if (m) { pay = now < was ? M[m][1] - (was < 4 ? M[['gold', 'silver', 'bronze'][was - 1]][1] : 0) + (was < 4 ? 300 : 0) : Math.round(M[m][1] * 0.25 / 50) * 50; Bank.earn(pay, 'Sprint'); this.count('medals'); if (m === 'gold') (this.got.gold = this.got.gold || {})[j.def.id] = 1; if (m === 'gold' && was > 1) this.count('golds'); }
+    this.g.career.ran(t, par);
     const best = !old || t < old; if (best) { this.got.sprint[j.def.id] = Math.round(t * 100) / 100; Bank.save(); } this.stop(); this.g.hud.showBanner(m ? m.toUpperCase() : 'FINISHED', `${clockText(t, 1)}${pay ? '  \u00b7  ' + money(pay) : '  \u00b7  bronze is ' + clockText(par * M.bronze[0], 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(m ? 'tier2' : 'lost');
   }
   /* ---------- close passes ---------- */
@@ -13069,7 +13176,7 @@ class Game {
     await this.progress(0.8, 'Menus');
     this.showroom = new Showroom(this.world.envMap, Q);
     this.flyover = new Flyover(this.track, this.camera);
-    this.goals = new Goals(this); this.menu = new Menu(this);
+    this.goals = new Goals(this); this.career = new Career(this); this.menu = new Menu(this);
     this.refreshHandling(false);
     // High on a computer gets the glow chain too (Settings → Glow and lens effects); phones grade in the materials instead
     const glowable = Q.glow && this.renderer.capabilities.isWebGL2 && HALF_TARGETS(this.renderer);   // (tablets too)
@@ -13709,6 +13816,7 @@ class Game {
       (race.skipped ? '  \u00b7  (est.) = still racing when you skipped' : '');
     document.body.classList.remove('finished', 'wrongway');
     this.rumble.stop(this.input.gamepad.pad);
+    this.career.lapped(rows);
     this.menu.stack = []; this.menu.show('results', false);
   }
 
@@ -13729,6 +13837,7 @@ class Game {
   }
 
   toMainMenu() {
+    this.career.leave();
     this.endRace(); this.results = false; if (this.freeOn) this.setFree(false);
     this.paused = false; this.state = 'menu';
     document.body.classList.remove('paused');
@@ -13928,7 +14037,7 @@ class Game {
         if (live > 0) { v.bridge.update(live, this); this.police.update(live, this.camera); }
         if (live > 0) this.traffic.update(live, this.car, Object.assign(this.city.lightPhase(this.cityClock), { bridge: v.bridge.shut ? 'g' : 'r' }), true, this.camera);
         if (live > 0) this.jobs.update(live);
-        if (live > 0) this.goals.update(live);
+        if (live > 0) { this.goals.update(live); this.career.update(live); }
         if (live > 0 && !(this.jobs.job && this.jobs.job.L) && this.cityMap.follow(this.car, live) && !this.jobs.job) { this.hud.popup('YOU ARRIVED', '', 'perfect'); this.sound.ui('select'); }
         this.cityMap.drawMini(this.minimap.cv, this.car.renderPos.x, this.car.renderPos.z, this.car.renderH, 260, this.jobs.blips().concat(this.police.blips()));
       }
