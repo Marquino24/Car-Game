@@ -8316,7 +8316,7 @@ class PostFX {
         vec3 c = min(texture2D(tDiffuse, vUv).rgb, vec3(1.9));                            // (a pin-sharp glint must not flood the frame)
         float l = max(c.r, max(c.g, c.b));
         gl_FragColor = vec4(c * smoothstep(threshold, threshold + knee, l), 1.0);
-      }`, { tDiffuse: { value: null }, threshold: { value: half ? 1.22 : 0.94 }, knee: { value: 0.5 } });
+      }`, { tDiffuse: { value: null }, threshold: { value: half ? (NIGHT ? 1.22 : 1.62) : 0.94 }, knee: { value: 0.5 } });
     this.blur = sh(`
       uniform sampler2D tDiffuse; uniform vec2 dir; varying vec2 vUv;
       void main() {
