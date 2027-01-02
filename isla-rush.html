@@ -535,6 +535,8 @@
         <h3>Look</h3>
         <div class="opt swatches" id="g-colors" data-nav data-kind="color"></div>
         <div class="opt" data-nav data-kind="look" data-look="finish"><span class="lbl">Paint finish</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="look" data-look="stripes"><span class="lbl">Stripes</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="look" data-look="stripeCol"><span class="lbl">Stripe colour</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
         <div class="opt" data-nav data-kind="look" data-look="rims"><span class="lbl">Rims</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
         <div class="opt" data-nav data-kind="look" data-look="rimCol"><span class="lbl">Rim colour</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
         <div class="opt" data-nav data-kind="look" data-look="glow"><span class="lbl">Underglow</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
@@ -1651,6 +1653,8 @@ const GARAGE = {
   rims: [['stock', 'Standard', 0], ['five', 'Five blade', 1200], ['mesh', 'Mesh', 1500], ['multi', 'Fifteen spoke', 1500], ['turbine', 'Turbine', 1800], ['disc', 'Aero disc', 2200]],
   rimCol: [['stock', 'Standard', 0, null], ['silver', 'Silver', 400, 0xdfe2e8], ['black', 'Black', 400, 0x17181b], ['gold', 'Gold', 800, 0xd9a441], ['bronze', 'Bronze', 800, 0x8a5a34], ['white', 'White', 400, 0xf4f4f2], ['red', 'Red', 600, 0xc4202a], ['blue', 'Blue', 600, 0x2468d8]],
   glow: [['off', 'Off', 0, null], ['red', 'Red', 2000, 0xff1f2e], ['orange', 'Orange', 2000, 0xff7a10], ['green', 'Green', 2000, 0x22ff66], ['cyan', 'Cyan', 2000, 0x18d8ff], ['blue', 'Blue', 2000, 0x2a50ff], ['purple', 'Purple', 2000, 0xa030ff], ['pink', 'Pink', 2000, 0xff3ab0]],
+  stripes: [['off', 'Factory', 0], ['twin', 'Twin stripes', 1500], ['wide', 'Centre stripe', 1500], ['offset', 'Offset stripe', 1800], ['side', 'Side stripes', 1800], ['two', 'Two-tone', 3000], ['rally', 'Rally checks', 3500], ['camo', 'City camo', 4000]],
+  stripeCol: [['white', 'White', 0, 0xc2c3bf], ['black', 'Black', 0, 0x0e0e10], ['red', 'Red', 500, 0xc8101c], ['orange', 'Orange', 500, 0xe8590c], ['gold', 'Gold', 800, 0xc08a2c], ['green', 'Green', 500, 0x1b8a4a], ['blue', 'Blue', 500, 0x1746b8], ['cyan', 'Cyan', 500, 0x18b4d0], ['pink', 'Pink', 500, 0xe0428c]],
   // [blades, width at the hub, width at the rim, fork]
   spokes: { five: [5, 0.5, 0.36, 0], mesh: [9, 0.11, 0.09, 0.13], multi: [15, 0.1, 0.085, 0], turbine: [9, 0.16, 0.3, 0], disc: [6, 0.62, 0.9, 0] },
   paints: [0x0a0a0c, 0x5c6168, 0xb9bec6, 0xffffff, 0x8c0f1a, 0xff2d2d, 0xff8fb8, 0x7a2be2, 0x10204f, 0x19b5d8, 0x0f7a5c, 0xb6e62e],   // for every car, after its own four
@@ -1677,7 +1681,7 @@ const Garage = {
     c.mass = b.mass * (1 - w * 0.04); c.yawResponse = b.yawResponse * (1 + w * 0.04); c.understeer = b.understeer * (1 - w * 0.08);
     c.nitroDrain = 1 - n * 0.12; c.nitroPush = 1 + n * 0.07;
     c.model = Object.assign({}, b.model); if (rim !== 'stock') c.model.spokes = GARAGE.spokes[rim]; if (rc !== null && rc !== undefined) c.model.rim = rc;
-    c.look = { finish: get('finish')[0], glow: get('glow')[3], plate: this.plate(key) };
+    c.look = { finish: get('finish')[0], glow: get('glow')[3], plate: this.plate(key), stripe: Math.max(0, GARAGE.stripes.indexOf(get('stripes'))), stripeCol: get('stripeCol')[3] };
     return c;
   },
   /** Bars on the car screen, in twelfths: [standard, with upgrades]. */
@@ -4060,6 +4064,22 @@ const CAR_ART = {
 
 /** One material for skin + glass + trim: the paint colour shows wherever the atlas is transparent. */
 /** Paint finishes from the garage. */
+/** Painted patterns, in the car's own space: stB = lowest, highest, tail and nose of the painted body; stK = pattern, stC = colour. */
+const STRIPES = `
+  varying vec3 vSp; varying vec3 vSn; uniform float stK; uniform vec3 stC; uniform vec4 stB;
+  float stI(float v, float a, float b) { return smoothstep(a - 0.004, a + 0.004, v) * (1.0 - smoothstep(b - 0.004, b + 0.004, v)); }
+  float stHs(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  float stripes(vec3 p, vec3 n) {
+    float x = abs(p.x), y = (p.y - stB.x) / (stB.y - stB.x), z = (p.z - stB.z) / (stB.w - stB.z), flank = step(0.55, abs(n.x));
+    if (stK < 0.5) return 0.0;
+    if (stK < 1.5) return stI(x, 0.07, 0.29) * (1.0 - flank);
+    if (stK < 2.5) return (stI(x, -1.0, 0.24) + stI(x, 0.285, 0.315)) * (1.0 - flank);
+    if (stK < 3.5) return (stI(p.x, 0.2, 0.46) + stI(p.x, 0.5, 0.53)) * (1.0 - flank);
+    if (stK < 4.5) { float h = y - 0.05 * z; return (stI(h, 0.25, 0.31) + stI(h, 0.335, 0.35)) * step(0.3, abs(n.x)) * step(0.5, x); }
+    if (stK < 5.5) return 1.0 - smoothstep(0.0, 0.008, y - 0.42 - 0.07 * z);
+    if (stK < 6.5) { float w = 0.13, k = (z * (stB.w - stB.z)) / w, r = (flank > 0.5 ? p.y : p.x) / w + 0.5, a = 0.51 - 0.5 * smoothstep(0.25, 0.8, z); vec2 h = abs(fract(vec2(k, r)) - 0.5), g = abs(fract(vec2(k, r) + 0.5) - 0.5); bool e = mod(floor(k) + floor(r), 2.0) > 0.5; return e ? 1.0 - smoothstep(a - 0.02, a + 0.02, max(h.x, h.y)) : 0.0; }
+    vec2 q = (abs(n.y) > 0.6 ? vec2(p.x + 9.0, p.z) : vec2(p.z, p.y * 1.25 + sign(p.x) * 7.0)) / 0.23, i = floor(q), f = fract(q); float d = step(f.x, f.y); i.x += d * 41.0; return step(0.56, stHs(i));
+  }`;
 function dressPaint(m, fin) {
   if (fin === 'gloss') return; const cc = m.isMeshPhysicalMaterial;
   if (m.isMeshPhongMaterial) { if (fin === 'matte') { m.shininess = 12; m.specular.setHex(0x0c0c0c); } return; }
@@ -4068,20 +4088,23 @@ function dressPaint(m, fin) {
   else if (fin === 'pearl') { m.metalness = 0.5; m.roughness = 0.3; m.envMapIntensity = 1.05; }
   else if (fin === 'chrome') { m.metalness = 1; m.roughness = 0.07; m.envMapIntensity = 1.5; if (cc) m.clearcoat = 0; }
 }
-function paintSkin(m, tex, pearl = 0) {
+function paintSkin(m, tex, pearl = 0, st = null) {
   m.userData.skin = tex; m.defines = Object.assign(m.defines || {}, { USE_UV: '' });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.skinMap = { value: tex }; sh.uniforms.pearl = { value: pearl };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin; uniform sampler2D skinMap; uniform float pearl;')
+    sh.uniforms.skinMap = { value: tex }; sh.uniforms.pearl = { value: pearl }; if (st) Object.assign(sh.uniforms, st);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin;' + (st ? ' varying vec3 vSp; varying vec3 vSn;' : '')).replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = uv;' + (st ? ' vSp = position; vSn = normal;' : ''));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin; uniform sampler2D skinMap; uniform float pearl;' + (st ? STRIPES : ''))
       .replace('#include <map_fragment>', `vec4 skT = texture2D(skinMap, vSkin); vec3 skC = skT.rgb / max(skT.a, 0.02); float skG = clamp(step(0.012, skC.b - skC.r) + step(0.06, skC.r - skC.g), 0.0, 1.0);
+        ${st ? 'vec3 stN = normalize(vSn); if (stK > 0.5 && (skG < 0.5 || skC.g > 0.5) && abs(stN.z) < 0.6 && max(skC.r, max(skC.g, skC.b)) > 0.3) skT *= 0.0;   /* own pattern: the factory stripes come off */' : ''}
+        skT.rgb *= min(1.0, 0.66 * max(skT.a, 0.02) / max(0.02, dot(skT.rgb, vec3(0.3, 0.55, 0.15))));   // (white decals in the sun would glow)
+        ${st ? 'diffuseColor.rgb = mix(diffuseColor.rgb, stC, stripes(vSp, stN));' : ''}
         diffuseColor.rgb = diffuseColor.rgb * (1.0 - skT.a) + skT.rgb;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.72, 0.12, skG), skT.a);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - skT.a;')
       .replace('#include <lights_physical_fragment>', `if (pearl > 0.0) { float pf = 1.0 - abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.gbr, diffuseColor.brg, smoothstep(0.35, 0.9, pf)) * 1.15 + 0.03, smoothstep(0.12, 0.75, pf) * 0.85 * (1.0 - skT.a)); }
 #include <lights_physical_fragment>`+'\n#ifdef CLEARCOAT\nmaterial.clearcoat *= 1.0 - skT.a * (1.0 - skG);\n#endif');
   };
-  m.customProgramCacheKey = () => 'skin';
+  m.customProgramCacheKey = () => st ? 'skinSt' : 'skin';
   return m;
 }
 
@@ -4179,7 +4202,8 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
     paint.color.multiplyScalar(0.62);
   }
   const look = cfg.look || {}, fin = look.finish || 'gloss'; dressPaint(paint, fin);
-  paintSkin(paint, art.skin, fin === 'pearl' ? 1 : 0);
+  const stB = new THREE.Vector4(0, 1, -2, 2), st = look.stripe ? { stK: { value: look.stripe }, stC: { value: new THREE.Color(look.stripeCol) }, stB: { value: stB } } : null;
+  paintSkin(paint, art.skin, fin === 'pearl' ? 1 : 0, st);
   const trim = env ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMap: env, envMapIntensity: 0.8 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
   if (env) {                                                           // bright vertex colours are bare metal
     trim.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n{ float mt = smoothstep(0.35, 0.6, max(vColor.r, vColor.g)); metalnessFactor = mt * 0.6; roughnessFactor = mix(0.8, 0.28, mt); }'); };
@@ -4224,6 +4248,7 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
 
   const open = paintParts.reduce((n, [g]) => n + (g.index ? g.index.count : g.attributes.position.count), 0);
   const parts = [new THREE.Mesh(mergeGeos(paintParts.concat(lid), true), paint), new THREE.Mesh(mergeGeos(T), trim)];
+  if (st) { const g = parts[0].geometry; g.computeBoundingBox(); stB.set(g.boundingBox.min.y, g.boundingBox.max.y, g.boundingBox.min.z, g.boundingBox.max.z); }
   for (const p of parts) { p.castShadow = quality.shadows; body.add(p); }
   parts.push(new THREE.Mesh(CarShell.pick(hull, t => t === 'front', 0.003), headMat), new THREE.Mesh(CarShell.pick(hull, t => t === 'rear', 0.003), tailMat));
   body.add(parts[2], parts[3]);
