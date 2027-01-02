@@ -227,10 +227,10 @@ async function open(q, ctxOpts = {}) {
 
     // ---- knock-over props, traffic shove, activity records ----
     {
-      put(-2770, 560, Math.PI / 2, 80);
+      put(-2828, 595, 0, 80);          // straight down the slalom line of the drift park
       let knocked = 0;
       for (let k = 0; k < 120 * 6; k++) { Physics.step(car, ctrl({ throttle: s.vF * 3.6 < 80 ? 1 : 0 }), W, DT); for (const e of W.events) if (e.type === 'prop') knocked++; W.events.length = 0; }
-      out.props = { cones: city.props.filter(p => p.type === 'cone' && Math.abs(p.z - 560) < 1).length, knocked, kmhAfter: Math.round(s.vF * 3.6), wallSteps: 0 };
+      out.props = { cones: city.props.filter(p => p.type === 'cone' && Math.abs(p.x + 2828) < 1).length, knocked, kmhAfter: Math.round(s.vF * 3.6), wallSteps: 0 };
       // traffic: one car stopped on the downtown loop, you hit it from behind at 90 km/h
       const T = g.traffic; T.setDensity('low'); T.clear(); T.max = 1;
       const tc = { col: 0xffffff, spd: 0, id: 999, type: T.types[1], ti: 1, still: 0, wait: 0 }, rt = city.routes.find(r => r.lights), o = {};
@@ -336,7 +336,7 @@ async function open(q, ctxOpts = {}) {
   console.log('  cones in the yard line: ' + r.props.cones + ', knocked over at 80 km/h: ' + r.props.knocked + ', speed after ' + r.props.kmhAfter + ' km/h');
   console.log('  traffic car rear-ended at 90 km/h: contact steps ' + r.traffic.contactSteps + ', shoved ' + r.traffic.pushedM + ' m, centres overlapping ' + r.traffic.centresOverlap + ', player now ' + r.traffic.playerKmh + ' km/h');
   console.log('  localStorage islaRush.cityRecords: ' + JSON.stringify(r.records));
-  if (r.props.knocked < 10) fail('props not knocked'); if (!(r.traffic.pushedM > 0.5) || r.traffic.centresOverlap) fail('traffic shove');
+  if (r.props.cones < 6 || r.props.knocked < r.props.cones) fail('props not knocked'); if (!(r.traffic.pushedM > 0.5) || r.traffic.centresOverlap) fail('traffic shove');
   if (!r.records.trap || !(r.records.trap['Malecón speed trap'] > 150) || !r.records.jump || !r.records.jump['Port jump']) fail('records not saved');
   console.log('\nROAD LINK TO THE CIRCUIT');
   for (const l of r.link) console.log('  ' + JSON.stringify(l));
