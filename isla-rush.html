@@ -168,7 +168,8 @@
   #menu .shade:not(#scr-pause):not(#scr-perf) { background: linear-gradient(90deg, rgba(var(--ink-r), .93), rgba(var(--ink-r), .82) 55%, rgba(var(--ink-r), .5)); }
   .logo { margin: 0; font: italic 900 clamp(92px, 23vh, 216px)/.76 var(--face); letter-spacing: -.01em; text-transform: uppercase; }
   .logo span { display: block; } .logo span + span { color: var(--sun); margin-left: .17em; }
-  .kerb { width: clamp(220px, 46vh, 430px); height: 12px; margin: clamp(14px, 2.6vh, 26px) 0 0; background: var(--kerbs); transform: skewX(-12deg); }
+  @media (min-height: 560px) and (max-height: 900px) and (orientation: landscape) { #scr-main .mbtn { font-size: clamp(27px, 4.3vh, 36px); } #scr-main .logo { font-size: 17.5vh; } #scr-main .tagline { margin-bottom: 14px; } }
+  .kerb { flex: none; width: clamp(220px, 46vh, 430px); height: 12px; margin: clamp(14px, 2.6vh, 26px) 0 0; background: var(--kerbs); transform: skewX(-12deg); }
   .tagline { margin: 10px 0 clamp(12px, 3vh, 32px); font-size: 22px; line-height: 1.2; }
   #main-foot { position: absolute; right: calc(var(--pad) + var(--sr)); bottom: calc(18px + var(--sb)); margin: 0; font-size: 18px; line-height: 1.25; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
   #main-foot b { display: block; font: italic 900 30px/1 var(--face); }
@@ -269,6 +270,12 @@
   table { border-collapse: collapse; width: 100%; font-size: 22px; line-height: 1.1; }
   th { font-size: 17px; font-weight: 600; opacity: .72; text-align: left; padding: 0 12px 6px; }
   td { padding: 9px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+  #menu #scr-goals { background: rgba(var(--ink-r), .84); }
+  .panelx.goals { width: min(1000px, 100%); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 34px; } .goals h3 { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; } .goals h3 small { font: 600 16px/1 var(--face); color: var(--cream); opacity: .75; }
+  .goal { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid rgba(255, 243, 223, .13); } .goal > div { flex: 1; min-width: 0; } .goal b { display: block; font: 700 19px/1.15 var(--face); } .goal small { display: block; font: 600 15px/1.2 var(--face); opacity: .75; }
+  .goal i { display: block; height: 4px; margin-top: 6px; background: rgba(255, 243, 223, .16); overflow: hidden; } .goal u { display: block; height: 100%; background: var(--sun); transform-origin: 0 50%; } .goal span { text-align: right; font: 600 16px/1.2 var(--face); white-space: nowrap; } .goal em { display: block; font: italic 900 20px/1.1 var(--face); color: #9cf0a8; }
+  .goal.done { opacity: .6; } .goal.done i { display: none; } .goalcash { margin: 0; padding: 2px 12px; font: italic 900 34px/1.1 var(--face); color: #9cf0a8; } .goalcash small { display: block; font: 600 16px/1.3 var(--face); color: var(--cream); opacity: .75; }
+  @media (orientation: portrait), (max-width: 700px) { .panelx.goals { grid-template-columns: minmax(0, 1fr); } .panelx.goals > div + div { margin-top: 18px; } }
   .panelx.res, .panelx.rec { width: min(860px, 100%); }
   .res tr.me td { background: var(--sun); color: var(--ink); font-weight: 700; }
   .res .sw2 { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; box-shadow: 0 0 0 1px rgba(var(--ink-r), .4); }
@@ -468,6 +475,7 @@
       <button class="mbtn" data-nav data-act="play">Play</button>
       <button class="mbtn" data-nav data-act="trial">Time trial</button>
       <button class="mbtn" data-nav data-act="garage">Garage</button>
+      <button class="mbtn" data-nav data-act="goals">Goals</button>
       <button class="mbtn" data-nav data-act="records">Records</button>
       <button class="mbtn" data-nav data-act="settings">Settings</button>
       <button class="mbtn" data-nav data-act="controls">Controls</button>
@@ -606,6 +614,7 @@
       <button class="mbtn" data-nav data-act="resume">Resume</button>
       <button class="mbtn fr-only" data-nav data-act="map">Map</button>
       <button class="mbtn fr-only" data-nav data-act="garage">Garage</button>
+      <button class="mbtn" data-nav data-act="goals">Goals</button>
       <button class="mbtn job-only" data-nav data-act="leavejob">Leave job</button>
       <button class="mbtn tt-only" data-nav data-act="ghost" id="btn-ghost">Ghost: on</button>
       <button class="mbtn tt-only" data-nav data-act="records">Leaderboard</button>
@@ -648,6 +657,12 @@
   <div class="screen shade" id="scr-records" data-back="back">
     <h2 class="mtitle">Time trial records</h2>
     <div class="panelx rec scroll"><table id="rec-table"></table><p class="note" id="rec-note"></p></div>
+    <div class="mbtns row"><button class="mbtn" data-nav data-act="back">Back</button></div>
+  </div>
+
+  <div class="screen shade" id="scr-goals" data-back="back">
+    <h2 class="mtitle">Goals</h2>
+    <div class="panelx goals scroll" id="goals-body"></div>
     <div class="mbtns row"><button class="mbtn" data-nav data-act="back">Back</button></div>
   </div>
 
@@ -6645,6 +6660,7 @@ class Menu {
     if (name === 'controls') this.buildControls();
     if (name === 'map') this.g.drawMap();
     if (name === 'records') this.refreshRecords();
+    if (name === 'goals') { const b = document.getElementById('goals-body'); b.innerHTML = this.g.goals.html(); b.scrollTop = 0; }
     if (name === 'photo') this.refreshPhoto();
     if (name === 'adv') { this.buildAdv(); this.advOpen = Object.fromEntries(XT_KEYS.map(([k]) => [k, Settings.data[k]])); }
     if (name === 'pause') this.refreshPause();
@@ -6723,6 +6739,7 @@ class Menu {
       case 'play': this.show('select'); break;
       case 'trial': Settings.data.mode = 'trial'; Settings.save(); this.show('select'); break;
       case 'records': this.show('records'); break;
+      case 'goals': this.show('goals'); break;
       case 'ghost': Settings.data.ghost = Settings.data.ghost === 'on' ? 'off' : 'on'; Settings.save(); this.refreshPause(); break;
       case 'resetrec': {
         const note = document.getElementById('resetrec-note');
@@ -11278,7 +11295,7 @@ class Police {
     const v = Math.hypot(s.vx, s.vz);
     if (this.phase === 'calm' && this.g.jobs && this.g.jobs.job && this.g.jobs.job.L) { this.tr.hits.length = 0; this.crime = 0; return; }   // closed course: the police let races and sprints run
     for (const h of this.tr.hits) {
-      if (h.c.cop) { if (h.wreck) { this.wrecked++; Bank.earn(PAY.takedown, 'Takedown'); this.g.hud.popup('TAKEDOWN', 'police car out', 'perfect'); } if (this.phase === 'calm') this.crime = 1; else this.heat += h.wreck ? 0.6 : 0.12; this.why = 'hit a police car'; }
+      if (h.c.cop) { if (h.wreck) { this.wrecked++; Bank.earn(PAY.takedown, 'Takedown'); this.g.goals.tally('takedowns'); this.g.hud.popup('TAKEDOWN', 'police car out', 'perfect'); } if (this.phase === 'calm') this.crime = 1; else this.heat += h.wreck ? 0.6 : 0.12; this.why = 'hit a police car'; }
       else { this.crime += h.wreck ? 1 : 0.35; this.why = h.wreck ? 'crash' : 'reckless driving'; if (this.phase === 'chase') this.heat += h.wreck ? 0.3 : 0.04; }
     }
     this.tr.hits.length = 0; this.crime = Math.max(0, this.crime - dt * 0.025); if (this.phase !== 'calm') { this.crime = 0; return; }
@@ -11437,7 +11454,7 @@ class Police {
   time() { const t = Math.floor(this.t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
   escaped() {
     const g = this.g, st = Math.max(this.stars, this.top || 1), rec = st > this.best.stars || (st === this.best.stars && this.t > this.best.t); if (rec) { this.best = { t: this.t, stars: st }; try { localStorage.setItem('islaRush.police', JSON.stringify(this.best)); } catch (e) { /* storage blocked */ } }
-    g.hud.popup('ESCAPED', '\u2605'.repeat(st) + '  \u00b7  ' + this.time() + (rec ? '  \u00b7  best' : ''), 'perfect'); g.sound.ui('tier2'); g.nitro.add(0.4); Bank.earn(PAY.escape[st - 1], 'Escaped the police');
+    g.hud.popup('ESCAPED', '\u2605'.repeat(st) + '  \u00b7  ' + this.time() + (rec ? '  \u00b7  best' : ''), 'perfect'); g.sound.ui('tier2'); g.nitro.add(0.4); Bank.earn(PAY.escape[st - 1], 'Escaped the police'); g.goals.tally('escapes');
     this.phase = 'calm'; this.heat = 0; this.crime = 0; this.bust = 0; for (const c of this.units()) { c.mode = 'leave'; c.goal = null; c.path = null; } this.patT = 12;
   }
   busted() {
@@ -11534,7 +11551,7 @@ class CityActivities {
       if (Math.abs(lat) > tp.hw + 2 || Math.abs(s.y - tp.y) > 4) continue;
       const kmh = Math.round(Math.hypot(s.vx, s.vz) * 3.6);
       if (kmh < 20) continue;
-      const r = this.post('trap', tp.name, kmh); Bank.earn(r.better ? PAY.trap[1] : kmh > 100 ? PAY.trap[0] : 0, 'Speed trap');
+      const r = this.post('trap', tp.name, kmh); Bank.earn(r.better ? PAY.trap[1] : kmh > 100 ? PAY.trap[0] : 0, 'Speed trap'); if (kmh > 100) this.g.goals.tally('traps');
       hud.popup(kmh + ' KM/H', tp.name.replace(' speed trap', '') + ' trap · ' + (r.better ? (r.old !== undefined ? 'NEW RECORD (was ' + r.old + ')' : 'NEW RECORD') : 'best ' + r.old), r.better ? 't2' : 't1');
       snd.ui(r.better ? 'tier2' : 'bank');
     }
@@ -11567,7 +11584,7 @@ class CityActivities {
       if (e.type !== 'land' || e.dist < 6) continue;
       const name = e.st ? e.st.name : null;
       if (name) {
-        const r = this.post('jump', name, e.dist); Bank.earn(e.dist * PAY.jump + (r.better ? PAY.jumpRecord : 0), 'Jump');
+        const r = this.post('jump', name, e.dist); Bank.earn(e.dist * PAY.jump + (r.better ? PAY.jumpRecord : 0), 'Jump'); this.g.goals.tally('jumps');
         hud.popup(e.dist.toFixed(1) + ' M', name + ' · air ' + e.air.toFixed(2) + 's · ' + (r.better ? 'NEW RECORD' : 'best ' + r.old.toFixed(1) + ' m'), r.better ? 't3' : 't1');
         snd.ui(r.better ? 'tier2' : 'bank');
       } else if (e.air > 0.5) { hud.popup(e.dist.toFixed(1) + ' M', 'air ' + e.air.toFixed(2) + 's', 't0'); }
@@ -11887,6 +11904,69 @@ class JobLine {
   }
 }
 
+/* ======================================================================== *
+ *  Goals: three challenges a day (the same for everyone, by date) and a list
+ *  of one-off goals. Both pay money.
+ * ======================================================================== */
+const GOALS = {
+  // k: counter · n: how many · pay · kind: no two of a kind on one day
+  daily: [
+    { k: 'fares', n: 3, pay: 2500, kind: 'job', t: 'Take 3 taxi passengers' }, { k: 'fares', n: 5, pay: 4000, kind: 'job', t: 'Take 5 taxi passengers' }, { k: 'rounds', n: 1, pay: 2000, kind: 'job', t: 'Finish a delivery round' }, { k: 'drops', n: 5, pay: 2500, kind: 'job', t: 'Deliver 5 parcels' },
+    { k: 'streetraces', n: 2, pay: 3000, kind: 'race', t: 'Finish 2 street races' }, { k: 'wins', n: 1, pay: 3500, kind: 'race', t: 'Win a street race' }, { k: 'medals', n: 2, pay: 2800, kind: 'race', t: 'Earn 2 sprint medals' }, { k: 'podium', n: 1, pay: 3000, kind: 'race', t: 'Finish a circuit race in the top 3' }, { k: 'races', n: 2, pay: 2800, kind: 'race', t: 'Finish 2 circuit races' },
+    { k: 'passes', n: 20, pay: 2000, kind: 'drive', t: 'Make 20 close passes' }, { k: 'drift', n: 6000, pay: 2500, kind: 'drive', t: 'Bank 6,000 drift points' }, { k: 'km', n: 15, pay: 1500, kind: 'drive', t: 'Drive 15 km' }, { k: 'jumps', n: 3, pay: 1500, kind: 'drive', t: 'Land 3 jumps' }, { k: 'traps', n: 3, pay: 1500, kind: 'drive', t: 'Flash 3 speed traps' }, { k: 'escapes', n: 1, pay: 3500, kind: 'drive', t: 'Escape the police' },
+  ],
+  allThree: 4000,
+  once: [
+    { id: 'taxi1', k: 'fares', n: 10, pay: 3000, name: 'Regulars', t: '10 taxi fares' }, { id: 'taxi2', k: 'fares', n: 50, pay: 15000, name: 'Knows every street', t: '50 taxi fares' },
+    { id: 'drop1', k: 'rounds', n: 5, pay: 4000, name: 'Same-day delivery', t: '5 delivery rounds' }, { id: 'drop2', k: 'rounds', n: 20, pay: 14000, name: 'Nothing broken', t: '20 delivery rounds' },
+    { id: 'race1', k: 'wins', n: 1, pay: 2500, name: 'First blood', t: 'Win a street race' }, { id: 'race2', k: 'raceAll', n: 4, pay: 20000, name: 'King of the streets', t: 'Win all 4 street races' },
+    { id: 'gold1', k: 'goldAll', n: 5, pay: 15000, name: 'All that glitters', t: 'Gold in all 5 sprints' }, { id: 'shell1', k: 'shellsAll', n: 10, pay: 3000, name: 'Beachcomber', t: 'Find 10 golden shells' }, { id: 'shell2', k: 'shellsAll', n: 25, pay: 15000, name: 'The whole beach', t: 'Find all 25 golden shells' },
+    { id: 'pass1', k: 'passes', n: 50, pay: 2500, name: 'Too close', t: '50 close passes' }, { id: 'pass2', k: 'passes', n: 500, pay: 15000, name: 'Paint thief', t: '500 close passes' },
+    { id: 'cop1', k: 'escapes', n: 1, pay: 2000, name: 'Gone', t: 'Escape the police' }, { id: 'cop2', k: 'escapes', n: 10, pay: 15000, name: 'They know the car', t: 'Escape the police 10 times' }, { id: 'cop3', k: 'takedowns', n: 10, pay: 6000, name: 'Paperwork', t: 'Put 10 police cars out' },
+    { id: 'win1', k: 'podium', n: 3, pay: 3000, name: 'On the podium', t: '3 top-three finishes on the circuit' }, { id: 'win2', k: 'racewins', n: 5, pay: 12000, name: 'Island champion', t: 'Win 5 circuit races' },
+    { id: 'dr1', k: 'drift', n: 50000, pay: 5000, name: 'Sideways', t: '50,000 drift points' }, { id: 'dr2', k: 'drift', n: 500000, pay: 25000, name: 'Smoke signals', t: '500,000 drift points' }, { id: 'jmp', k: 'jumps', n: 15, pay: 4000, name: 'Hang time', t: '15 jumps' },
+    { id: 'km1', k: 'km', n: 50, pay: 3000, name: 'Round the island', t: 'Drive 50 km' }, { id: 'km2', k: 'km', n: 500, pay: 20000, name: 'Needs an oil change', t: 'Drive 500 km' },
+    { id: 'car1', k: 'cars', n: 2, pay: 3000, name: 'New toy', t: 'Buy your first car' }, { id: 'car2', k: 'cars', n: 5, pay: 25000, name: 'Collector', t: 'Own 8 cars' }, { id: 'max', k: 'maxed', n: 1, pay: 10000, name: 'Nothing left to bolt on', t: 'Upgrade one car to the maximum' },
+  ],
+};
+class Goals {
+  constructor(g) { this.g = g; this.odo = 0; this.queue = []; this.wait = 0; this.chk = 0; GOALS.once.find(q => q.id === 'car2').n = CONFIG.carOrder.length; GOALS.once.find(q => q.id === 'car2').t = `Own all ${CONFIG.carOrder.length} cars`; const free = CONFIG.carOrder.filter(k => !CONFIG.cars[k].price).length; GOALS.once.find(q => q.id === 'car1').n = free + 1; this.today(); }
+  get got() { const o = Bank.data.got; if (!o.n || typeof o.n !== 'object') o.n = {}; if (!Array.isArray(o.goals)) o.goals = []; return o; }
+  static date() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  /** Today's three: one city job, one race, one for the way you drive. */
+  today() {
+    const date = Goals.date(), got = this.got, sane = got.day && got.day.d === date && Array.isArray(got.day.p) && got.day.p.length === 3 && got.day.p.every(Number.isFinite); if (this.list && this.list.date === date && sane) return this.list;
+    const rnd = mulberry32(+date.replace(/-/g, '') * 31 + 7), L = ['job', 'race', 'drive'].map(k => { const o = GOALS.daily.filter(q => q.kind === k); return o[Math.floor(rnd() * o.length)]; }); L.date = date; if (!sane) { got.day = { d: date, p: [0, 0, 0] }; Bank.save(); } return (this.list = L);
+  }
+  /** How far along a one-off goal is. */
+  have(k) {
+    const o = this.got; switch (k) {
+      case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'shellsAll': return (o.shells || []).length;
+      case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
+  }
+  /** Count something that has no counter of its own yet, then look at the goals. */
+  tally(k, n = 1) { const N = this.got.n; N[k] = Math.round(((N[k] || 0) + n) * 100) / 100; this.did(k, n); Bank.save(); }
+  did(k, n = 1) {
+    const L = this.today(), D = this.got.day; L.forEach((q, i) => {
+      if (q.k !== k || D.p[i] >= q.n) return; const a = D.p[i]; D.p[i] = Math.min(q.n, Math.round((a + n) * 100) / 100);
+      if (D.p[i] >= q.n) { this.queue.push(['CHALLENGE DONE', q.t, q.pay, 'Daily challenge']); if (D.p.every((v, e) => v >= L[e].n)) this.queue.push(['ALL THREE TODAY', 'new challenges tomorrow', GOALS.allThree, 'All daily challenges']); }
+      else if (q.n <= 5 || Math.floor(a / q.n * 2) !== Math.floor(D.p[i] / q.n * 2)) this.g.hud.toast(`${q.t}: ${fmtPts(Math.floor(D.p[i]))} of ${fmtPts(q.n)}`, 2.5);
+    }); this.chk = 0;
+  }
+  check() { const o = this.got; for (const q of GOALS.once) if (!o.goals.includes(q.id) && this.have(q.k) >= q.n) { o.goals.push(q.id); this.queue.push([q.name.toUpperCase(), q.t, q.pay, 'Goal']); } }
+  /** Every frame while driving: distance, and the good news one at a time. */
+  update(dt) {
+    const s = this.g.car.state, v = Math.hypot(s.vx, s.vz); this.odo += v * dt; if (this.odo > 250) { this.tally('km', this.odo / 1000); this.odo = 0; } if ((this.chk -= dt) <= 0) { this.chk = 2; this.check(); }
+    if ((this.wait -= dt) <= 0 && this.queue.length) { const [a, b, pay, why] = this.queue.shift(); this.wait = 3.2; this.g.hud.popup(a, `${b}  \u00b7  +${money(pay)}`, 'perfect'); this.g.sound.ui('tier2'); Bank.earn(pay, why); }
+  }
+  left() { const d = new Date(), e = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1), m = Math.ceil((e - d) / 60000); return m >= 60 ? Math.round(m / 60) + ' h' : m + ' min'; }
+  html() {
+    const L = this.today(), D = this.got.day, o = this.got, row = (t, sub, v, n, pay, done) => `<div class="goal${done ? ' done' : ''}"><div><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}<i><u style="transform:scaleX(${clamp(v / n, 0, 1).toFixed(3)})"></u></i></div><span>${done ? 'Done' : n > 1 ? `${fmtPts(Math.floor(v))} / ${fmtPts(n)}` : ''}<em>${money(pay)}</em></span></div>`;
+    const once = GOALS.once.map(q => [q, this.have(q.k), o.goals.includes(q.id)]).sort((a, b) => a[2] - b[2] || b[1] / b[0].n - a[1] / a[0].n), n = o.goals.length;
+    return `<div><h3>Today <small>new in ${this.left()}</small></h3>${L.map((q, i) => row(q.t, '', D.p[i], q.n, q.pay, D.p[i] >= q.n)).join('')}<p class="note">All three in one day: ${money(GOALS.allThree)} extra.</p><h3>Cash</h3><p class="goalcash">${money(Bank.data.cash)}<small>${money(Bank.data.earned)} earned so far</small></p></div><div><h3>Goals <small>${n} of ${GOALS.once.length}</small></h3>${once.map(([q, v, d]) => row(q.name, q.t, v, q.n, q.pay, d)).join('')}</div>`;
+  }
+}
+
 class CityJobs {
   constructor(game) {
     this.g = game; this.city = game.city; this.job = null; this.t = 0; this.combo = 0; this.comboT = 0; this.seen = new Map(); this.cool = 0; this._g = {};
@@ -12070,12 +12150,12 @@ class CityJobs {
     if (j.off > 12 || j.t > 600) this.stop('LEFT THE COURSE', 'go back to the ring to try again');
   }
   raceEnd(rank) {
-    const j = this.job, P = this.pace(), pay = Math.round(JOBS.racePay[rank - 1] * j.def.pay * (P.hy ? 1.25 : 1) / 50) * 50, old = this.got.race[j.def.id], best = !old || j.t < old; if (best) this.got.race[j.def.id] = Math.round(j.t * 100) / 100; if (pay) Bank.earn(pay, 'Street race'); this.count('streetraces'); if (rank === 1) this.count('wins');
+    const j = this.job, P = this.pace(), pay = Math.round(JOBS.racePay[rank - 1] * j.def.pay * (P.hy ? 1.25 : 1) / 50) * 50, old = this.got.race[j.def.id], best = !old || j.t < old; if (best) this.got.race[j.def.id] = Math.round(j.t * 100) / 100; if (pay) Bank.earn(pay, 'Street race'); this.count('streetraces'); if (rank === 1) { (this.got.won = this.got.won || {})[j.def.id] = 1; this.count('wins'); }
     const t = j.t; this.stop(); this.g.hud.showBanner(['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'][rank - 1], `${pay ? money(pay) + '  \u00b7  ' : ''}${clockText(t, 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(rank === 1 ? 'tier2' : rank < 4 ? 'tier0' : 'lost');
   }
   sprintEnd() {
     const j = this.job, M = JOBS.medal, par = this.par(j.def), t = j.t, m = ['gold', 'silver', 'bronze'].find(k => t < par * M[k][0]), old = this.got.sprint[j.def.id], rank = (x) => (x ? ['gold', 'silver', 'bronze'].findIndex(k => x < par * M[k][0]) + 1 || 4 : 4), was = rank(old), now = rank(t); let pay = 0;
-    if (m) { pay = now < was ? M[m][1] - (was < 4 ? M[['gold', 'silver', 'bronze'][was - 1]][1] : 0) + (was < 4 ? 300 : 0) : Math.round(M[m][1] * 0.25 / 50) * 50; Bank.earn(pay, 'Sprint'); this.count('medals'); if (m === 'gold' && was > 1) this.count('golds'); }
+    if (m) { pay = now < was ? M[m][1] - (was < 4 ? M[['gold', 'silver', 'bronze'][was - 1]][1] : 0) + (was < 4 ? 300 : 0) : Math.round(M[m][1] * 0.25 / 50) * 50; Bank.earn(pay, 'Sprint'); this.count('medals'); if (m === 'gold') (this.got.gold = this.got.gold || {})[j.def.id] = 1; if (m === 'gold' && was > 1) this.count('golds'); }
     const best = !old || t < old; if (best) { this.got.sprint[j.def.id] = Math.round(t * 100) / 100; Bank.save(); } this.stop(); this.g.hud.showBanner(m ? m.toUpperCase() : 'FINISHED', `${clockText(t, 1)}${pay ? '  \u00b7  ' + money(pay) : '  \u00b7  bronze is ' + clockText(par * M.bronze[0], 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(m ? 'tier2' : 'lost');
   }
   /* ---------- close passes ---------- */
@@ -12426,7 +12506,7 @@ class Game {
     await this.progress(0.8, 'Menus');
     this.showroom = new Showroom(this.world.envMap, Q);
     this.flyover = new Flyover(this.track, this.camera);
-    this.menu = new Menu(this);
+    this.goals = new Goals(this); this.menu = new Menu(this);
     this.refreshHandling(false);
     // High on a computer gets the glow chain too (Settings → Glow and lens effects); phones grade in the materials instead
     const glowable = Q.glow && this.renderer.capabilities.isWebGL2 && HALF_TARGETS(this.renderer);   // (tablets too)
@@ -13057,7 +13137,7 @@ class Game {
       const time = (k === 0 ? formatTime(r.finishTime) : '+' + (r.finishTime - lead).toFixed(3) + 's') + (r.estimated ? ' (est.)' : '');
       tr([String(k + 1), name, r.car.cfg.name, time, formatTime(r.laps.best)], r.isPlayer ? 'me' : '');
     });
-    const O = this.raceOpts, pay = Math.round((PAY.race[me.rank - 1] || 400) * (PAY.laps[O.laps] || 1) * (PAY.difficulty[O.difficulty] || 1) * (CONFIG.hyperCars.includes(this.carKey) ? 1.2 : 1) / 50) * 50; Bank.earn(pay, me.rank === 1 ? 'Race won' : 'P' + me.rank);
+    const O = this.raceOpts, pay = Math.round((PAY.race[me.rank - 1] || 400) * (PAY.laps[O.laps] || 1) * (PAY.difficulty[O.difficulty] || 1) * (CONFIG.hyperCars.includes(this.carKey) ? 1.2 : 1) / 50) * 50; Bank.earn(pay, me.rank === 1 ? 'Race won' : 'P' + me.rank); this.goals.tally('races'); if (me.rank <= 3) this.goals.tally('podium'); if (me.rank === 1) this.goals.tally('racewins');
     document.getElementById('res-title').textContent = me.rank === 1 ? 'Victory! P1 of ' + rows.length : 'P' + me.rank + ' of ' + rows.length;
     document.getElementById('res-drift').textContent = 'You earned ' + money(pay) + '  \u00b7  drift total: ' + fmtPts(this.raceDrift + this.drift.lap) + ' pts  \u00b7  total ' + formatTime(me.finishTime) +
       (race.skipped ? '  \u00b7  (est.) = still racing when you skipped' : '');
@@ -13173,7 +13253,7 @@ class Game {
       const D = CONFIG.drift;
       if (e.type === 'bank' && e.points > 0 && Bests.drift(this.carKey, e.points) && e.points > 2000) this.hud.toast('New best drift for this car: ' + fmtPts(e.points), 2.5);
       if (e.type === 'bank') {
-        if (e.points >= PAY.driftMin) Bank.earn(e.points * PAY.drift, 'Drift');
+        if (e.points >= PAY.driftMin) { Bank.earn(e.points * PAY.drift, 'Drift'); this.goals.tally('drift', Math.round(e.points)); }
         if (e.tier >= 0) { this.hud.popup(D.tiers[e.tier][1], '+' + fmtPts(e.points), 't' + (e.tier + 1)); this.sound.ui('tier' + e.tier); }
         else if (e.points > 0) { this.hud.popup('+' + fmtPts(e.points), '', 't0'); this.sound.ui('bank'); }
       } else if (e.type === 'lost' && e.points < 40 && this.freeOn) { /* not worth a message */ }
@@ -13279,6 +13359,7 @@ class Game {
         if (live > 0) { v.bridge.update(live, this); this.police.update(live, this.camera); }
         if (live > 0) this.traffic.update(live, this.car, Object.assign(this.city.lightPhase(this.cityClock), { bridge: v.bridge.shut ? 'g' : 'r' }), true, this.camera);
         if (live > 0) this.jobs.update(live);
+        if (live > 0) this.goals.update(live);
         if (live > 0 && !(this.jobs.job && this.jobs.job.L) && this.cityMap.follow(this.car, live) && !this.jobs.job) { this.hud.popup('YOU ARRIVED', '', 'perfect'); this.sound.ui('select'); }
         this.cityMap.drawMini(this.minimap.cv, this.car.renderPos.x, this.car.renderPos.z, this.car.renderH, 260, this.jobs.blips().concat(this.police.blips()));
       }

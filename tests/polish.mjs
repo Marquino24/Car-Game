@@ -81,7 +81,7 @@ for (const [name, opts] of [['desktop', {}], ['iPad', { userAgent: 'Mozilla/5.0 
   await kb('Escape'); log.push(['keyboard: Esc', await name()]);
   await kb('ArrowDown'); await kb('Enter'); log.push(['keyboard: Down, Enter (focus was on Garage)', await name()]);
   await kb('Escape'); log.push(['keyboard: Esc', await name()]);
-  await page.evaluate(() => { const m = IslaRush.menu; m.nav('down'); m.activate(); }); log.push(['controller path: down, confirm (focus was on Records)', await name()]);
+  await page.evaluate(() => { const m = IslaRush.menu; m.nav('down'); m.activate(); }); log.push(['controller path: down, confirm (focus was on Goals)', await name()]);
   await page.evaluate(() => IslaRush.menu.back()); log.push(['controller path: back', await name()]);
   await page.click('#scr-main button[data-act="settings"]'); log.push(['touch / click: Settings', await name()]);
   await page.evaluate(() => IslaRush.menu.back());
@@ -94,7 +94,7 @@ for (const [name, opts] of [['desktop', {}], ['iPad', { userAgent: 'Mozilla/5.0 
   console.log('\nMENUS + PHOTO MODE');
   for (const [a, b] of log) console.log('  ' + a.padEnd(32) + b);
   console.log('  screenshot PNG data URL: ' + shot + ' chars');
-  const want = ['garage', 'main', 'records', 'main', 'settings', 'main', 'settings', 'mode / mode trial', 'pause', 'photo', 'pause paused true'];
+  const want = ['garage', 'main', 'goals', 'main', 'records', 'main', 'settings', 'mode / mode trial', 'pause', 'photo', 'pause paused true'];
   log.forEach(([a, b], i) => { if (b !== want[i]) fail(a + ': ' + b + ' (expected ' + want[i] + ')'); });
   if (!(shot > 10000)) fail('screenshot');
   if (msgs.length) fail('console: ' + msgs.slice(0, 3));
