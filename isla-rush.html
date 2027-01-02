@@ -10124,7 +10124,10 @@ class Landmarks {
   }
   /** Ground floors of the Downtown blocks: a shop every 10.4 m (the shader's window grid), with a name over the window; the 3D parts come from CityView.towerDetail. */
   shopFronts() {
-    const N = [['CAFÉ LUNA', '#5b3522', '#f7ead0'], ['FARMACIA', '#1f7a4a', '#ffffff'], ['LIBRERÍA', '#1d3f6f', '#f7ead0'], ['PANADERÍA', '#b5562b', '#fff3df'], ['MODA ISLA', '#1c1e21', '#f2d9a0'], ['HOTEL BRISA', '#123c4a', '#f2d9a0'], ['SUPERMERCADO', '#c9342b', '#ffffff'], ['BANCO DEL MAR', '#134a7c', '#ffffff'], ['FLORES ROSA', '#c23a78', '#ffffff'], ['TACOS EL SOL', '#e0a21c', '#3a1c10'], ['GIMNASIO', '#26292e', '#ff8a2b'], ['PELUQUERÍA', '#6d3f8c', '#ffffff'], ['RELOJERÍA', '#2c3a2e', '#e9d9a8'], ['SUSHI KAI', '#14171a', '#ff5a4a'], ['ÓPTICA VISTA', '#e9e6df', '#1d4f8f'], ['DISCOS', '#e8842c', '#1c1e21']], r = mulberry32(1818);
+    const N = [      // by what the shader shows in the window: clothes, goods, plants
+      [['MODA ISLA', '#1c1e21', '#f2d9a0'], ['BOUTIQUE', '#2c3a2e', '#e9d9a8'], ['SASTRERÍA', '#6d3f8c', '#ffffff'], ['DEPORTES', '#26292e', '#ff8a2b'], ['VESTIDOS LIA', '#8c2f45', '#fbeee0']],
+      [['FARMACIA', '#1f7a4a', '#ffffff'], ['LIBRERÍA', '#1d3f6f', '#f7ead0'], ['PANADERÍA', '#b5562b', '#fff3df'], ['SUPERMERCADO', '#c9342b', '#ffffff'], ['ÓPTICA VISTA', '#d2cec4', '#1d4f8f'], ['DISCOS', '#c06a24', '#1c1e21']],
+      [['FLORES ROSA', '#c23a78', '#ffffff'], ['CAFÉ LUNA', '#5b3522', '#f7ead0'], ['TACOS EL SOL', '#c98f1a', '#3a1c10'], ['SUSHI KAI', '#14171a', '#ff5a4a'], ['HOTEL BRISA', '#123c4a', '#f2d9a0']]], r = mulberry32(1818);
     for (const b of this.city.buildings) if (b.kind === 'tower') {
       b.shops = []; b.sides = [];
       for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
@@ -10133,7 +10136,7 @@ class Landmarks {
         b.sides.push({ nx, nz, half, out, gap }); if (!gap || Math.abs(pz + 160) < 24) continue;
         const tx = -nz, tz = nx, uc = b.x * tx + b.z * tz + 400;
         for (let k = Math.ceil((uc - half + 0.4) / 10.4); (k + 1) * 10.4 < uc + half - 0.4; k++) {
-          const e = (k + 0.5) * 10.4 - uc, n = N[Math.floor(r() * N.length)], x = px + tx * e, z = pz + tz * e; b.shops.push({ x, z, nx, nz, awn: r() < 0.68, c: parseInt(n[1].slice(1), 16) });
+          const e = (k + 0.5) * 10.4 - uc, j = ((k * 7 + Math.floor(k / 4)) % 5 + 5) % 5, L = N[j < 2 ? 0 : j < 4 ? 1 : 2], n = L[Math.floor(r() * L.length)], x = px + tx * e, z = pz + tz * e; b.shops.push({ x, z, nx, nz, awn: r() < 0.68, c: parseInt(n[1].slice(1), 16) });
           this.signs.push({ text: n[0], a: 9, bg: n[1], fg: n[2], m: M(x + nx * 0.36, b.y + 4.84, z + nz * 0.36, Math.atan2(nx, nz), 7.0, 0.78, 1) });
         }
       }
@@ -10939,7 +10942,28 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
                 vec2 e = (step(0.0, rd.xy) - q) * sz / (rd.xy + sign(rd.xy) * 1e-4 + 1e-5); float t = min(min(e.x, e.y), dp / rd.z); vec2 hp = q + rd.xy * t / sz; float dz = rd.z * t / dp;
                 float furn = smoothstep(0.30, 0.26, hp.y) * step(0.55, dz) * step(0.35, twH(vec2(floor(hp.x * 5.0), hs * 57.0)));
                 float lm = (e.y < e.x && rd.y > 0.0 ? 1.25 : 0.55 + 0.45 * hp.y) * (1.0 - 0.45 * dz) * (1.0 - 0.7 * furn);
-                float cur = step(0.62, sh2) * step(q.x, 0.22 + 0.2 * hs); warm *= mix(lm, 0.62, cur); glass *= 0.55 + 0.7 * lm;
+                float cur = step(0.62, sh2) * step(q.x, 0.22 + 0.2 * hs) * step(base, fy); warm *= mix(lm, 0.62, cur); glass *= 0.55 + 0.7 * lm;
+                float nr = 1.0 - smoothstep(40.0, 110.0, length(vFogW));
+                if (!house && fy < base && nr > 0.0) {               // shops: shelves of goods along the back wall, lamps, and a window display right behind the glass
+                  vec2 o = q * sz; float ks = floor(u / 10.4), kt = mod(ks * 7.0 + floor(ks / 4.0), 5.0), kd = twH(vec2(ks + 3.0, 5.0)); vec3 W = warm, S0 = warm;
+                  vec2 b = o + rd.xy * 4.4 / rd.z; if (b.x > 0.15 && b.x < sz.x - 0.15 && b.y > 0.2 && b.y < 2.75) {
+                    vec2 c = vec2(b.x / 0.36, b.y / 0.56), g = fract(c); float r1 = twH(floor(c) + floor(kd * 90.0)), h = 0.14 + 0.66 * fract(r1 * 7.3); vec3 k = 0.52 + 0.48 * cos(6.283 * (fract(r1 * 13.7) * (0.35 + kd) + kd + vec3(0.0, 0.33, 0.67))); k = mix(vec3(dot(k, vec3(0.333))), k, 0.55) * vec3(1.06, 0.97, 0.85);
+                    W = mix(W * vec3(0.50, 0.42, 0.34), S0 * k * 1.25, step(0.1, g.x) * step(g.x, 0.86) * step(0.14, g.y) * step(g.y, h) * step(0.16, r1)); W = mix(W, S0 * vec3(0.34, 0.24, 0.16), step(g.y, 0.13)); }
+                  vec2 m = o + rd.xy * 2.4 / rd.z; float mx = (fract(m.x / 2.2) - 0.5) * 2.2; W = mix(W, vec3(1.5, 1.25, 0.9), (1.0 - smoothstep(0.13, 0.17, length(vec2(mx, (m.y - 2.95) * 1.3)))) * step(0.0, m.x) * step(m.x, sz.x)); W = mix(W, S0 * 0.2, step(abs(mx), 0.012) * step(3.05, m.y));
+                  vec2 p = o + rd.xy * 0.75 / rd.z; if (p.x > 0.05 && p.x < sz.x - 0.05) {
+                    float cw = kt < 1.5 ? 1.05 : 0.8, ci = floor(p.x / cw), r2 = twH(vec2(ci, floor(hs * 33.0) + kd * 7.0)), x = (fract(p.x / cw) - 0.5) * cw, y = p.y - 0.38; vec3 k = 0.50 + 0.45 * cos(6.283 * (r2 + vec3(0.0, 0.33, 0.67))); k = mix(vec3(dot(k, vec3(0.333))), k, 0.55) * vec3(1.06, 0.97, 0.88); float sh = 0.0; vec3 kc = k;
+                    if (kt < 1.5) {                                     // clothes: figures
+                      float torso = step(abs(x), 0.17 + 0.05 * smoothstep(1.0, 1.35, y)) * step(0.72, y) * step(y, 1.38), legs = step(abs(abs(x) - 0.085), 0.065) * step(0.0, y) * step(y, 0.74), skirt = step(abs(x), 0.16 + 0.22 * (0.8 - y)) * step(0.35, y) * step(y, 0.8) * step(0.5, r2), head = step(length(vec2(x, (y - 1.56) * 0.82)), 0.095), arm = step(abs(abs(x) - 0.265), 0.045) * step(0.72, y) * step(y, 1.33);
+                      sh = max(max(torso, legs), max(max(head, arm), skirt)); kc = head + arm > 0.5 ? vec3(0.86, 0.78, 0.68) : legs > 0.5 && skirt < 0.5 ? k.brg * 0.45 : k; if (r2 < 0.12) sh = 0.0;
+                    } else if (kt < 3.5) {                              // goods in stacks
+                      float h = 0.25 + 0.95 * r2, lv = floor(y / 0.24), hw = 0.33 - 0.045 * lv * step(0.4, r2); sh = step(abs(x), hw) * step(0.0, y) * step(y, h); kc = mix(k, k.gbr, mod(lv, 2.0)) * (fract(y / 0.24) < 0.1 ? 0.5 : 1.0);
+                    } else {                                             // plants and flowers
+                      float pot = step(abs(x), 0.13 + 0.05 * y) * step(0.0, y) * step(y, 0.34), leaf = step(length(vec2(x, (y - 0.68) * 0.8)), 0.27 + 0.07 * sin(atan(x, y - 0.68) * 9.0 + r2 * 20.0)), fl = step(0.74, twH(floor(p * 14.0) + ci)); sh = max(pot, leaf); kc = leaf > 0.5 ? mix(vec3(0.20, 0.42, 0.16), k * 1.2, fl * step(0.35, r2)) : vec3(0.62, 0.34, 0.22);
+                    }
+                    W = mix(W, S0 * 0.0 + kc * ${NIGHT ? '0.62' : '0.80'} * (0.75 + 0.25 * smoothstep(0.0, 1.5, y)), sh); W = mix(W, vec3(0.66, 0.60, 0.52) * (0.7 + 0.3 * step(0.33, p.y)), step(p.y, 0.38));
+                  }
+                  warm = mix(warm, W, nr);
+                }
               }
               #endif
               diffuseColor.rgb = mix(diffuseColor.rgb, glass, win); ${NIGHT ? 'if (!house && fy < base && fy > base - 0.95 && fy < base - 0.18) { float sg = twH(vec2(floor(u / 10.4), id * 37.0)), a = fract(u / 10.4); if (sg > 0.35) { vec3 nc = sg > 0.86 ? vec3(0.15, 0.85, 1.0) : sg > 0.70 ? vec3(1.0, 0.55, 0.12) : sg > 0.52 ? vec3(1.0, 0.12, 0.16) : vec3(1.0, 0.20, 0.62); float ed = step(0.14, a) * step(a, 0.86), ln = step(0.32, twH(vec2(floor(u / 0.42), floor(fy / 0.77) + sg * 9.0))); twNeon = nc * ed * (0.55 + 1.5 * ln * step(0.2, fract(u / 0.42)) * step(abs(fy - base + 0.56), 0.26)); } }' : ''}
@@ -11051,7 +11075,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
         if (gap > 7) for (let e = -half + 3; e < half - 3; e += 10.4) {                                                             // planting between the shops and the pavement
           const o = 4.2, x = px + tx * e + nx * o, z = pz + tz * e + nz * o; if (this.city.onRoad(x, z, 3.4)) continue;
           G.box(x, z, yaw, 2.3, 0.62, y - 0.2, y + 0.55, G.hex(0xb9b0a0), undefined, 31); G.box(x, z, yaw, 2.1, 0.45, y + 0.5, y + 1.15, G.hex(q ? 0x4d7a35 : 0x5c8a3a, 0.08, this.rnd), undefined, 31);
-          for (let f = 0; f < 5; f++) G.box(x + tx * (f - 2) * 0.8, z + tz * (f - 2) * 0.8, yaw + f, 0.13, 0.13, y + 1.1, y + 1.3, G.hex([0xe85d75, 0xf6b23c, 0xf4f0e6][(f + q) % 3]), undefined, 31);
+          for (let f = 0; f < 11; f++) { const u = (f - 5) * 0.37, w = ((f * 5) % 4 - 1.5) * 0.19, fx = x + tx * u + nx * w, fz = z + tz * u + nz * w, fy = y + 1.17 + (f * 3 % 4) * 0.025, col = G.hex([0xd9536c, 0xdb9a30, 0xe3ddd0][(f + q) % 3]), P = (a, d, h) => [fx + Math.sin(a) * d, fy + h, fz + Math.cos(a) * d]; for (let k = 0; k < 5; k++) { const a = f + k * 1.2566; G.quad([fx, fy, fz], P(a - 0.5, 0.12, 0.05), P(a, 0.17, 0.06), P(a + 0.5, 0.12, 0.05), col); } G.box(fx, fz, f, 0.035, 0.035, fy, fy + 0.06, G.hex(0xd8a028), undefined, 31); }
         }
       }
       if (b.style === 5 && Math.abs(nz) > 0.5) {                                                                                    // flats: a balcony on every floor of the two long sides
