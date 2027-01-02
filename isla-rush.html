@@ -300,7 +300,12 @@
   #scr-photo .photo-panel { pointer-events: auto; width: min(400px, 100%); padding: 14px 14px 16px; background: rgba(var(--ink-r), .82); }
   #scr-photo .mtitle { font-size: 34px; margin: 0 12px 6px; } #scr-photo .opt { min-height: 40px; } #scr-photo .bar { width: 70px; } #scr-photo .val { min-width: 62px; }
   #scr-photo .mbtns.row { margin: 14px 8px 0; } #scr-photo .row .mbtn { font-size: 20px; } #photo-help { margin: 12px 12px 0; }
-  body.photo-hide #scr-photo .photo-panel { display: none; }
+  body.photo-hide #scr-photo .photo-panel, body.photo-hide #scr-replay .rp { display: none; }
+  #menu #scr-replay { pointer-events: none; align-items: stretch; justify-content: flex-end; background: none; padding: 0 calc(22px + var(--sr)) calc(16px + var(--sb)) calc(22px + var(--sl)); }
+  #scr-replay .rp { pointer-events: auto; max-width: 980px; width: 100%; margin: 0 auto; } #scr-replay .mbtns.row { margin: 4px 0 0; gap: 8px 12px; justify-content: center; } #scr-replay .row .mbtn { font-size: 21px; white-space: nowrap; } #scr-replay small { font: 600 15px/1 var(--face); opacity: .75; margin-right: .5em; }
+  #rp-bar { position: relative; height: 34px; cursor: pointer; touch-action: none; } #rp-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 13px; height: 8px; background: rgba(var(--ink-r), .62); box-shadow: 0 0 0 1px rgba(255, 243, 223, .3); transform: skewX(-24deg); }
+  #rp-bar i { position: absolute; left: 0; top: 13px; height: 8px; width: calc(var(--k, 0) * 100%); background: var(--sun); transform: skewX(-24deg); } #rp-bar b { position: absolute; top: 5px; left: calc(var(--k, 0) * 100% - 7px); width: 14px; height: 24px; background: var(--cream); transform: skewX(-12deg); box-shadow: 0 1px 5px rgba(0, 0, 0, .5); }
+  body.replay::before, body.replay::after { content: ""; position: fixed; z-index: 5; left: 0; right: 0; height: 6.5vh; background: #000; pointer-events: none; } body.replay::before { top: 0; } body.replay::after { bottom: 0; }
 
   /* loading and errors */
   #loading { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 clamp(18px, 6vw, 104px);
@@ -595,6 +600,7 @@
     <h2 class="mtitle" id="res-title">Results</h2>
     <div class="panelx res scroll"><table id="res-table"></table><p class="note" id="res-drift"></p></div>
     <div class="mbtns row">
+      <button class="mbtn" data-nav data-act="replay">Watch replay</button>
       <button class="mbtn" data-nav data-act="again">Restart</button>
       <button class="mbtn" data-nav data-act="change">Change car</button>
       <button class="mbtn" data-nav data-act="quit">Main menu</button>
@@ -618,11 +624,19 @@
       <button class="mbtn job-only" data-nav data-act="leavejob">Leave job</button>
       <button class="mbtn tt-only" data-nav data-act="ghost" id="btn-ghost">Ghost: on</button>
       <button class="mbtn tt-only" data-nav data-act="records">Leaderboard</button>
+      <button class="mbtn" data-nav data-act="replay">Replay</button>
       <button class="mbtn" data-nav data-act="photo">Photo mode</button>
       <button class="mbtn" data-nav data-act="restart">Restart</button>
       <button class="mbtn" data-nav data-act="settings">Settings</button>
       <button class="mbtn" data-nav data-act="controls">Controls</button>
       <button class="mbtn" data-nav data-act="quit">Quit to menu</button>
+    </div>
+  </div>
+
+  <div class="screen" id="scr-replay" data-back="rp-exit">
+    <div class="rp">
+      <div id="rp-bar"><i></i><b></b></div>
+      <div class="mbtns row"><button class="mbtn" data-nav data-act="rp-play" id="rp-play">Pause</button><button class="mbtn" data-nav data-act="rp-cam"><small>Camera</small><span id="rp-cam">Film</span></button><button class="mbtn" data-nav data-act="rp-speed"><small>Speed</small><span id="rp-speed">Auto</span></button><button class="mbtn" data-nav data-act="rp-hide">Hide bar</button><button class="mbtn" data-nav data-act="rp-exit">Exit</button></div>
     </div>
   </div>
 
@@ -6372,7 +6386,7 @@ class DriveFx {
     if (K.n > 8) K.n = 8; if (K.d > 8) K.d = 8; if (K.sp > 8) K.sp = 8;
     K.gear = s.gear; K.air = !!s.air;
     // what sticks to the bodywork: mud and dust off the road, snow on the mountain; tarmac, rain and warm air take it off again
-    const G = car.model.grime; if (!G) return;
+    const G = car.model.grime; if (!G || this.film) return;
     const go = s.air ? 0 : off * smoothstep(4, 24, v) * (1 + slide) * dt, snow = ground === 'snow' || ground === 'packed', alp = s.y > 40 && s.z > 1122;
     if (snow) { G.y = Math.min(0.72, G.y + go * 0.05); G.x = Math.max(0, G.x - go * 0.03); }
     else if (ground === 'dirt') { G.x = Math.min(1, G.x + go * 0.12); G.z = Math.min(1, G.z + go * 0.10); }
@@ -6831,6 +6845,9 @@ class Menu {
       case 'adv': this.show('adv'); break;
       case 'photo': g.enterPhoto(); break;
       case 'photoExit': g.exitPhoto(); break;
+      case 'replay': g.replay.open(this.name); break;
+      case 'rp-exit': g.replay.close(); break;
+      case 'rp-play': case 'rp-cam': case 'rp-speed': case 'rp-hide': g.replay.act(act.slice(3)); break;
       case 'photoHide': document.body.classList.add('photo-hide'); g.hud.toast('Panel hidden \u00b7 H, \u25b3 / Y or a tap brings it back', 2.5); break;
       case 'photoShot': g.saveScreenshot(); break;
       case 'perfUltra': g.reloadWithQuality('ultra', false); return;
@@ -12689,6 +12706,201 @@ class Minimap {
 }
 
 /* =====================================================================
+ * REPLAY
+ * The last 22 seconds of your car, the rivals and the traffic round you, 30 times a second in one fixed block of
+ * numbers (no garbage). Playing it back puts those numbers into the same Car objects the game draws anyway, so smoke,
+ * brake lights, flames, mud and reflections are all there; the cameras stand where a film crew would, because here the
+ * road ahead is known. Nothing of the real game moves meanwhile, and everything is put back on the way out.
+ * ===================================================================== */
+const REPLAY = {
+  rate: 30, secs: 22, cars: 9, traffic: 44, near: 210,
+  num: ['x', 'y', 'z', 'h', 'pitch', 'bank', 'vx', 'vz', 'vF', 'vS', 'yawRate', 'steerAngle', 'load', 'latAccel', 'rpm', 'offroad', 'surfaceShake', 'boostPow'], step: ['gear', 'idx', 'wallSide'],
+  bool: ['air', 'braking', 'boosting', 'handbrake', 'wall', 'drifting', 'shiftTimer'], ground: ['', 'sand', 'grass', 'snow', 'packed', 'dirt', 'ice', 'tarmac', 'cobble'],
+  cams: [['film', 'Film'], ['track', 'Trackside'], ['drone', 'Drone'], ['heli', 'Helicopter'], ['wheel', 'Wheel'], ['nose', 'Nose'], ['chase', 'Chase']],
+  speeds: [['auto', 'Auto slow-mo'], ['1', 'Normal'], ['0.5', 'Half'], ['0.25', 'Quarter']],
+};
+class Replay {
+  constructor(g) {
+    this.g = g; const R = REPLAY; this.nc = R.num.length + R.step.length + 3; this.stride = 2 + R.cars * this.nc + R.traffic * 10; this.N = R.rate * R.secs;
+    this.B = new Float32Array(this.N * this.stride); this.cast = []; this.clear(); this.on = null;
+    this.q = g.track.makeQuery(); this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._m = new THREE.Matrix4(); this._e = new THREE.Euler(0, 0, 0, 'YXZ'); this._p = new THREE.Vector3(); this._s = new THREE.Vector3(1, 1, 1); this._g = {};
+  }
+  clear() { this.n = 0; this.head = 0; this.t = 0; this.due = 0; this.cast.length = 0; }
+  get length() { return Math.max(0, this.n - 1) / REPLAY.rate; }
+  /** Offset of the k-th oldest frame. */
+  off(k) { return ((this.head - this.n + k + this.N * 2) % this.N) * this.stride; }
+
+  /* ---------- recording ---------- */
+  record(dt) {
+    const g = this.g, R = REPLAY, s0 = g.car.state; if (this.on || dt <= 0) return;
+    if (g.race && g.race.playerDone && (this.after = (this.after || 0) + dt) > 5) return; if (!g.race || !g.race.playerDone) this.after = 0;   // (the finish stays in the film)
+    if ((this.due -= dt) > 0) return; this.due = Math.max(this.due + 1 / R.rate, 0);
+    const now = [g.car]; if (g.race) for (const r of g.race.racers) if (r.ai) now.push(r.car); const job = g.freeOn && g.jobs && g.jobs.job; if (job && job.rivals) for (const r of job.rivals) now.push(r.car);
+    if (this.cast[0] !== g.car || now.some(c => !this.cast.includes(c))) { this.clear(); this.cast.push(...now.slice(0, R.cars)); }
+    if (this.n) { const o = this.off(this.n - 1); if (Math.hypot(this.B[o + 2] - s0.x, this.B[o + 4] - s0.z) > 14) { const c = this.cast.slice(); this.clear(); this.cast.push(...c); } }   // moved by hand: a new film
+    const B = this.B, o = this.head * this.stride; let j = o; B[j++] = g.freeOn ? g.cityClock || 0 : 0; B[j++] = g.freeOn && g.cityView ? g.cityView.bridge.k : 0;
+    for (let c = 0; c < R.cars; c++) {
+      const car = this.cast[c]; if (!car) { j += this.nc; continue; }
+      const s = car.state; for (const k of R.num) B[j++] = s[k] || 0; for (const k of R.step) B[j++] = s[k] || 0;
+      let f = car.throttleOn ? 1 : 0; R.bool.forEach((k, i) => { if (s[k]) f |= 2 << i; }); B[j++] = f; B[j++] = Math.max(0, R.ground.indexOf(s.ground || '')); B[j++] = now.includes(car) ? 1 : 0;
+    }
+    let n = 0;
+    if (g.freeOn && g.traffic) for (const c of g.traffic.cars) {
+      if (n >= R.traffic) break; if (c.rival || Math.abs(c.x - s0.x) + Math.abs(c.z - s0.z) > R.near) continue;
+      if (c.wreck !== undefined && c.m) { c.m.decompose(this._p, this._q, this._s); } else { this._p.set(c.x, c.y, c.z); this._q.setFromEuler(this._e.set(c.mode ? c.rx || 0 : 0, c.h, c.mode ? c.rz || 0 : 0)); }
+      B[j++] = c.id + 1; B[j++] = c.ti; B[j++] = c.col; B[j++] = this._p.x; B[j++] = this._p.y; B[j++] = this._p.z; B[j++] = this._q.x; B[j++] = this._q.y; B[j++] = this._q.z; B[j++] = this._q.w; n++;
+    }
+    if (n < R.traffic) B[j] = 0;
+    this.head = (this.head + 1) % this.N; this.n = Math.min(this.N, this.n + 1);
+  }
+
+  /* ---------- playing ---------- */
+  open(from) {
+    if (this.length < 2) { this.g.hud.toast('Drive a little first: nothing filmed yet', 2.5); return false; }
+    const g = this.g; this.len = this.length;
+    this.on = { t: 0, from, play: true, cam: 'film', speed: 'auto', rate: 1, shot: -1, hide: false, save: this.cast.map(c => ({ ...c.state, prev: { ...c.state.prev } })), fov: g.camera.fov, spin: this.cast.map(() => 0), yaw: g.car.renderH, bridge: g.freeOn && g.cityView ? g.cityView.bridge.k : 0, clock: g.cityClock, grime: this.cast.map(c => c.model.grime && c.model.grime.clone()) };
+    this.slow = this.highlights(); this.shots = this.plan();
+    document.body.classList.add('photo', 'replay'); g.driveFx.clear(); g.driveFx.film = true; if (g.jobs && g.jobs.group) { this.on.jobs = g.jobs.group.visible; g.jobs.group.visible = false; }
+    g.menu.show('replay'); this.labels(); return true;
+  }
+  close() {
+    const O = this.on, g = this.g; if (!O) return; this.on = null;
+    this.cast.forEach((c, i) => { Object.assign(c.state, O.save[i]); c.lift = O.lift && O.lift[i] || c.lift; c.updateVisual(1, 0); if (O.grime[i]) c.model.grime.copy(O.grime[i]); });
+    document.body.classList.remove('photo', 'replay', 'photo-hide'); g.driveFx.clear(); g.driveFx.film = false; if (O.jobs !== undefined) g.jobs.group.visible = O.jobs;
+    if (g.freeOn) { this.bridge(O.bridge); g.traffic.draw(); g.cityView.update(g.car.state.x, g.car.state.z, true); }
+    g.camera.fov = O.fov; g.camera.up.set(0, 1, 0); g.camera.updateProjectionMatrix(); g.cameraRig.snap(g.car); g.cameraRig.update(0.016, g.car);
+    g.menu.stack = []; g.menu.show(O.from, false);
+  }
+  bridge(k) { const b = this.g.cityView.bridge; if (Math.abs(k - b.k) < 1e-4) return; b.k = k; b.city.raise(smoothstep(0, 1, k)); for (const [m, l] of b.leaves) m.rotation.x = -Math.atan2(l.y1 - l.y0, l.len); }
+  /** Your position (and more) at time t, straight from the film. */
+  me(t, out = {}) {
+    const f = clamp(t, 0, this.len) * REPLAY.rate, i = Math.min(this.n - 2, Math.floor(f)), a = this.off(i) + 2, b = this.off(i + 1) + 2, k = f - i, B = this.B;
+    out.x = lerp(B[a], B[b], k); out.y = lerp(B[a + 1], B[b + 1], k); out.z = lerp(B[a + 2], B[b + 2], k); out.h = B[a + 3] + wrapAngle(B[b + 3] - B[a + 3]) * k; out.v = Math.hypot(B[a + 6], B[a + 7]); out.flags = B[a + REPLAY.num.length + REPLAY.step.length]; out.idx = B[a + REPLAY.num.length + 1];
+    return out;
+  }
+  /** Moments worth slow motion: real jumps and hard knocks, as [from, to] in seconds. */
+  highlights() {
+    const S = [], r = REPLAY.rate, o = {}; let a = -1, px = null, pz = 0;
+    for (let i = 0; i < this.n; i++) {
+      const q = this.off(i) + 2, air = this.B[q + REPLAY.num.length + REPLAY.step.length] & 2, vx = this.B[q + 6], vz = this.B[q + 7];
+      if (air && a < 0) a = i; if ((!air || i === this.n - 1) && a >= 0) { if (i - a > r * 0.45) S.push([a / r - 0.12, i / r + 0.25]); a = -1; }
+      if (px !== null && Math.hypot(vx - px, vz - pz) > 5) S.push([i / r - 0.25, i / r + 0.75]); px = vx; pz = vz;
+    }
+    return S;
+  }
+
+  /* ---------- cameras ---------- */
+  /** Ground under a camera, and whether it can stand there. */
+  floor(x, z, y) {
+    const g = this.g; if (g.freeOn && g.city.inRegion(x, z)) return g.city.groundAt(x, z, y + 1, this._g).h;
+    const q = g.track.queryGlobal(x, z, this.q); return Math.abs(q.lateral) > q.halfWidth + q.offroad - 0.3 ? null : q.height;
+  }
+  solid(x, y, z, r) {
+    const g = this.g, c = g.freeOn && g.city.inRegion(x, z) ? g.city.cell(Math.floor(x / CITY_GRID), Math.floor(z / CITY_GRID), false) : null; if (!c) return false;
+    for (const k of c.cols) {
+      const top = k.st ? g.free.structTop(k.st, x, z) : k.y1; if (top < y - 0.2 || (k.y0 !== undefined && k.y0 > y + 0.5)) continue;
+      const dx = x - k.x, dz = z - k.z; if (k.r !== undefined ? Math.hypot(dx, dz) < k.r + r : Math.abs(dx * k.c - dz * k.s) < k.hx + r && Math.abs(dx * k.s + dz * k.c) < k.hz + r) return true;
+    }
+    return false;
+  }
+  /** Free line of sight from a camera to the car? */
+  sees(x, y, z, p, r = 0.25) {
+    const dx = p.x - x, dy = p.y + 0.8 - y, dz = p.z - z, d = Math.hypot(dx, dz), n = Math.ceil(d / 1.5);
+    for (let i = 0; i < n; i++) { const k = i / n, X = x + dx * k, Y = y + dy * k, Z = z + dz * k; if (this.solid(X, Y, Z, r)) return false; if (i && this.g.freeOn && this.g.city.inRegion(X, Z) && this.g.city.groundAt(X, Z, Y + 0.5, this._g).h > Y) return false; }
+    return true;
+  }
+  /** A spot beside the road the car is about to take: sees it coming, passing and leaving. */
+  spot(a, b, seed) {
+    const rnd = mulberry32(seed), p = {}, mid = this.me(a + (b - a) * (0.5 + rnd() * 0.15)), look = [0.05, 0.3, 0.5, 0.7, 0.95].map(k => ({ ...this.me(a + (b - a) * k) })); let best = null;
+    for (let i = 0; i < 26; i++) {
+      const side = rnd() < 0.5 ? -1 : 1, d = 4.2 + rnd() * (i < 13 ? 6 : 12), x = mid.x - Math.cos(mid.h) * d * side, z = mid.z + Math.sin(mid.h) * d * side, f = this.floor(x, z, mid.y); if (f === null || Math.abs(f - mid.y) > 7) continue;
+      const y = Math.max(f, mid.y - 3) + (rnd() < 0.55 ? 0.5 + rnd() * 0.5 : 1.6 + rnd() * 2.6); if (this.solid(x, y, z, 0.6)) continue;
+      let ok = 0, near = 99; for (const q of look) { near = Math.min(near, Math.hypot(q.x - x, q.z - z)); if (this.sees(x, y, z, q)) ok++; }
+      if (near < 3.2) continue; const sc = ok * 10 - Math.abs(d - 7) * 0.4 + rnd() * 2; if (!best || sc > best.sc) best = { sc, ok, x, y, z };
+    }
+    return best && best.ok >= 4 ? best : null;
+  }
+  /** The film: a list of cuts over the whole length. */
+  plan() {
+    const order = ['track', 'nose', 'track', 'drone', 'wheel', 'track', 'heli'], S = []; let t = 0, i = 0;
+    while (t < this.len - 0.05) {
+      let d = 2.9 + (i * 37 % 10) * 0.13; if (this.len - t - d < 1.6) d = this.len - t; const e = Math.min(this.len, t + d); let kind = order[i % order.length]; const s = { a: t, b: e, kind, n: i };
+      s.spot = this.spot(t, e, 77 + i * 13); if (kind === 'track' && !s.spot) s.kind = i % 2 ? 'drone' : 'chase'; if (kind !== 'track' && s.spot && this.slow.some(([p, q]) => p < e && q > t)) s.kind = 'track';   // the big moments from the roadside
+      S.push(s); t = e; i++;
+    }
+    return S;
+  }
+  camera(dt) {
+    const O = this.on, cam = this.g.camera, c = this.g.car, p = c.renderPos, h = c.renderH, S = this.shots, fx = Math.sin(h), fz = Math.cos(h), lx = fz, lz = -fx, up = c.lift || 0;
+    let k = S.findIndex(s => O.t < s.b); if (k < 0) k = S.length - 1; const s = S[k], cut = k !== O.shot || O.cut; O.shot = k; O.cut = false;
+    let kind = O.cam === 'film' ? s.kind : O.cam; if (kind === 'track' && !s.spot) kind = 'chase';
+    const u = (O.t - s.a) / Math.max(0.1, s.b - s.a), wide = cam.aspect < 1 ? 1.5 : 1; let x, y, z, tx = p.x, ty = p.y + up + 0.75, tz = p.z, fov = 50;
+    if (kind === 'track') { x = s.spot.x; y = s.spot.y + up; z = s.spot.z; const d = Math.hypot(x - p.x, y - p.y, z - p.z); fov = clamp(2 * Math.atan(4.1 / d) * 57.3, 9, 62); const a = O.clock * 1.3; tx += Math.sin(a) * d * 0.004; ty += Math.sin(a * 1.7) * d * 0.003; }
+    else if (kind === 'wheel') { const sd = s.n % 2 ? 1 : -1, w = c.cfg.width / 2; x = p.x + lx * sd * (w + 0.62) - fx * 2.75; z = p.z + lz * sd * (w + 0.62) - fz * 2.75; y = p.y + up + 0.62; tx = p.x + lx * sd * (w - 0.05) + fx * 2.2; tz = p.z + lz * sd * (w - 0.05) + fz * 2.2; ty = p.y + up + 0.5; fov = 62; }
+    else if (kind === 'nose') { const sd = s.n % 2 ? 1 : -1; x = p.x + fx * 5.4 + lx * sd * (1.1 + u); z = p.z + fz * 5.4 + lz * sd * (1.1 + u); y = p.y + up + 0.55; ty = p.y + up + 0.7; fov = 52; }
+    else if (kind === 'drone') { const a = h + Math.PI + 0.9 - u * 1.8 * (s.n % 2 ? 1 : -1), r = 8.5; x = p.x + Math.sin(a) * r; z = p.z + Math.cos(a) * r; y = p.y + up + 3.4; fov = 50; }
+    else if (kind === 'heli') { const a = h + Math.PI + 0.5; x = p.x + Math.sin(a) * 20; z = p.z + Math.cos(a) * 20; y = p.y + up + 21; fov = 30; }
+    else { O.yaw = cut ? h : O.yaw + wrapAngle(h - O.yaw) * (1 - Math.exp(-4 * dt)); x = p.x - Math.sin(O.yaw) * 6.2; z = p.z - Math.cos(O.yaw) * 6.2; y = p.y + up + 1.7; ty = p.y + up + 1.05; fov = 58; }
+    if (kind !== 'track') {                                            // riding along: pull in when something solid is in between, never under the ground
+      let q = 1; while (q > 0.35 && (this.solid(p.x + (x - p.x) * q, y, p.z + (z - p.z) * q, 0.4) || (kind !== 'wheel' && !this.sees(p.x + (x - p.x) * q, y, p.z + (z - p.z) * q, p)))) q -= 0.1; x = p.x + (x - p.x) * q; z = p.z + (z - p.z) * q;
+      const f = this.g.freeOn && this.g.city.inRegion(x, z) ? this.g.city.groundAt(x, z, p.y + 1, this._g).h : this.g.track.queryGlobal(x, z, this.q).height; y = Math.max(y, f + up + 0.4);
+      if (!cut && (kind === 'drone' || kind === 'heli')) { const e = 1 - Math.exp(-5 * dt); O.y = lerp(O.y, y - p.y, e); y = p.y + O.y; } else O.y = y - p.y;
+    }
+    fov = clamp(fov * wide, 9, 80); O.fovNow = cut ? fov : damp(O.fovNow, fov, fov > O.fovNow ? 22 : 6, dt); const L = O.look || (O.look = new THREE.Vector3()); if (cut || kind !== 'track') L.set(tx, ty, tz); else { const e = 1 - Math.exp(-(14 + 420 / Math.max(3, Math.hypot(x - p.x, z - p.z))) * dt); L.x += (tx - L.x) * e; L.y += (ty - L.y) * e; L.z += (tz - L.z) * e; }
+    cam.up.set(0, 1, 0); cam.position.set(x, y, z); cam.lookAt(L); if (Math.abs(cam.fov - O.fovNow) > 0.01) { cam.fov = O.fovNow; cam.updateProjectionMatrix(); }
+  }
+
+  /** One frame: move the tape, put the recorded numbers into the cars and the traffic, place the camera, draw. */
+  frame(dt) {
+    const O = this.on, g = this.g, R = REPLAY, B = this.B; O.clock += dt;
+    const want = O.speed === 'auto' ? (this.slow.some(([a, b]) => O.t > a && O.t < b) ? 0.3 : 1) : +O.speed; O.rate = O.speed === 'auto' ? damp(O.rate, want, 9, dt) : want;
+    const live = O.play && !O.drag ? dt * O.rate : 0; O.t += live; let jump = O.seek || false; O.seek = false; if (O.t > this.len) { O.t = 0; jump = true; O.cut = true; }
+    if (jump) g.driveFx.clear();
+    const f = clamp(O.t, 0, this.len) * R.rate, i = Math.min(this.n - 2, Math.floor(f)), k = f - i, a = this.off(i), b = this.off(i + 1);
+    let j = 2; this.cast.forEach((car, n) => {
+      const s = car.state, A = a + 2 + n * this.nc, C = b + 2 + n * this.nc; let q = 0;
+      for (const key of R.num) { const u = B[A + q], v = B[C + q]; s[key] = key === 'h' ? u + wrapAngle(v - u) * k : lerp(u, v, k); q++; } for (const key of R.step) { s[key] = B[A + q]; q++; }
+      const fl = B[A + q]; car.throttleOn = !!(fl & 1); R.bool.forEach((key, m) => { s[key] = !!(fl & (2 << m)); }); s.shiftTimer = 0; s.ground = R.ground[B[A + q + 1]] || undefined; car.model.root.visible = true;
+      O.spin[n] = (O.spin[n] + s.vF / car.cfg.wheelRadius * live) % (Math.PI * 2); s.spinF = s.spinR = O.spin[n];
+      car.savePrev(); car.lift = g.freeOn && g.city.inRegion(s.x, s.z) ? CITY_LIFT : 0; car.updateVisual(1, jump ? 1 : live);
+    });
+    g.driveFx.update(live, g);
+    if (g.freeOn) {
+      const v = g.cityView, s = g.car.state; g.cityClock = lerp(B[a], B[b], k); this.bridge(lerp(B[a + 1], B[b + 1], k)); v.time = g.cityClock; v.update(s.x, s.z, jump); v.refreshBulbs(false); v.updateProps(0); this.traffic(a, b, k);
+    }
+    this.camera(Math.min(0.05, live || (O.drag ? 0.05 : 0)));
+    g.world.update(live, g.camera); if (g.night) g.night.frame(live, g.camera); g.scenery.update(live, g.car); g.updateSun(); g.extremeFrame(live, g.car.renderPos); if (g.reflect) g.reflect.update(g.car, 4, g.scenery.meshes);
+    g.hud.update(dt, g); g.renderWorld();
+    if (!O.drag) { this.bar = this.bar || document.getElementById('rp-bar'); this.bar.style.setProperty('--k', (O.t / this.len).toFixed(4)); }
+  }
+  traffic(a, b, k) {
+    const T = this.g.traffic, B = this.B, NT = REPLAY.traffic, o = 2 + REPLAY.cars * this.nc, next = this._n || (this._n = new Map()), C = this._c || (this._c = new THREE.Color()); next.clear();
+    for (let i = 0; i < NT && B[b + o + i * 10]; i++) next.set(B[b + o + i * 10], b + o + i * 10);
+    for (const m of T.meshes) m.count = 0; this._s.set(1, 1, 1);
+    for (let i = 0; i < NT; i++) {
+      const p = a + o + i * 10; if (!B[p]) break; let q = next.get(B[p]); if (q === undefined || Math.abs(B[q + 3] - B[p + 3]) + Math.abs(B[q + 5] - B[p + 5]) > 9) q = p; const m = T.meshes[B[p + 1]]; if (!m) continue;
+      this._p.set(lerp(B[p + 3], B[q + 3], k), lerp(B[p + 4], B[q + 4], k), lerp(B[p + 5], B[q + 5], k)); this._q.set(B[p + 6], B[p + 7], B[p + 8], B[p + 9]).slerp(this._q2.set(B[q + 6], B[q + 7], B[q + 8], B[q + 9]), k);
+      const n = m.count++; m.setMatrixAt(n, this._m.compose(this._p, this._q, this._s)); m.setColorAt(n, C.setHex(B[p + 2]));
+    }
+    for (const m of T.meshes) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.visible = m.count > 0; }
+  }
+
+  /* ---------- the bar at the bottom ---------- */
+  labels() {
+    const O = this.on, el = (id) => document.getElementById(id); el('rp-play').textContent = O.play ? 'Pause' : 'Play'; el('rp-cam').textContent = REPLAY.cams.find(c => c[0] === O.cam)[1]; el('rp-speed').textContent = REPLAY.speeds.find(c => c[0] === O.speed)[1];
+    if (this.bound) return; this.bound = true; const bar = el('rp-bar'), at = (e) => { const r = bar.getBoundingClientRect(), k = clamp((e.clientX - r.left) / r.width, 0, 1); this.on.t = k * this.len; this.on.seek = this.on.cut = true; bar.style.setProperty('--k', k.toFixed(4)); };
+    bar.addEventListener('pointerdown', (e) => { if (!this.on) return; this.on.drag = true; bar.setPointerCapture(e.pointerId); at(e); }); bar.addEventListener('pointermove', (e) => { if (this.on && this.on.drag) at(e); });
+    for (const k of ['pointerup', 'pointercancel']) bar.addEventListener(k, () => { if (this.on) this.on.drag = false; });
+    this.g.renderer.domElement.addEventListener('pointerdown', () => { if (this.on) document.body.classList.toggle('photo-hide'); });
+  }
+  act(a) {
+    const O = this.on; if (!O) return; const next = (L, v) => L[(L.findIndex(c => c[0] === v) + 1) % L.length][0];
+    if (a === 'play') O.play = !O.play; else if (a === 'cam') { O.cam = next(REPLAY.cams, O.cam); O.cut = true; } else if (a === 'speed') O.speed = next(REPLAY.speeds, O.speed); else if (a === 'hide') { document.body.classList.add('photo-hide'); this.g.hud.toast('Tap the picture to bring the bar back', 2); }
+    this.labels();
+  }
+}
+
+/* =====================================================================
  * GAME LOOP
  * Lap timing, fixed-step physics with render interpolation, actions.
  * ===================================================================== */
@@ -12804,7 +13016,7 @@ class Game {
     this.hud = new Hud(this.qualityName, () => this.cycleQuality());
     Bank.listeners.push((x, why) => this.hud.cash(x, why));
     this.speedFx = new SpeedFx(Q);
-    this.driveFx = new DriveFx(this.scene, this.track, this.qualityName);
+    this.driveFx = new DriveFx(this.scene, this.track, this.qualityName); this.replay = new Replay(this);
     this.rumble = new Rumble();
     this.rumble.gamepad = this.input.gamepad;
     this.sound = new Sound();
@@ -13208,8 +13420,9 @@ class Game {
       if (a === 'mute') { this.toggleMute(); continue; }
       if (a === 'radio') { this.nextStation(); continue; }
       if (this.state !== 'race') continue;
-      if (this.results) continue;
-      if (a === 'pause' && this.photoOn) this.exitPhoto();
+      if (this.results && !this.replay.on) continue;
+      if (a === 'pause' && this.replay.on) this.replay.close();
+      else if (a === 'pause' && this.photoOn) this.exitPhoto();
       else if (a === 'pause') this.setPaused(!this.paused);
       else if (this.paused) continue;                        // other actions wait until resumed
       else if (a === 'reset') { if (this.trial) this.trial.voidLap(); this.resetCar(); }
@@ -13682,9 +13895,10 @@ class Game {
       this.soundHint = true;
       this.hud.toast('Press any key or click once to turn on sound', 4);
     }
-    this.sound.update(dt, this);
-    if (this.cityView && this.cityView.sierra && this.freeOn) this.cityView.sierra.frame(this.paused ? 0 : dt, this.camera, this.renderer.domElement.height);
+    { const p = this.paused; if (this.replay.on) this.paused = !this.replay.on.play; this.sound.update(dt, this); this.paused = p; }
+    if (this.cityView && this.cityView.sierra && this.freeOn) this.cityView.sierra.frame(this.paused && !this.replay.on ? 0 : dt, this.camera, this.renderer.domElement.height);
     if (this.menu.name === 'garage') { this.showroom.render(this.renderer, dt, this.camera.aspect); this.hud.update(dt, this); }
+    else if (this.state === 'race' && this.replay.on) this.replay.frame(dt);
     else if (this.state === 'race' && this.photoOn) {                  // photo mode: the world frozen, our own camera + pipeline
       this.photoFrame(dt);
       this.hud.update(dt, this);
@@ -13692,7 +13906,7 @@ class Game {
       const live = (this.paused || this.results) ? 0 : dt, alpha = this.acc / CONFIG.physics.dt;
       this.car.lift = this.freeOn && this.free.inCity ? CITY_LIFT : 0; this.car.updateVisual(alpha, live);
       if (this.race) for (const r of this.race.racers) if (r.ai) r.car.updateVisual(alpha, live);
-      this.driveFx.update(live, this);
+      this.driveFx.update(live, this); if (live > 0 && this.intro <= 0 && this.countdown <= 0) this.replay.record(live);
       if (this.intro > 0 && this.race) this.introCamera(dt); else this.cameraRig.update(live, this.car);
       if (this.race) { this.updateTags(); this.minimap.draw(this.race.racers); }
       if (this.trial) this.trial.frame(Settings.data.ghost === 'on');
