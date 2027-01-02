@@ -168,7 +168,7 @@
   #menu .shade:not(#scr-pause):not(#scr-perf) { background: linear-gradient(90deg, rgba(var(--ink-r), .93), rgba(var(--ink-r), .82) 55%, rgba(var(--ink-r), .5)); }
   .logo { margin: 0; font: italic 900 clamp(92px, 23vh, 216px)/.76 var(--face); letter-spacing: -.01em; text-transform: uppercase; }
   .logo span { display: block; } .logo span + span { color: var(--sun); margin-left: .17em; }
-  @media (min-height: 560px) and (max-height: 900px) and (orientation: landscape) { #scr-main .mbtn { font-size: clamp(27px, 4.3vh, 36px); } #scr-main .logo { font-size: 17.5vh; } #scr-main .tagline { margin-bottom: 14px; } }
+  @media (min-height: 560px) and (max-height: 900px) and (orientation: landscape) { #scr-main .mbtn { font-size: clamp(25px, 3.85vh, 33px); } #scr-main .logo { font-size: 17.5vh; } #scr-main .tagline { margin-bottom: 14px; } }
   .kerb { flex: none; width: clamp(220px, 46vh, 430px); height: 12px; margin: clamp(14px, 2.6vh, 26px) 0 0; background: var(--kerbs); transform: skewX(-12deg); }
   .tagline { margin: 10px 0 clamp(12px, 3vh, 32px); font-size: 22px; line-height: 1.2; }
   #main-foot { position: absolute; right: calc(var(--pad) + var(--sr)); bottom: calc(18px + var(--sb)); margin: 0; font-size: 18px; line-height: 1.25; text-align: right; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
@@ -270,7 +270,8 @@
   table { border-collapse: collapse; width: 100%; font-size: 22px; line-height: 1.1; }
   th { font-size: 17px; font-weight: 600; opacity: .72; text-align: left; padding: 0 12px 6px; }
   td { padding: 9px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
-  #menu #scr-goals { background: rgba(var(--ink-r), .84); }
+  #menu #scr-goals { background: rgba(var(--ink-r), .94); }
+  body.touch .row .mbtn::after { content: ""; position: absolute; inset: -7px -5px; } .opt .step { position: relative; } body.touch .opt .step::after { content: ""; position: absolute; inset: -6px -5px; }
   .panelx.goals { width: min(1000px, 100%); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 34px; } .goals h3 { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; } .goals h3 small { font: 600 16px/1 var(--face); color: var(--cream); opacity: .75; }
   .goal { display: flex; gap: 14px; align-items: center; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid rgba(255, 243, 223, .13); } .goal > div { flex: 1; min-width: 0; } .goal b { display: block; font: 700 19px/1.15 var(--face); } .goal small { display: block; font: 600 15px/1.2 var(--face); opacity: .75; }
   .goal i { display: block; height: 4px; margin-top: 6px; background: rgba(255, 243, 223, .16); overflow: hidden; } .goal u { display: block; height: 100%; background: var(--sun); transform-origin: 0 50%; } .goal span { text-align: right; font: 600 16px/1.2 var(--face); white-space: nowrap; } .goal em { display: block; font: italic 900 20px/1.1 var(--face); color: #9cf0a8; }
@@ -492,9 +493,10 @@
   <div class="screen" id="scr-main" data-back="">
     <h1 class="logo"><span>Isla</span><span>Rush</span></h1>
     <div class="kerb"></div>
-    <p class="tagline">Eight cars, one island, sunset or rain</p>
+    <p class="tagline">Eight cars, one island, one city that never sits still</p>
     <div class="mbtns">
-      <button class="mbtn" data-nav data-act="play">Play</button>
+      <button class="mbtn" data-nav data-act="play">Race</button>
+      <button class="mbtn" data-nav data-act="city">Free drive</button>
       <button class="mbtn" data-nav data-act="career">Career</button>
       <button class="mbtn" data-nav data-act="trial">Time trial</button>
       <button class="mbtn" data-nav data-act="garage">Garage</button>
@@ -7140,7 +7142,8 @@ class Menu {
   go(act, gesture = false) {
     const g = this.g;
     switch (act) {
-      case 'play': this.show('select'); break;
+      case 'play': Settings.data.mode = 'race'; Settings.save(); this.show('select'); break;
+      case 'city': Settings.data.mode = 'free'; if (Settings.data.spawn === 'circuit') Settings.data.spawn = 'downtown'; Settings.save(); this.show('select'); break;
       case 'trial': Settings.data.mode = 'trial'; Settings.save(); this.show('select'); break;
       case 'records': this.show('records'); break;
       case 'goals': this.show('goals'); break;
@@ -7452,6 +7455,8 @@ class Menu {
       const vals = row.dataset.values.split(','), labels = row.dataset.labels.split(',');
       row.querySelector('.val').textContent = labels[Math.max(0, vals.indexOf(String(d[row.dataset.key])))];
     }
+    for (const row of scr.querySelectorAll('.opt[data-kind=toggle]')) row.querySelector('.val').textContent = d[row.dataset.key] ? 'On' : 'Off';
+    scr.querySelector('.mtitle').textContent = { race: 'Race setup', free: 'Free drive', trial: 'Time trial' }[d.mode] || 'Race setup';
     for (const row of scr.querySelectorAll('.race-only')) row.style.display = d.mode === 'race' ? '' : 'none';
     for (const row of scr.querySelectorAll('.free-only')) row.style.display = d.mode === 'free' ? '' : 'none';
     for (const row of scr.querySelectorAll('.trial-only')) row.style.display = d.mode === 'trial' ? '' : 'none';
@@ -13342,6 +13347,12 @@ class Goals {
   check() { const o = this.got; for (const q of GOALS.once) if (!o.goals.includes(q.id) && this.have(q.k) >= q.n) { o.goals.push(q.id); this.queue.push([q.name.toUpperCase(), q.t, q.pay, 'Goal']); } }
   /** Every frame while driving: distance, and the good news one at a time. */
   update(dt) {
+    // the first drive through the city: what there is to do, once
+    if (this.tips === undefined) { let seen = false; try { seen = !!localStorage.getItem('islaRush.tips'); } catch (e) { /* storage blocked */ } this.tips = seen || Object.keys(this.got.n).some(k => k !== 'km' && k !== 'drift') ? null : 0; this.tipT = 4; }
+    if (this.tips !== null && !this.g.jobs.job && this.g.city.inRegion(this.g.car.state.x, this.g.car.state.z) && (this.tipT -= dt) <= 0) {
+      const L = ['Stop in a glowing ring to start a job or a race', (this.g.input.touchEnabled ? 'Tap the round map' : 'Pause, then Map') + ' for places and fast travel', 'Spend what you earn in the garage'];
+      this.g.hud.toast(L[this.tips++], 5); this.tipT = 9; if (this.tips >= L.length) { this.tips = null; try { localStorage.setItem('islaRush.tips', '1'); } catch (e) { /* storage blocked */ } }
+    }
     const s = this.g.car.state, v = Math.hypot(s.vx, s.vz); this.odo += v * dt; if (this.odo > 250) { this.tally('km', this.odo / 1000); this.odo = 0; } if ((this.chk -= dt) <= 0) { this.chk = 2; this.check(); }
     if ((this.wait -= dt) <= 0 && this.queue.length) { const [a, b, pay, why] = this.queue.shift(); this.wait = 3.2; this.g.hud.popup(a, `${b}  \u00b7  +${money(pay)}`, 'perfect'); this.g.sound.ui('tier2'); Bank.earn(pay, why); }
   }

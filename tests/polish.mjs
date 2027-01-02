@@ -77,7 +77,7 @@ for (const [name, opts] of [['desktop', {}], ['iPad', { userAgent: 'Mozilla/5.0 
   const kb = async (code) => { await page.keyboard.press(code); await page.waitForTimeout(80); };
   const name = () => page.evaluate(() => IslaRush.menu.name);
   const log = [];
-  await kb('ArrowDown'); await kb('ArrowDown'); await kb('ArrowDown'); await kb('Enter'); log.push(['keyboard: Down x3, Enter', await name()]);
+  await kb('ArrowDown'); await kb('ArrowDown'); await kb('ArrowDown'); await kb('ArrowDown'); await kb('Enter'); log.push(['keyboard: Down x4, Enter', await name()]);
   await kb('Escape'); log.push(['keyboard: Esc', await name()]);
   await kb('ArrowDown'); await kb('Enter'); log.push(['keyboard: Down, Enter (focus was on Garage)', await name()]);
   await kb('Escape'); log.push(['keyboard: Esc', await name()]);
