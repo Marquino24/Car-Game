@@ -3748,7 +3748,7 @@ class CarShell {
     for (let z = this.zF - 0.46; z > this.zR + 0.4; z -= lite ? 0.14 : 0.09) zs.push(z);
     for (const zc of [this.fa, this.ra]) for (let a = 0; a <= 180; a += lite ? 15 : 9) zs.push(zc + Math.cos(a * Math.PI / 180) * this.ar * 0.9995);
     return CarShell.loft(CarShell.stations(zs), (z) => this.ring(z), (x, z) => this.bend(x, z),
-      (k, n, z) => (k === 0 ? ['side', 'dark'] : n.z > 0.40 && z > this.zF - 0.95 ? ['front'] : n.z < -0.40 && z < this.zR + 0.8 ? ['rear'] : k < this.side ? ['side'] : z < this.s.roof[0][0] + 0.05 && z > this.s.roof[this.s.roof.length - 1][0] + 0.1 ? ['top', 'lid'] : ['top']), [1], this.s.lift || 0);
+      (k, n, z) => (k === 0 && !(n.z < -0.3 && z < this.zR + 0.8) && !(n.z > 0.40 && z > this.zF - 0.95) ? ['side', 'dark'] : n.z > 0.40 && z > this.zF - 0.95 ? ['front'] : n.z < -0.40 && z < this.zR + 0.8 ? ['rear'] : k < this.side ? ['side'] : z < this.s.roof[0][0] + 0.05 && z > this.s.roof[this.s.roof.length - 1][0] + 0.1 ? ['top', 'lid'] : ['top']), [1], this.s.lift || 0);
   }
 
   cabRing(z) {
@@ -3902,6 +3902,12 @@ class CarShell {
 
 /* What is painted on each model. Neutral greys come out matte (plastic, rubber, mesh); anything tinted is glossy (glass, lenses, liveries). */
 const BLK = '#101012', GLS = '#080c14', CHR = '#aeb7c6', LENS = '#2b080b';
+/** The part of the car you look at all day: a mesh and fins in the black lower bumper, its lit edge, red reflectors, ribs in the lamps. */
+function tailTrim(d, mesh, edge, refl, ribs) {
+  d.mesh(mesh, '#060608', '#3d3e45', 0.05).line(mesh, 0.012, '#2b2c31', true).line(edge, 0.011, '#55575f');
+  for (const [x0, y0, x1, y1] of refl) d.rect(x0 - 0.008, y0 - 0.008, x1 + 0.008, y1 + 0.008, '#050506').rect(x0, y0, x1, y1, '#a3141a').rect(x0, (y0 + y1) / 2, x1, y1, '#d8343a');
+  if (ribs) { const [x0, x1, y0, y1, n] = ribs; for (let k = 0; k <= n; k++) { const x = lerp(x0, x1, k / n); d.line([[x, y0], [x + 0.012, y1]], 0.006, '#7a1c22'); } }
+}
 const CAR_ART = {
   /** Everyday traffic: lamps, grilles, bumpers, plates per kind. */
   street: {
@@ -3939,7 +3945,9 @@ const CAR_ART = {
       d.fill([[0.12, 0.69], [0.80, 0.69], [0.90, 0.715], [0.915, 0.785], [0.79, 0.795], [0.12, 0.783]], LENS);
       d.fill([[0, 0.24], [0.82, 0.24], [0.90, 0.36], [0.72, 0.40], [0.64, 0.46], [0, 0.46]], BLK);
       d.rect(0, 0.485, 0.27, 0.615, '#0c0c0e').line([[0.3, 0.63], [0.94, 0.63]], 0.009, 'rgba(0,0,0,0.6)');
-      d.fill([[0.78, 0.44], [0.9, 0.45], [0.9, 0.53], [0.8, 0.52]], '#08080a').rect(0.42, 0.43, 0.6, 0.448, '#6b0f12');
+      d.fill([[0.76, 0.43], [0.9, 0.44], [0.91, 0.55], [0.79, 0.54]], '#08080a'); for (let k = 0; k < 3; k++) d.line([[0.785 + k * 0.006, 0.457 + k * 0.032], [0.9, 0.463 + k * 0.032]], 0.009, '#3a3b41');
+      tailTrim(d, [[0.29, 0.28], [0.66, 0.28], [0.585, 0.43], [0.29, 0.43]], [[0, 0.462], [0.645, 0.462], [0.725, 0.402], [0.90, 0.362]], [[0.72, 0.305, 0.84, 0.335]], [0.14, 0.88, 0.70, 0.782, 22]);
+      d.line([[0, 0.80], [0.79, 0.81], [0.93, 0.795]], 0.008, 'rgba(0,0,0,0.55)').line([[0.94, 0.63], [0.96, 0.70]], 0.008, 'rgba(0,0,0,0.5)');
       d.on('top').rect(0.62, -0.1, 2.3, 0.10, '#eef3fc').rect(0.62, 0.125, 2.3, 0.145, '#eef3fc');
       d.fill([[1.05, 0.30], [1.42, 0.27], [1.42, 0.40], [1.12, 0.44]], '#0b0b0d'); for (let k = 0; k < 4; k++) d.line([[1.12 + k * 0.08, 0.29], [1.16 + k * 0.08, 0.42]], 0.018, '#2a2a2e');
       d.on('side').fill([[0.83, 0.40], [0.93, 0.62], [0.86, 0.64], [0.72, 0.60]], '#0b0b0d').line([[0.72, 0.60], [-0.9, 0.52]], 0.01, 'rgba(0,0,0,0.35)').dot(-1.45, 0.78, 0.06, 'rgba(0,0,0,0)').ring(-1.42, 0.80, 0.062, 0.009, 'rgba(0,0,0,0.7)');
@@ -3961,6 +3969,7 @@ const CAR_ART = {
       d.fill([[0, 0.665], [0.93, 0.665], [0.95, 0.85], [0, 0.85]], GLS); for (let k = 0; k < 3; k++) d.rect(0.38 + k * 0.18, 0.69, 0.53 + k * 0.18, 0.825, LENS);
       d.dot(0, 0.76, 0.07, CHR, 0.07).dot(0, 0.76, 0.05, '#16181f', 0.05);
       d.fill([[0, 0.27], [0.88, 0.27], [0.92, 0.40], [0, 0.42]], BLK).rect(0, 0.47, 0.27, 0.6, '#0c0c0e').line([[0.3, 0.63], [0.95, 0.63]], 0.01, 'rgba(0,0,0,0.6)');
+      tailTrim(d, [[0, 0.29], [0.34, 0.29], [0.30, 0.395], [0, 0.40]], [[0, 0.422], [0.92, 0.402]], [[0.70, 0.475, 0.86, 0.505]], null); for (let k = 0; k < 3; k++) for (let q = 1; q < 5; q++) d.line([[0.38 + k * 0.18 + q * 0.03, 0.69], [0.38 + k * 0.18 + q * 0.03, 0.825]], 0.005, '#7a1c22'); d.line([[0, 0.858], [0.95, 0.858]], 0.012, CHR);
       d.on('top'); for (const [a, b] of [[0.5, 2.5], [-1.15, -0.28], [-2.6, -2.05]]) d.rect(a, 0.13, b, 0.33, '#eef3fc').rect(a, 0.36, b, 0.375, '#eef3fc');
       d.on('side').fill([[0.98, 0.47], [0.98, 0.60], [0.86, 0.60], [0.86, 0.47]], '#0b0b0d').line([[-0.95, 0.88], [-1.35, 0.92]], 0.05, '#0b0b0d');
       d.rect(-0.95, 0.40, 0.95, 0.425, '#eef3fc').ring(-1.98, 0.80, 0.06, 0.009, 'rgba(0,0,0,0.7)');
@@ -3981,6 +3990,7 @@ const CAR_ART = {
       d.on('rear');
       d.fill([[0, 0.60], [0.83, 0.60], [0.86, 0.76], [0, 0.76]], GLS); for (const x of [0.50, 0.70]) d.dot(x, 0.68, 0.075, LENS, 0.075).ring(x, 0.68, 0.078, 0.008, '#454b57', 0.078);
       d.fill([[0, 0.22], [0.78, 0.22], [0.84, 0.36], [0, 0.40]], BLK).rect(0, 0.44, 0.27, 0.565, '#0c0c0e');
+      tailTrim(d, [[0.30, 0.25], [0.68, 0.25], [0.62, 0.365], [0.30, 0.38]], [[0, 0.402], [0.84, 0.362]], [[0.66, 0.43, 0.80, 0.458]], null); d.line([[0, 0.772], [0.86, 0.772]], 0.008, 'rgba(0,0,0,0.6)').mesh([[0, 0.625], [0.38, 0.625], [0.38, 0.735], [0, 0.735]], '#080c14', '#262b36', 0.05); d.line([[0.28, 0.585], [0.82, 0.585]], 0.008, 'rgba(0,0,0,0.5)');
       d.on('top').fill([[0.55, -0.1], [2.2, -0.1], [2.2, 0.12], [0.55, 0.30]], '#d8122c').fill([[0.55, 0.32], [2.2, 0.14], [2.2, 0.17], [0.55, 0.36]], '#101a2c');
       for (const z of [0.95, 1.12]) d.fill([[z, 0.36], [z + 0.1, 0.34], [z + 0.12, 0.52], [z + 0.02, 0.54]], '#0b0b0d'); d.dot(1.72, 0.44, 0.022, '#c4ccd8').rect(-1.0, -0.1, -0.25, 0.4, '#141416').rect(-2.2, -0.1, -1.75, 0.3, '#d8122c');
       d.on('side').fill([[1.0, 0.44], [-0.6, 0.30], [-2.2, 0.30], [-2.2, 0.62], [-1.0, 0.56]], '#d8122c').fill([[1.0, 0.47], [-1.0, 0.59], [-2.2, 0.655], [-2.2, 0.685], [-1.0, 0.63], [0.95, 0.50]], '#101a2c');
@@ -4024,6 +4034,7 @@ const CAR_ART = {
       d.on('rear');
       d.fill([[0, 0.45], [0.90, 0.47], [0.98, 0.60], [0.97, 0.79], [0.88, 0.82], [0, 0.82]], BLK).mesh([[0, 0.49], [0.84, 0.51], [0.88, 0.67], [0, 0.67]], '#060608', '#2c2c30', 0.05);
       d.fill([[0, 0.70], [0.90, 0.70], [0.955, 0.735], [0.955, 0.79], [0, 0.79]], LENS).fill([[0, 0.17], [0.86, 0.17], [0.95, 0.40], [0, 0.42]], BLK);
+      tailTrim(d, [[0.30, 0.21], [0.78, 0.21], [0.84, 0.36], [0.30, 0.38]], [[0, 0.422], [0.95, 0.402]], [[0.80, 0.425, 0.92, 0.447]], [0.04, 0.94, 0.71, 0.78, 26]);
       d.on('top');
       d.fill([[1.02, 0.20], [1.62, 0.14], [1.72, 0.50], [1.18, 0.56]], '#0b0b0d'); for (let k = 0; k < 5; k++) d.line([[1.16 + k * 0.1, 0.22], [1.22 + k * 0.1, 0.5]], 0.018, '#2a2a2e');
       d.rect(-0.75, -0.1, -0.05, 0.24, BLK); for (let k = 0; k < 5; k++) d.rect(-1.95 + k * 0.17, -0.1, -1.85 + k * 0.17, 0.42 + k * 0.02, '#0b0b0d'); d.rect(0.9, -0.1, 2.4, 0.035, '#101a2c');
@@ -10583,7 +10594,7 @@ class Landmarks {
       // over the crossings that have no lamp post: a lantern on a wire from corner to corner
       const HL = this.hanging = [], C = this.city, pl = C.plaza, drop = 0.75, half = 9.3; for (let x = -2940; x <= -2520; x += 60) for (let z = -620; z <= 280; z += 60) if (((x + z) / 60) % 2 && !(x > pl.x0 - 8 && x < pl.x1 + 8 && z < C.cath.z1 + 8)) HL.push([x, C.base(x, z) + 6.3, z]);
       const sl = Math.hypot(half, drop), an = Math.atan2(drop, half); inst(mergeGeos([[B(0.03, 0.03, sl), 0x15171a, M(0, 0, half / 2, 0, 1, 1, 1, -an)], [B(0.03, 0.03, sl), 0x15171a, M(0, 0, -half / 2, 0, 1, 1, 1, an)], [B(0.04, 0.5, 0.04), 0x15171a, M(0, -0.6, 0)], [new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), 0x24332e, M(0, -0.86, 0)], [new THREE.CylinderGeometry(0.2, 0.15, 0.24, 8), NIGHT ? 0xfff2cc : 0xd9c48c, M(0, -1.06, 0)]]), lm, HL, (q) => [M(q[0], q[1], q[2], Math.PI / 4), 0xffffff], false, 200); }
-    for (const t in byType) inst(CarShell.simple(t), CarShell.streetMat(t), byType[t], (c) => [M(c.x, c.y, c.z, c.yaw), c.c], true, 230);
+    for (const t in byType) { const q = CarShell.simple(t), f = (c) => [M(c.x, c.y, c.z, c.yaw), c.c]; if (QUALITY_NAME === 'low' || QUALITY_NAME === 'extreme') { inst(q, CarShell.streetMat(t), byType[t], f, true, 230); continue; } inst(q, CarShell.streetMat(t), byType[t], f, true, 45); inst(farGeo(q, 0.13), CarShell.streetMat(t), byType[t], f, true, 230, 45); }   // (a block away the small parts are left out)
     const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.sway = true; const r = mulberry32(5); this.trees.forEach(t => { t[3] = r() * 6.28; t[4] = 0.9 + r() * 0.2; }); const lo = QUALITY_NAME === 'low', T = (t) => [M(t[0], this.city.base(t[0], t[1]) - 0.1, t[1], t[3], t[2] * 0.95 * t[4]), 0xffffff];
     // (the single leaves only on the trees within a block or so; further off the same crown without them)
     for (const k of [0, 1]) { const L = this.trees.filter((t, i) => i % 2 === k), S = k ? 23 : 11; if (!lo) inst(Scenery.leafyGeo(S, 0.85, 480), tm, L, T, true, 75); inst(Scenery.leafyGeo(S, 0.85, 0), tm, L, T, true, 420, lo ? undefined : 75); }
