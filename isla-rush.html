@@ -6090,6 +6090,7 @@ class Sound {
   flutter(k) { if (!this.running) return; for (let i = 0; i < 9; i++) this.burst(0.05, 'bandpass', 900 + Math.random() * 900, 500, 1.3, 0.11 * k * (1 - i / 12), this.sfxBus, i * 0.055 + Math.random() * 0.02); }
   pop(a) { this.burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 1800, 400, 1.1, a, this.engineMix); }
   whoosh() { this.burst(0.75, 'bandpass', 300, 3400, 1.4, 0.55, this.raceBus); this.tone('sine', 140, 60, 0.35, 0.25, this.raceBus); }
+  clang(k) { for (const [f, d, a] of [[620, 0.5, 0.20], [1130, 0.35, 0.14], [1870, 0.22, 0.10], [2950, 0.14, 0.06]]) this.tone('triangle', f * (0.97 + Math.random() * 0.06), f * 0.96, d, a * k, this.raceBus); this.burst(0.08, 'highpass', 3000, 1800, 0.6, 0.3 * k, this.raceBus); }
   thud(k) { this.tone('sine', 120, 38, 0.32, 0.85 * k, this.raceBus); this.burst(0.2, 'lowpass', 1100, 180, 0.7, 0.55 * k, this.raceBus); }
   chirp(a) {
     const n = 2 + (Math.random() * 3 | 0), base = 2600 + Math.random() * 1900;
@@ -9428,8 +9429,8 @@ class City {
     // close the corner either side of where the Malecón runs out onto the causeway
     this.wall(-1172, -693, -1200, -702.5, 3);
     this.items.push({ t: 'seawall' });
-    for (let x = -3000; x < -1230; x += 26) this.palms.push([x + 6, -726]);   // Malecón promenade
-    for (let z = -660; z < 1080; z += 30) this.palms.push([-1188, z]);        // east shore
+    for (let x = -3000; x < -1230; x += 26) { this.palms.push([x + 6, -726]); this.circle(x + 6, -726, 0.3); }   // Malecón promenade
+    for (let z = -660; z < 1080; z += 30) { this.palms.push([-1188, z]); this.circle(-1188, z, 0.3); }        // east shore
   }
 
   furniture() {
@@ -9458,6 +9459,12 @@ class City {
         }
       }
     }
+    // between the lamps: hydrants, letter boxes, parking meters, newspaper boxes (own dice: the rest of the city stays as it was)
+    { const q = mulberry32(4711), L = this.lamps.slice(), K = ['hydrant', 'meter', 'mail', 'hydrant', 'news', 'meter', 'hydrant', 'meter'];
+      L.forEach((l, i) => { const zn = this.zone(l.x, l.z); if (zn === 'north' || zn === 'sierra' || Sierra.inGrid(l.x, l.z)) return; const ax = Math.cos(l.yaw), az = -Math.sin(l.yaw);
+        for (const sg of [-1, 1]) { if (q() < 0.35) continue; const e = sg * (6.5 + q() * 6), rd = this.nearestRoad(l.x, l.z), t = K[Math.floor(q() * 8)]; let x = l.x + ax * e, z = l.z + az * e; if (rd) { let ox = rd.dz, oz = -rd.dx; if (ox * (l.x - rd.x) + oz * (l.z - rd.z) < 0) { ox = -ox; oz = -oz; } x += ox * 0.45; z += oz * 0.45; }
+          if (this.roadAt(x, z, null, 0.7) || this.coast(x, z) > -5 || Math.abs(this.base(x, z) - l.y) > 0.5 || this.cols.some(c => Math.abs(c.x - x) < 40 && Math.abs(c.z - z) < 40 && (c.r !== undefined ? Math.hypot(c.x - x, c.z - z) < c.r + 1.3 : Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hx + 0.9 && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hz + 0.9)) || this.props.some(o => Math.abs(o.x - x) + Math.abs(o.z - z) < 1.6)) continue;
+          this.props.push({ type: t, x, z, yaw: l.yaw, up: zn === 'downtown' ? 0.17 : 0.02 }); } }); }
     // Old Town: a lamp on every other corner, bins
     for (let x = -3000; x <= -2460; x += 60) for (let z = -680; z <= 220; z += 60) {
       if (x > this.plaza.x0 - 1 && x < this.plaza.x1 + 1 && z > this.plaza.z0 - 1 && z < this.cath.z1 + 1) continue;
@@ -10698,9 +10705,11 @@ class CityView {
       let li = this.lodItems.get(ck); if (!li) { li = []; this.lodItems.set(ck, li); }
       li.push({ m: M(k === 'tower' ? b.x : Math.round(b.x * 4) / 4 + 0.18, b.y - 1, b.z, b.yaw, b.w, h + 1, b.d), c: b.c });   // (0.18: the shader's mark for "a house")
     }
-    for (const l of city.lamps) add(l.small ? 'lampS' : 'lamp', l.x, l.z, M(l.x, l.y, l.z, l.yaw));
-    for (const [x, z] of city.palms) add('palm', x, z, M(x, city.base(x, z), z, this.rnd() * 6.28, 1, 0.85 + this.rnd() * 0.3));
-    for (const [x, z] of city.trees) add('tree', x, z, M(x, city.base(x, z), z, this.rnd() * 6.28, 0.8 + this.rnd() * 0.5));
+    const posts = new Map(); for (const c of city.cols) if (c.r !== undefined && c.r < 0.8) posts.set(Math.round(c.x * 5) + ',' + Math.round(c.z * 5), c);
+    const snap = (it, t, x, z, lamp) => { const col = posts.get(Math.round(x * 5) + ',' + Math.round(z * 5)); if (!col) return; it.slot = { i: -1 }; it.home = it.m.clone(); it.snap = { it, t, col, lamp, off: false }; col.snap = it.snap; };   // (SNAP: what it takes to break it)
+    city.lamps.forEach((l, k) => { const t = l.small ? 'lampS' : 'lamp'; snap(add(t, l.x, l.z, M(l.x, l.y, l.z, l.yaw)), t, l.x, l.z, k); });
+    for (const [x, z] of city.palms) snap(add('palm', x, z, M(x, city.base(x, z), z, this.rnd() * 6.28, 1, 0.85 + this.rnd() * 0.3)), 'palm', x, z);
+    for (const [x, z] of city.trees) snap(add('tree', x, z, M(x, city.base(x, z), z, this.rnd() * 6.28, 0.8 + this.rnd() * 0.5)), 'tree', x, z);
     { const H = city.hill, r = mulberry32(99); for (let k = 0; k < 240; k++) { const a = r() * 6.283, d = Math.sqrt(r()) * H.R * 0.97, x = H.cx + Math.cos(a) * d, z = H.cz + Math.sin(a) * d; if (Math.abs(x - H.cx) < 14 && (z < this.bore[0] + 6 || z > this.bore[1] - 6)) continue; add(r() < 0.5 ? 'pine' : 'tree', x, z, M(x, this.hillY(x, z) - 0.3, z, r() * 6.28, 0.7 + r() * 0.7)); } }   // woods on the hill
     this.bulbIdx = [];
     for (const tl of city.tlights) {
@@ -10743,6 +10752,11 @@ class CityView {
     const crate = (() => { const L = [[new THREE.BoxGeometry(0.84, 0.84, 0.84), 0x9a6c3c, M(0, 0.45, 0)]], B = (w, h, d, x, y, z) => L.push([new THREE.BoxGeometry(w, h, d), 0xc4935a, M(x, y, z)]); for (const a of [-1, 1]) for (const b of [-1, 1]) { B(0.1, 0.9, 0.1, a * 0.4, 0.45, b * 0.4); B(0.9, 0.1, 0.1, 0, 0.45 + a * 0.4, b * 0.4); B(0.1, 0.1, 0.9, a * 0.4, 0.45 + b * 0.4, 0); } return mergeGeos(L); })();
     const barrel = mergeGeos([[new THREE.CylinderGeometry(0.28, 0.28, 0.9, 14), 0x2f6fb0, M(0, 0.45, 0)], [new THREE.CylinderGeometry(0.3, 0.3, 0.05, 14), 0x245a91, M(0, 0.3, 0)], [new THREE.CylinderGeometry(0.3, 0.3, 0.05, 14), 0x245a91, M(0, 0.6, 0)], [new THREE.CylinderGeometry(0.3, 0.3, 0.04, 14), 0x1c4670, M(0, 0.88, 0)]]);
     const carton = mergeGeos([[new THREE.BoxGeometry(0.62, 0.5, 0.62), 0xc79a62, M(0, 0.25, 0)], [new THREE.BoxGeometry(0.1, 0.504, 0.624), 0xe2c593, M(0, 0.25, 0)]]);
+    const Cy = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), Bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), RED = 0xc8281e;
+    const hydrant = mergeGeos([[Cy(0.16, 0.18, 0.08, 14), 0x8f1d16, M(0, 0.04, 0)], [Cy(0.105, 0.12, 0.52, 14), RED, M(0, 0.33, 0)], [Cy(0.135, 0.135, 0.05, 14), 0xa8221a, M(0, 0.58, 0)], [new THREE.SphereGeometry(0.115, 14, 8, 0, 6.29, 0, 1.6), RED, M(0, 0.6, 0)], [Cy(0.035, 0.045, 0.07, 6), 0xd9c9a0, M(0, 0.745, 0)], [Cy(0.06, 0.06, 0.34, 10), 0xa8221a, M(0, 0.44, 0, 0, 1, 1, 1, 0, Math.PI / 2)], [Cy(0.068, 0.068, 0.045, 8), 0xd9c9a0, M(0.17, 0.44, 0, 0, 1, 1, 1, 0, Math.PI / 2)], [Cy(0.068, 0.068, 0.045, 8), 0xd9c9a0, M(-0.17, 0.44, 0, 0, 1, 1, 1, 0, Math.PI / 2)], [Cy(0.075, 0.075, 0.14, 10), 0xa8221a, M(0, 0.4, 0.12, 0, 1, 1, 1, Math.PI / 2)], [Cy(0.085, 0.085, 0.04, 8), 0xd9c9a0, M(0, 0.4, 0.2, 0, 1, 1, 1, Math.PI / 2)]]);
+    const meter = mergeGeos([[Cy(0.035, 0.04, 1.05, 8), 0x4a5058, M(0, 0.52, 0)], [Bx(0.17, 0.26, 0.12), 0x3d6a8c, M(0, 1.16, 0)], [Cy(0.085, 0.085, 0.12, 14), 0x3d6a8c, M(0, 1.29, 0, 0, 1, 1, 1, Math.PI / 2)], [Bx(0.11, 0.07, 0.005), 0x1a2228, M(0, 1.28, 0.064)], [Bx(0.11, 0.07, 0.005), 0x1a2228, M(0, 1.28, -0.064)], [Bx(0.05, 0.02, 0.01), 0xd9dde2, M(0, 1.16, 0.062)]]);
+    const mail = mergeGeos([[Bx(0.5, 0.78, 0.46), 0xb07c10, M(0, 0.56, 0)], [Cy(0.23, 0.23, 0.5, 16), 0xb07c10, M(0, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2)], [Bx(0.34, 0.035, 0.02), 0x23201a, M(0, 0.98, 0.226)], [Bx(0.3, 0.2, 0.01), 0x23488f, M(0, 0.66, 0.233)], [Bx(0.4, 0.035, 0.02), 0x8a5f0c, M(0, 0.84, 0.236)], ...[-1, 1].flatMap(a => [-1, 1].map(b => [Bx(0.06, 0.2, 0.06), 0x6e5318, M(a * 0.2, 0.1, b * 0.18)]))]);
+    const news = mergeGeos([[Bx(0.46, 0.62, 0.4), 0x2b66a8, M(0, 0.7, 0)], [Bx(0.4, 0.34, 0.01), 0x14181c, M(0, 0.78, 0.202)], [Bx(0.3, 0.27, 0.01), 0xe6e2d6, M(0, 0.77, 0.206)], [Bx(0.24, 0.03, 0.01), 0x2a2a2a, M(0, 0.86, 0.209)], [Bx(0.46, 0.05, 0.43), 0x214f86, M(0, 1.03, 0.01)], [Cy(0.045, 0.06, 0.4, 8), 0x23282d, M(0, 0.2, 0)], [Bx(0.36, 0.03, 0.34), 0x23282d, M(0, 0.015, 0)]]);
     const roundTree = Scenery.leafyGeo(11, 0.8);
     const bulb = new THREE.BoxGeometry(0.3, 0.3, 0.12);
     const def = {
@@ -10751,7 +10765,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
       pine: [Scenery.pineGeo(), Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { sway: true } }), 0],
       tree: [roundTree, Object.assign(new THREE.MeshLambertMaterial({ vertexColors: true }), { userData: { sway: true } }), 0], tpole: [tpole, vc, 0], bulb: [bulb, new THREE.MeshBasicMaterial(), 0],
       cont: [cont, new THREE.MeshLambertMaterial(), 1], crane: [crane, vc, 1],
-      cone: [cone, vc, 0], bin: [bin, vc, 0], sign: [sign, vc, 0], barrier: [barrier, vc, 0], crate: [crate, vc, 0], barrel: [barrel, vc, 0], carton: [carton, vc, 0], pole: [mergeGeos([[new THREE.CylinderGeometry(0.045, 0.045, 1.9, 6), 0xff6a1a, M(0, 0.95, 0)], [new THREE.CylinderGeometry(0.05, 0.05, 0.22, 6), 0xf4f2ec, M(0, 1.6, 0)], [new THREE.CylinderGeometry(0.05, 0.05, 0.22, 6), 0xf4f2ec, M(0, 1.15, 0)]]), vc, 0],
+      hydrant: [hydrant, vc, 0], meter: [meter, vc, 0], mail: [mail, vc, 0], news: [news, vc, 0], cone: [cone, vc, 0], bin: [bin, vc, 0], sign: [sign, vc, 0], barrier: [barrier, vc, 0], crate: [crate, vc, 0], barrel: [barrel, vc, 0], carton: [carton, vc, 0], pole: [mergeGeos([[new THREE.CylinderGeometry(0.045, 0.045, 1.9, 6), 0xff6a1a, M(0, 0.95, 0)], [new THREE.CylinderGeometry(0.05, 0.05, 0.22, 6), 0xf4f2ec, M(0, 1.6, 0)], [new THREE.CylinderGeometry(0.05, 0.05, 0.22, 6), 0xf4f2ec, M(0, 1.15, 0)]]), vc, 0],
     };
     for (const st of [2, 3, 4]) for (const v of [0, 1, 2]) { const f = Scenery.house(st, v); def['house' + st + '_' + v] = [f.geo, f.mat, 1, true]; }
     const tm = this.towerMaterial(); CityView.towerGeos().forEach((g, v) => { def['tower' + v] = [g, tm, 1, true]; }); def.podium = [box1, tm, 1, true];
@@ -11049,7 +11063,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
     this.nearKey = key; this.near = new Set(set);
     for (const k of was) if (!this.near.has(k)) {                   // knocked-over props come back once you have left
       const ci = this.chunkItems.get(k);
-      if (ci) for (const t in ci) for (const it of ci[t]) if (it.prop && (it.prop.down || it.prop.body !== undefined)) { if (this.crashes) this.crashes.drop(it.prop); it.m.copy(it.prop.home); it.prop.down = false; it.prop.fly = null; }
+      if (ci) for (const t in ci) for (const it of ci[t]) if (it.snap) { if (it.snap.off) this.mend(it.snap); } else if (it.prop && (it.prop.down || it.prop.body !== undefined)) { if (this.crashes) this.crashes.drop(it.prop); it.m.copy(it.prop.home); it.prop.down = false; it.prop.fly = null; }
     }
     // static detail: one mesh per chunk, shown while near (nothing is copied when the set changes, and the ones out of view are skipped)
     for (const k of was) if (!this.near.has(k)) { const ch = this.chunks.get(k); if (ch && ch.mesh) ch.mesh.visible = false; }
@@ -11140,7 +11154,39 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
   }
 
   /** Knocked props: fly, tumble, come to rest on their side. */
+  /** A post or a tree is run down: its instance disappears, a copy of it falls over. */
+  fell(q, vx, vz) {
+    const it = q.it, S = SNAP[q.t], sp = Math.hypot(vx, vz) || 1, e = it.home.elements, x = e[12], y = e[13], z = e[14], g = this.g; q.off = true; q.col.off = true; it.m.makeScale(0, 0, 0).setPosition(x, -60, z); this.write(q.t, it);
+    if (!this.fallen) this.fallen = { list: [], mesh: {} }; const F = this.fallen; let m = F.mesh[q.t]; if (!m) { const s = this.meshes[q.t]; m = F.mesh[q.t] = new THREE.InstancedMesh(s.geometry, s.material, 10); m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; m.frustumCulled = false; m.castShadow = this.Q.shadows; this.group.add(m); if (NIGHT) m.layers.enable(1); }
+    const same = F.list.filter(f => f.q.t === q.t); if (same.length >= 10) F.list.splice(F.list.indexOf(same[0]), 1);
+    const k = Math.hypot(e[4], e[5], e[6]); F.list.push({ q, x, y, z, vx: vx * S.carry, vz: vz * S.carry, dx: vx / sp, dz: vz / sp, th: 0.03, w: clamp(sp / S.h * 0.55, 0.5, 2.6), L: S.h * k, t: 0, hit: 0 });
+    if (g && g.driveFx) { const f = g.driveFx, R = Math.random; if (S.leaf) for (let i = 0; i < 26; i++) { const h = S.leaf * k * (0.7 + R() * 0.5), c = 0.5 + R() * 0.6, gold = GOLD && q.t === 'tree'; f.emit(x + (R() - 0.5) * 3, y + h, z + (R() - 0.5) * 3, vx * 0.15 + (R() - 0.5) * 5, R() * 2, vz * 0.15 + (R() - 0.5) * 5, 0.10, 0.07, 1.4 + R() * 1.4, 0.95, gold ? 0.75 * c : 0.16 * c, (gold ? 0.36 : 0.34) * c, 0.07 * c, 0, 6, 1.6, y + 0.1); }
+      else if (g.crashes) g.crashes.sparks(x, y + 0.5, z, vx, vz, 20); for (let i = 0; i < 8; i++) f.emit(x, y + 0.2, z, vx * 0.3 + (R() - 0.5) * 4, 0.5 + R() * 2, vz * 0.3 + (R() - 0.5) * 4, 0.3, 1.5, 0.9, 0.3, 0.5, 0.45, 0.38, 0, -0.2, 1.4); if (g.sound && g.sound.running) { g.sound.thud(S.leaf ? 0.7 : 0.5); if (!S.leaf) g.sound.clang(0.5); } }
+    if (q.lamp !== undefined && this.lampHalo) this.lampHalo(q.lamp, false);
+  }
+  /** Stand it up again. */
+  mend(q) { q.off = false; q.col.off = false; q.it.m.copy(q.it.home); if (this.fallen) this.fallen.list = this.fallen.list.filter(f => f.q !== q); this.write(q.t, q.it); if (q.lamp !== undefined && this.lampHalo) this.lampHalo(q.lamp, true); }
+  mendAll() { if (this.fallen) for (const f of this.fallen.list.slice()) this.mend(f.q); for (const ci of this.chunkItems.values()) for (const t in SNAP) for (const it of ci[t] || []) if (it.snap && it.snap.off) this.mend(it.snap); this.jets = []; this.layFallen(); }
+  write(t, it) { const m = this.meshes[t], i = it.slot.i; if (!m || i < 0) return; const S = m.userData.src; if (S) { if (i >= S.n) return; it.m.toArray(S.mat, i * 16); const e = it.m.elements; S.ball[i * 4 + 1] = e[13] + 4; this.cullKey = null; } else { m.setMatrixAt(i, it.m); m.instanceMatrix.needsUpdate = true; } }
+  layFallen() {
+    const F = this.fallen; if (!F) return; for (const t in F.mesh) F.mesh[t].count = 0; const A = this._ax || (this._ax = new THREE.Vector3()), R = this._rm || (this._rm = new THREE.Matrix4()), T = this._tm || (this._tm = new THREE.Matrix4());
+    for (const f of F.list) { const m = F.mesh[f.q.t]; if (m.count >= 10) continue; R.makeRotationAxis(A.set(f.dz, 0, -f.dx), f.th); T.copy(f.q.it.home).setPosition(0, 0, 0); m.setMatrixAt(m.count++, R.multiply(T).setPosition(f.x, f.y + 0.12 * Math.min(1, f.th), f.z)); }
+    for (const t in F.mesh) { F.mesh[t].visible = F.mesh[t].count > 0; F.mesh[t].instanceMatrix.needsUpdate = true; }
+  }
+  /** Falling posts and trees, and the fountains over broken hydrants. */
+  updateFallen(dt) {
+    const F = this.fallen, g = this.g; if (F && F.list.length) { let live = false;
+      for (const f of F.list) { if (f.rest) continue; live = true; f.t += dt; const lim = SNAP[f.q.t].leaf ? 1.40 : 1.53; f.w += 14.7 / f.L * Math.sin(Math.max(f.th, 0.05)) * dt; f.th += f.w * dt; f.x += f.vx * dt; f.z += f.vz * dt; const k = Math.exp(-2.6 * dt); f.vx *= k; f.vz *= k; f.y += (this.city.base(f.x, f.z) - f.y) * Math.min(1, dt * 6);
+        if (f.th > lim) { f.th = lim; if (f.w > 1 && !f.hit++) { const x = f.x + f.dx * f.L * 0.7, z = f.z + f.dz * f.L * 0.7; if (g && g.driveFx) for (let i = 0; i < 10; i++) g.driveFx.emit(x + (Math.random() - 0.5) * 3, f.y + 0.2, z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 0.6 + Math.random(), (Math.random() - 0.5) * 3, 0.4, 2, 1.1, 0.26, 0.55, 0.5, 0.42, 0, -0.1, 1.2); if (g && g.sound && g.sound.running) g.sound.thud(0.35); } f.w *= -0.24; if (Math.abs(f.w) < 0.3 && Math.hypot(f.vx, f.vz) < 0.3) f.rest = true; } }
+      if (live || F.dirty) this.layFallen(); F.dirty = live; }
+    const J = this.jets; if (!J || !J.length || !g || !g.driveFx) return; const s = g.car.state, fx = g.driveFx, R = Math.random;
+    for (let i = J.length - 1; i >= 0; i--) { const j = J[i]; j.t += dt; if (j.t > 14) { J.splice(i, 1); continue; } const d = Math.hypot(j.x - s.x, j.z - s.z); if (d > 160) continue; const pw = smoothstep(14, 11, j.t) * (0.9 + 0.1 * Math.sin(j.t * 23)), lit = NIGHT ? 0.45 : 1;
+      j.n = (j.n || 0) + dt * 260; while (j.n > 1) { j.n--; const a = R() * 6.28, q = R(); fx.emit(j.x, j.y + 0.1, j.z, Math.cos(a) * q * 1.9, (9 + R() * 2.6) * pw, Math.sin(a) * q * 1.9, 0.07, 0.19, 1.9, 0.8, 0.92 * lit, 1.02 * lit, 1.1 * lit, 0, 9.8, 0.12, j.y); }
+      if (R() < dt * 22) { const a = R() * 6.28, e = R() * 1.8; fx.emit(j.x + Math.cos(a) * e, j.y + 0.1, j.z + Math.sin(a) * e, Math.cos(a) * 1.4, 0.7, Math.sin(a) * 1.4, 0.3, 1.5, 0.7, 0.22, 0.8 * lit, 0.88 * lit, 0.95 * lit, 0, -0.1, 1); }
+      if (d < 2.6 && g.car.model.grime) { const G = g.car.model.grime, k = Math.exp(-dt * 3.5); if (G.x + G.y + G.z > 0.25 && !j.washed) { j.washed = true; g.hud.toast('Free car wash', 2); } G.multiplyScalar(k); } }
+  }
   updateProps(dt) {
+    this.updateFallen(dt);
     const fl = this.flying; if (!fl || !fl.length) return;
     const e = this._e || (this._e = new THREE.Euler()), q = this._q || (this._q = new THREE.Quaternion()), P = this._p || (this._p = new THREE.Vector3()), S = this._s || (this._s = new THREE.Vector3(1, 1, 1));
     for (let k = fl.length - 1; k >= 0; k--) {
@@ -11158,7 +11204,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
   }
   knock(p, vx, vz) {
     if (!p.item) return;
-    p.down = true;
+    p.down = true; if (p.type === 'hydrant') { (this.jets || (this.jets = [])).push({ x: p.x, y: p.y, z: p.z, t: 0 }); if (this.jets.length > 3) this.jets.shift(); if (this.g && this.g.sound.running) this.g.sound.clang(0.4); }
     if (this.crashes && p.body !== undefined) { this.crashes.kick(p, vx, vz); return; }
     const sp = Math.hypot(vx, vz);
     p.fly = { t: 0, x: p.x, y: p.y + 0.3, z: p.z, vx: vx * 0.8, vz: vz * 0.8, vy: 2 + sp * 0.18, yaw: p.yaw, rx: 0, rz: 0, wx: 6 + sp * 0.2, wz: (Math.random() - 0.5) * 8 };
@@ -11350,6 +11396,8 @@ class FreeWorld {
         let y1 = col.y1;
         if (col.st) { y1 = this.structTop(col.st, s.x, s.z); if (y1 <= s.y + up) continue; }   // a ramp you can drive up is not a wall
         if (s.y + 1.2 < col.y0 || s.y > y1) continue;
+        if (col.off) continue;
+        if (col.snap && this.view && this.propsOn && this.snaps(car, col, fx, fz, rx, rz, hl, hw)) continue;
         if (col.r !== undefined) this.hitCircle(car, col.x, col.z, col.r, fx, fz, rx, rz, hl, hw);
         else this.hitBox(car, col, fx, fz, rx, rz, hl, hw);
       }
@@ -11366,6 +11414,13 @@ class FreeWorld {
     }
     if (this.traffic) this.traffic.collide(car, fx, fz, rx, rz, hl, hw);
     s.vF = s.vx * fx + s.vz * fz; s.vS = s.vx * rx + s.vz * rz;
+  }
+
+  /** Posts and trees give way when you are fast enough: true = no wall here (any more). */
+  snaps(car, col, fx, fz, rx, rz, hl, hw) {
+    const s = car.state, S = SNAP[col.snap.t], dx = col.x - s.x, dz = col.z - s.z, u = clamp(dx * fx + dz * fz, -hl, hl), v = clamp(dx * rx + dz * rz, -hw, hw), nx = dx - fx * u - rx * v, nz = dz - fz * u - rz * v, d = Math.hypot(nx, nz); if (d >= col.r) return true;
+    const into = d > 1e-3 ? (s.vx * nx + s.vz * nz) / d : Math.hypot(s.vx, s.vz), heavy = (car.cfg.mass || 1400) / 1500; if (into * Math.sqrt(heavy) < S.v) return false;
+    this.view.fell(col.snap, s.vx, s.vz); const k = 1 - S.slow / heavy; s.vx *= k; s.vz *= k; s.impact = Math.min(1, Math.max(s.impact, S.slow * 2.6)); this.events.push({ type: 'snap', t: col.snap.t, car }); return true;
   }
 
   /** Separating-axis test, car box vs collider box; resolve along the axis of least overlap. */
@@ -11733,7 +11788,13 @@ class CityTraffic {
  * ===================================================================== */
 const QI = [0, 0, 0, 1];
 /** What can be knocked about: size (m), mass (kg), grip, bounce, how low its weight sits (part of its height). `up`: only the bottom one of a stack is hit by the car. */
+// how fast (m/s) something that stands in the ground breaks, what that costs you, how far it flies with the car, how tall it is, height of the leaves
+const SNAP = { lampS: { v: 7, slow: 0.05, carry: 0.55, h: 4.4 }, lamp: { v: 11, slow: 0.10, carry: 0.35, h: 8 }, tree: { v: 14, slow: 0.20, carry: 0.15, h: 6, leaf: 4.2 }, palm: { v: 16, slow: 0.24, carry: 0.12, h: 9, leaf: 8 } };
 const LOOSE = {
+  hydrant: { r: 0.17, h: 0.82, mass: 30, fric: 0.6, bounce: 0.2, hit: 0.28 },
+  meter: { r: 0.07, h: 1.4, mass: 9, fric: 0.6, bounce: 0.25, hit: 0.2 },
+  mail: { w: 0.52, h: 1.15, d: 0.5, mass: 24, low: 0.1, hit: 0.38 },
+  news: { w: 0.48, h: 1.05, d: 0.42, mass: 12, low: 0.1, hit: 0.35 },
   cone: { r: 0.26, h: 0.76, mass: 3, fric: 0.7, bounce: 0.3, low: 0.3, hit: 0.35 },
   bin: { r: 0.3, h: 1.0, mass: 14, fric: 0.6, low: 0.12, hit: 0.45 },
   sign: { w: 0.6, h: 0.95, d: 0.5, mass: 8, low: 0.1, hit: 0.5 },
@@ -11894,6 +11955,7 @@ class Crashes {
   sparks(x, y, z, vx, vz, n) { const f = this.g.driveFx, R = Math.random; for (let i = 0; i < n; i++) f.emit(x, y, z, vx * (0.3 + R() * 0.7) + (R() - 0.5) * 7, 1 + R() * 5, vz * (0.3 + R() * 0.7) + (R() - 0.5) * 7, 0.03, 0.012, 0.3 + R() * 0.5, 1, 2.6, 1.6, 0.6, 2, 9.8, 0.4); }
 
   clear() {
+    if (this.g.cityView) this.g.cityView.mendAll();
     if (!this.w) return;
     for (const p of [...this.props]) { this.drop(p); this.home(p); } for (const c of [...this.wrecks]) this.unwreck(c); for (const id of this.kin.values()) this.w.remove(id); this.kin.clear();
     for (const b of this.bits) this.w.remove(b.id); this.bits.length = 0; this.mesh.count = 0; this.mesh.visible = false;
@@ -12159,7 +12221,7 @@ class Police {
     for (const e of [1.4, -1.4]) {
       let x = c.x + Math.sin(c.h) * e, z = c.z + Math.cos(c.h) * e; const cell = city.cell(Math.floor(x / CITY_GRID), Math.floor(z / CITY_GRID), false); if (!cell) continue;
       for (const o of cell.cols) {
-        let y1 = o.y1; if (o.st) { y1 = this.g.free.structTop(o.st, x, z); if (y1 <= c.y + up) continue; } if (c.y + 1.2 < o.y0 || c.y > y1) continue;
+        if (o.off) continue; let y1 = o.y1; if (o.st) { y1 = this.g.free.structTop(o.st, x, z); if (y1 <= c.y + up) continue; } if (c.y + 1.2 < o.y0 || c.y > y1) continue;
         let nx, nz, p; const dx = x - o.x, dz = z - o.z;
         if (o.r !== undefined) { const d = Math.hypot(dx, dz) || 0.01; if (d >= r + o.r) continue; nx = dx / d; nz = dz / d; p = r + o.r - d; }
         else { const lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, qx = clamp(lx, -o.hx, o.hx), qz = clamp(lz, -o.hz, o.hz); let ax = lx - qx, az = lz - qz, d = Math.hypot(ax, az); if (d >= r) continue;
@@ -13775,7 +13837,7 @@ class Game {
     const t0 = performance.now();
     this.city = new City(this.track);
     const t1 = performance.now();
-    this.cityView = new CityView(this.city, this.scene, this.Q, this.qualityName);
+    this.cityView = new CityView(this.city, this.scene, this.Q, this.qualityName); this.cityView.g = this;
     this.cityView.setVisible(false);
     this.free = new FreeWorld(this.track, this.city);
     this.free.view = this.cityView; this.free.propsOn = this.cityView.CQ.props;
@@ -13813,7 +13875,8 @@ class Game {
     for (const [x, y, z, hex] of K.bulbs) { L.push([x, y, z, 1.7, hex, 0]); Night.add(x, z, 9, 0.12, hex); }
     { const p = city.plaza; Night.add(p.cx, p.cz, 26, 0.5, 0x7fd4ff); for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283; L.push([p.cx + Math.sin(a) * 6.6, city.base(p.cx, p.cz) + 1.3, p.cz + Math.cos(a) * 6.6, 3.4, 0x4fb8ff, 0]); } }
     const W = Night.world, C = CONFIG.city.land; Night.bake((x, z) => x > C.x0 - 80 && x < C.x1 + 60 && z > C.z0 - 80 && (z < C.z1 + 80 || Sierra.inGrid(x, z)) ? city.base(x, z) : W.heightAt(x, z).h);
-    this.night.lamps(V.group, L);
+    this.night.lamps(V.group, L); { const n = V.group.children.length, cone = V.group.children[n - 1], halo = V.group.children[n - 2], cn = []; let c = 0; L.forEach((l, i) => { if (l[5]) cn[i] = c++; }); const H = halo.geometry.attributes.aC, P = cone.geometry.attributes.aP;
+      V.lampHalo = (i, on) => { H.setW(i, on ? L[i][3] : 0); H.needsUpdate = true; if (cn[i] !== undefined) { P.setW(cn[i], on ? L[i][5] : 0); P.needsUpdate = true; } }; }
     for (const t in V.meshes) if (!LOOSE[t] && !/palm|tree|pine|cont/.test(t)) for (const m of [V.meshes[t], V.meshes[t].userData.far]) if (m) m.layers.enable(1);
     V.lod.layers.enable(1); this.night.reflects(V.group, o => !o.isInstancedMesh && o.material !== V.vc && o.material !== V.vcOff && !K.crowdMeshes.includes(o) && !o.material.userData.terrain); for (const m of this.traffic.meshes) m.layers.enable(1);
   }
@@ -14325,6 +14388,7 @@ class Game {
     if (this.trial) this.trialEvents();
     if (this.freeOn) {
       this.activities.update(dt, this.car, this.free.events);
+      for (const e of this.free.events) if (e.type === 'snap' && e.car === this.car && this.police.on && this.police.phase === 'calm') { this.police.crime += 0.15; this.police.why = 'damage to city property'; }
       this.free.events.length = 0;
       if (this.free.wet) { this.free.wet = false; this.resetCar(); this.hud.toast('Too deep! Back on the road', 2); this.sound.ui('bank'); }
       if (this.free.inCity) {                                       // district names as you drive in
