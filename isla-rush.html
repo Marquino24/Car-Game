@@ -6722,12 +6722,15 @@ class DriveFx {
       while (K.n > 1) { K.n--; const q = rear[R() < 0.5 ? 0 : 1], big = 0.7 + R() * 0.6;
         this.emit(q[0] + (R() - 0.5) * 0.4, q[1] + 0.18, q[2] + (R() - 0.5) * 0.4, s.vx * 0.22 + (R() - 0.5) * 1.6, 0.5 + R() * 0.9, s.vz * 0.22 + (R() - 0.5) * 1.6, 0.38 * big, (1.9 + sm * 1.5) * big, 1.1 + R() * 0.8, 0.34 + sm * 0.34, 0.95, 0.94, 0.93, 0, 0.25, 1.5, q[1]); }
       // dust, sand, grass
-      const du = s.air ? 0 : off * smoothstep(3, 22, v);
+      const wet = NIGHT && ground !== 'snow' && ground !== 'packed', du = s.air ? 0 : off * smoothstep(3, 22, v);
       K.d += du * 62 * k * dt;
-      while (K.d > 1) { K.d--; const q = rear[R() < 0.5 ? 0 : 1], white = ground === 'snow' || ground === 'packed', c = sand ? [0.86, 0.72, 0.50] : white ? [0.84, 0.92, 1.04] : ground === 'dirt' ? [0.62, 0.49, 0.35] : [0.55, 0.47, 0.34], big = 0.7 + R() * 0.6;
-        this.emit(q[0] + (R() - 0.5) * 0.6, q[1] + 0.15, q[2] + (R() - 0.5) * 0.6, s.vx * 0.16 + (R() - 0.5) * 2.2, 0.8 + R() * 1.7, s.vz * 0.16 + (R() - 0.5) * 2.2, 0.42 * big, (white ? 1.8 : 3.0) * big, 0.9 + R() * 0.9, white ? 0.34 : 0.66, ...c, 0, 0.5, 1.7, q[1]);
+      while (K.d > 1) { K.d--; const q = rear[R() < 0.5 ? 0 : 1], white = ground === 'snow' || ground === 'packed', c = sand ? [0.86, 0.72, 0.50] : white ? [0.84, 0.92, 1.04] : wet ? [0.50, 0.53, 0.56] : ground === 'dirt' ? [0.62, 0.49, 0.35] : [0.56, 0.53, 0.40], big = 0.7 + R() * 0.6, turf = !sand && !white && ground !== 'dirt';
+        // how thick: a cloud on sand and dirt roads, a thin veil on grass (more when it slides), only spray in the rain
+        const grow = white ? 1.8 : wet ? 1.3 : turf ? 1.3 + 0.9 * slide : 1.7 + 0.7 * slide, veil = white ? 0.34 : wet ? 0.16 : turf ? 0.17 + 0.13 * smoothstep(8, 32, v) + 0.16 * slide : 0.20 + 0.12 * smoothstep(10, 34, v) + 0.16 * slide;
+        this.emit(q[0] + (R() - 0.5) * 0.6, q[1] + 0.15, q[2] + (R() - 0.5) * 0.6, s.vx * 0.16 + (R() - 0.5) * 2.2, 0.8 + R() * 1.7, s.vz * 0.16 + (R() - 0.5) * 2.2, 0.36 * big, grow * big, (turf || wet ? 0.6 : 0.9) + R() * 0.8, veil, ...c, 0, 0.5, 1.7, q[1]);
         const dig = 0.35 + 0.65 * Math.max(slide, car.throttleOn && s.gear < 3 ? 0.8 : 0);                            // clods thrown up and back, more when the wheels dig in
-        for (let i = 0; i < 2; i++) if (R() < dig) this.emit(q[0] + (R() - 0.5) * 0.3, q[1] + 0.12, q[2] + (R() - 0.5) * 0.3, s.vx * 0.5 - fx * dig * (2 + R() * 4) + (R() - 0.5) * 3, 1.8 + R() * 4 * dig, s.vz * 0.5 - fz * dig * (2 + R() * 4) + (R() - 0.5) * 3, 0.035 + R() * 0.075, 0.04, 0.75, 0.95, c[0] * (white ? 0.95 : 0.5), c[1] * (white ? 0.95 : 0.48), c[2] * (white ? 0.95 : 0.42), 0, 9.8, 0.3, q[1] - 0.6); }
+        const e = turf && R() < 0.6 ? wet ? [0.07, 0.10, 0.04] : [0.30, 0.42, 0.14] : c.map((u, i) => u * (white ? 0.95 : wet ? 0.2 : [0.5, 0.48, 0.42][i]));      // torn grass between the soil
+        for (let i = 0; i < 2; i++) if (R() < dig) this.emit(q[0] + (R() - 0.5) * 0.3, q[1] + 0.12, q[2] + (R() - 0.5) * 0.3, s.vx * 0.5 - fx * dig * (2 + R() * 4) + (R() - 0.5) * 3, 1.8 + R() * 4 * dig, s.vz * 0.5 - fz * dig * (2 + R() * 4) + (R() - 0.5) * 3, 0.035 + R() * 0.075, 0.04, 0.75, 0.95, ...e, 0, 9.8, 0.3, q[1] - 0.6); }
       if (K.air && !s.air) for (let i = 0; i < 16 * k; i++) { const a = R() * 6.28; this.emit(p.x + Math.sin(a) * 1.2, p.y + 0.1, p.z + Math.cos(a) * 1.2, s.vx * 0.3 + Math.sin(a) * 3, 0.6 + R(), s.vz * 0.3 + Math.cos(a) * 3, 0.4, 2.2, 0.8 + R() * 0.4, 0.34, 0.8, 0.76, 0.7, 0, 0.5, 2, p.y); }   // landing
       // sparks along the barrier
       if (s.wall && v > 6) K.sp += Math.min(1, v / 30) * 130 * k * dt;
