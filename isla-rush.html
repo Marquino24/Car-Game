@@ -221,7 +221,7 @@
   .sel-head.focus > .arrow { color: var(--ink); } .sel-head.focus > .arrow::before { background: var(--sun); box-shadow: none; }
   .stats { position: absolute; right: calc(var(--pad) + var(--sr)); top: calc(clamp(20px, 6vh, 60px) + var(--st)); width: min(300px, 26vw); display: grid; gap: 3px; }
   .stats b { font-size: 20px; line-height: 1.1; font-weight: 600; }
-  .stats .segs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-bottom: 7px; transform: skewX(-24deg); }
+  .stats .segs { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; margin-bottom: 7px; transform: skewX(-24deg); }
   .stats .segs i { height: 9px; background: rgba(255, 243, 223, .17); transition: background .25s; }
   .stats .segs i.on { background: var(--sun); }
   .sel-bottom { position: absolute; left: calc(var(--pad) + var(--sl)); right: calc(var(--pad) + var(--sr)); bottom: calc(58px + var(--sb)); display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; }
@@ -231,6 +231,29 @@
   .sw.sel { border: 3px solid var(--cream); outline: 2px solid var(--ink); outline-offset: -5px; }
   .swatches.focus { background: var(--sun); } .swatches.focus .sw.sel { border-color: var(--ink); outline-color: var(--cream); }
   .trans-row { width: 370px; border: 0; }
+
+  /* money and garage */
+  #cash { position: absolute; right: calc(20px + var(--sr)); top: calc(26px + var(--st)); text-align: right; font: italic 900 34px/1 var(--face); color: #9cf0a8; opacity: 0; transform: translateX(24px); transition: opacity .3s, transform .3s; }
+  #cash.on { opacity: 1; transform: none; } #cash small { display: block; font: italic 700 22px/1.1 var(--face); color: var(--cream); } #cash.minus small { color: #ff8a80; }
+  body.racing:not(.touch) #cash { top: calc(178px + var(--st)); } body.touch #cash { top: calc(140px + var(--st)); font-size: 27px; } body.touch #cash small { font-size: 18px; }
+  @media (min-width: 740px) and (min-height: 700px) { body.touch #cash { top: calc(192px + var(--st)); font-size: 32px; } body.touch #cash small { font-size: 21px; } }
+  .wallet { font: italic 900 34px/1 var(--face); color: #9cf0a8; }
+  #scr-select .wallet { position: absolute; left: 50%; transform: translateX(-50%); top: calc(clamp(20px, 6vh, 60px) + var(--st)); }
+  #scr-select .price { display: none; margin-top: 8px; font: italic 900 40px/1 var(--face); color: var(--sun); } #scr-select.locked .price { display: block; } #scr-select.locked #car-best { display: none; }
+  .stats .segs i.up { background: var(--lagoon); }
+  #menu #scr-garage { display: none; } #menu #scr-garage.on { display: flex; justify-content: flex-start; align-items: stretch; background: linear-gradient(90deg, rgba(var(--ink-r), .94), rgba(var(--ink-r), .86) 30%, rgba(var(--ink-r), 0) 54%); padding: calc(22px + var(--st)) 0 calc(20px + var(--sb)) calc(var(--pad) * .5 + 10px + var(--sl)); }
+  #scr-garage .gpanel { width: min(470px, 92vw); display: flex; flex-direction: column; min-height: 0; flex: 1; }
+  .ghead { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px 8px 0; flex: none; }
+  .gcar.opt { flex: 1; border: 0; padding: 0 6px; min-height: 58px; } .gcar .name { flex: 1; text-align: center; font: italic 900 40px/.9 var(--face); } .gcar .step { width: 44px; height: 46px; }
+  #scr-garage h3 { margin: 12px 0 2px; padding: 0 12px; font: italic 900 22px/1 var(--face); color: var(--sun); }
+  .pips { display: inline-flex; gap: 4px; margin-right: 10px; transform: skewX(-24deg); } .pips i { width: 22px; height: 11px; background: rgba(255, 243, 223, .2); } .pips i.on { background: var(--lagoon); } .opt.focus .pips i { background: rgba(var(--ink-r), .2); } .opt.focus .pips i.on { background: #0b8d80; }
+  .buy { min-width: 84px; text-align: center; padding: 5px 8px 6px; font: 700 19px/1 var(--face); background: var(--sun); color: var(--ink); } .buy.no { background: rgba(255, 243, 223, .16); color: inherit; } .buy.max { background: none; color: var(--lagoon); } .opt.focus .buy.max { color: #0b6f66; } .opt.focus .buy.no { background: rgba(var(--ink-r), .14); } .buy:empty { visibility: hidden; }
+  #scr-garage .opt { min-height: 50px; } #scr-garage .opt .val { min-width: 104px; }
+  #g-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 7px; padding: 9px 14px; } #g-colors .sw { width: auto; height: 30px; }
+  #g-plate { width: 150px; box-sizing: border-box; font: 700 24px/1 var(--face); text-align: center; text-transform: uppercase; letter-spacing: .04em; color: #14171c; background: #f2efe6; border: 3px solid #1b4fa8; border-radius: 5px; padding: 5px 4px; user-select: text; -webkit-user-select: text; touch-action: auto; }
+  #scr-garage .mbtns.row { margin: 12px 0 0 6px; flex: none; }
+  @media (orientation: portrait) { #menu #scr-garage.on { background: linear-gradient(0deg, rgba(var(--ink-r), .95) 52%, rgba(var(--ink-r), 0) 66%); padding-left: calc(14px + var(--sl)); padding-right: 14px; } #scr-garage .gpanel { width: 100%; max-width: 640px; margin: 44vh auto 0; } }
+  @media (max-height: 520px) { #scr-garage .opt { min-height: 42px; } .gcar .name { font-size: 30px; } .gcar.opt { min-height: 46px; } #scr-garage h3 { margin-top: 8px; } #scr-select .wallet, .wallet { font-size: 26px; } #scr-select .price { font-size: 28px; } }
 
   /* tables, controls, map, photo */
   table { border-collapse: collapse; width: 100%; font-size: 22px; line-height: 1.1; }
@@ -364,7 +387,7 @@
     .opt { min-height: 40px; } td { padding-top: 5px; padding-bottom: 5px; } table { font-size: 19px; }
     .sel-head h2 { font-size: 17vh; } .sel-head p { font-size: 18px; margin-top: 6px; } .sel-head #car-best { font-size: 16px; } .sel-dots { margin-top: 8px; } .sel-head > .arrow { width: 46px; height: 62px; margin-top: -26px; }
     .stats { width: 200px; gap: 0; } .stats b { font-size: 16px; } .stats .segs { margin-bottom: 4px; } .stats .segs i { height: 7px; }
-    .sel-bottom { bottom: calc(14px + var(--sb)); } .trans-row { width: 300px; } .trans-row .lbl { font-size: 18px; } .trans-row .val { min-width: 80px; } .sw { width: 40px; height: 28px; } .navhint { display: none; }
+    .sel-bottom { bottom: calc(14px + var(--sb)); } .trans-row { width: auto; } .trans-row .lbl { display: none; } .trans-row .val { min-width: 84px; } .sw { width: 40px; height: 28px; } .navhint { display: none; }
     #scr-photo .opt { min-height: 34px; }
     body.touch #drift { bottom: calc(14px + var(--sb)); } body.touch #dpop { bottom: calc(96px + var(--sb)); }
   }
@@ -404,6 +427,7 @@
   <div id="wrongWay">Wrong way</div>
   <div id="draft">Slipstream</div>
   <div id="tags"></div>
+  <div id="cash"><small></small><span></span></div>
   <div id="banner"></div>
   <div id="toast"></div>
   <div id="help"><span class="hint-kb"></span><span class="hint-ps"></span><span class="hint-xb"></span>  </div>
@@ -431,6 +455,7 @@
     <div class="mbtns">
       <button class="mbtn" data-nav data-act="play">Play</button>
       <button class="mbtn" data-nav data-act="trial">Time trial</button>
+      <button class="mbtn" data-nav data-act="garage">Garage</button>
       <button class="mbtn" data-nav data-act="records">Records</button>
       <button class="mbtn" data-nav data-act="settings">Settings</button>
       <button class="mbtn" data-nav data-act="controls">Controls</button>
@@ -441,9 +466,10 @@
   <div class="screen" id="scr-select" data-back="back">
     <div class="sel-head opt" data-nav data-kind="car">
       <button class="arrow" data-step="-1" aria-label="Previous car">&#9664;</button>
-      <div class="mid"><span id="car-badge" class="badge"></span><h2 id="car-name">Brisa GT</h2><p id="car-tag"></p><p id="car-best"></p><div class="sel-dots" id="car-dots"></div></div>
+      <div class="mid"><span id="car-badge" class="badge"></span><h2 id="car-name">Brisa GT</h2><p id="car-tag"></p><p id="car-best"></p><div class="price"></div><div class="sel-dots" id="car-dots"></div></div>
       <button class="arrow" data-step="1" aria-label="Next car">&#9654;</button>
     </div>
+    <div class="wallet"></div>
     <div class="stats" id="car-stats"></div>
     <div class="sel-bottom">
       <div class="swatches" data-nav data-kind="color" id="car-colors"></div>
@@ -451,8 +477,28 @@
         <span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button></span></div>
       <div class="mbtns row">
         <button class="mbtn" data-nav data-act="back">Back</button>
-        <button class="mbtn" data-nav data-act="race">Continue</button>
+        <button class="mbtn" data-nav data-act="garage">Garage</button>
+        <button class="mbtn" data-nav data-act="race" id="sel-go">Continue</button>
       </div>
+    </div>
+  </div>
+
+  <div class="screen" id="scr-garage" data-back="back">
+    <div class="gpanel">
+      <div class="ghead"><div class="opt gcar" data-nav data-kind="car"><button class="step" data-step="-1" aria-label="Previous car">&#8249;</button><span class="name"></span><button class="step" data-step="1" aria-label="Next car">&#8250;</button></div><span class="wallet"></span></div>
+      <div class="scroll" id="g-list">
+        <h3>Performance</h3>
+        <div id="g-parts"></div>
+        <h3>Look</h3>
+        <div class="opt swatches" id="g-colors" data-nav data-kind="color"></div>
+        <div class="opt" data-nav data-kind="look" data-look="finish"><span class="lbl">Paint finish</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="look" data-look="rims"><span class="lbl">Rims</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="look" data-look="rimCol"><span class="lbl">Rim colour</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="look" data-look="glow"><span class="lbl">Underglow</span><span class="ctl"><button class="step" data-step="-1">&#8249;</button><span class="val"></span><button class="step" data-step="1">&#8250;</button><span class="buy"></span></span></div>
+        <div class="opt" data-nav data-kind="plate"><span class="lbl">Number plate</span><span class="ctl"><input id="g-plate" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done"></span></div>
+        <p class="note" style="margin:10px 12px">Rivals drive the standard car. Trying looks is free, you pay when you fit them.</p>
+      </div>
+      <div class="mbtns row"><button class="mbtn" data-nav data-act="back">Back</button></div>
     </div>
   </div>
 
@@ -543,6 +589,7 @@
     <div class="mbtns">
       <button class="mbtn" data-nav data-act="resume">Resume</button>
       <button class="mbtn fr-only" data-nav data-act="map">Map</button>
+      <button class="mbtn fr-only" data-nav data-act="garage">Garage</button>
       <button class="mbtn tt-only" data-nav data-act="ghost" id="btn-ghost">Ghost: on</button>
       <button class="mbtn tt-only" data-nav data-act="records">Leaderboard</button>
       <button class="mbtn" data-nav data-act="photo">Photo mode</button>
@@ -1356,6 +1403,81 @@ const Settings = {
   setHandlingFor(profile, v) { (this.data.handlingBy || (this.data.handlingBy = {}))[profile] = v; this.data.handling = v; this.save(); },
   colorIndex(key) { const i = this.data.colors[key] | 0; return clamp(i, 0, CONFIG.cars[key].colors.length - 1); },
 }.load();
+
+/* =====================================================================
+ * MONEY + GARAGE
+ * Bank: one wallet, kept in this browser. Everything that is fun pays (races, drifts, close passes, jumps, chases, jobs).
+ * Garage: what you own and how each car is set up: five upgrades in three levels, paint finish, rims, underglow and the
+ * number plate. Garage.cfg(key) is the car you actually drive: the numbers of CONFIG.cars with the upgrades in them.
+ * Rivals always drive the standard car.
+ * ===================================================================== */
+const money = (x) => '$' + Math.round(x).toLocaleString('en-US');
+const Bank = {
+  data: { cash: 5000, earned: 0, spent: 0, own: [], cars: {}, got: {} }, shown: 0, listeners: [],
+  load() {
+    let d = null; try { d = JSON.parse(localStorage.getItem('islaRush.garage') || 'null'); } catch (e) { /* storage blocked / corrupt */ }
+    if (d && typeof d === 'object') { for (const k of ['cash', 'earned', 'spent']) if (Number.isFinite(d[k]) && d[k] >= 0) this.data[k] = Math.round(d[k]); if (Array.isArray(d.own)) this.data.own = d.own.filter(k => CONFIG.cars[k]); for (const k of ['cars', 'got']) if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) this.data[k] = d[k]; }
+    return this;
+  },
+  save() { try { localStorage.setItem('islaRush.garage', JSON.stringify(this.data)); } catch (e) { /* storage blocked */ } },
+  /** Money in. why: a few words for the counter. */
+  earn(x, why = '') { x = Math.round(x); if (!(x > 0)) return 0; this.data.cash += x; this.data.earned += x; this.save(); for (const f of this.listeners) f(x, why); return x; },
+  lose(x, why = '') { x = Math.min(Math.round(x), this.data.cash); if (!(x > 0)) return 0; this.data.cash -= x; this.save(); for (const f of this.listeners) f(-x, why); return x; },
+  spend(x) { if (x > this.data.cash) return false; this.data.cash -= x; this.data.spent += x; this.save(); return true; },
+};
+const PAY = {
+  race: [6000, 4000, 2600, 1600, 1000, 600], laps: { 1: 0.45, 3: 1, 5: 1.6 }, difficulty: { easy: 0.7, normal: 1, hard: 1.5 },   // by place, for 3 laps on Normal
+  drift: 0.1, driftMin: 300, bestLap: 1500, near: 40, trap: [100, 600], zone: 0.12, jump: 14, jumpRecord: 400, escape: [500, 1100, 2200, 4000, 7000], busted: [0.1, 2000], takedown: 250,
+};
+const GARAGE = {
+  parts: [
+    { k: 'engine', name: 'Engine', note: 'More pull, higher top speed', price: [3500, 8000, 16000] },
+    { k: 'tyres', name: 'Tyres', note: 'More grip in the corners', price: [3000, 7000, 14000] },
+    { k: 'brakes', name: 'Brakes', note: 'Stops in less road', price: [2000, 5000, 9000] },
+    { k: 'nitro', name: 'Nitro', note: 'Burns longer, pushes harder', price: [2500, 6000, 12000] },
+    { k: 'weight', name: 'Weight', note: 'Lighter: turns in and pulls better', price: [3000, 7500, 15000] },
+  ],
+  finish: [['gloss', 'Gloss', 0], ['metal', 'Metallic', 1500], ['matte', 'Matte', 2000], ['pearl', 'Pearl', 3500], ['chrome', 'Chrome', 6000]],
+  rims: [['stock', 'Standard', 0], ['five', 'Five blade', 1200], ['mesh', 'Mesh', 1500], ['multi', 'Fifteen spoke', 1500], ['turbine', 'Turbine', 1800], ['disc', 'Aero disc', 2200]],
+  rimCol: [['stock', 'Standard', 0, null], ['silver', 'Silver', 400, 0xdfe2e8], ['black', 'Black', 400, 0x17181b], ['gold', 'Gold', 800, 0xd9a441], ['bronze', 'Bronze', 800, 0x8a5a34], ['white', 'White', 400, 0xf4f4f2], ['red', 'Red', 600, 0xc4202a], ['blue', 'Blue', 600, 0x2468d8]],
+  glow: [['off', 'Off', 0, null], ['red', 'Red', 2000, 0xff1f2e], ['orange', 'Orange', 2000, 0xff7a10], ['green', 'Green', 2000, 0x22ff66], ['cyan', 'Cyan', 2000, 0x18d8ff], ['blue', 'Blue', 2000, 0x2a50ff], ['purple', 'Purple', 2000, 0xa030ff], ['pink', 'Pink', 2000, 0xff3ab0]],
+  // [blades, width at the hub, width at the rim, fork]
+  spokes: { five: [5, 0.5, 0.36, 0], mesh: [9, 0.11, 0.09, 0.13], multi: [15, 0.1, 0.085, 0], turbine: [9, 0.16, 0.3, 0], disc: [6, 0.62, 0.9, 0] },
+  paints: [0x0a0a0c, 0x5c6168, 0xb9bec6, 0xffffff, 0x8c0f1a, 0xff2d2d, 0xff8fb8, 0x7a2be2, 0x10204f, 0x19b5d8, 0x0f7a5c, 0xb6e62e],   // for every car, after its own four
+};
+const Garage = {
+  init() { for (const k in CONFIG.cars) { const c = CONFIG.cars[k]; c.base4 = c.colors.length; c.colors = c.colors.concat(GARAGE.paints.filter(p => !c.colors.includes(p))); } return this; },
+  of(key) { const c = Bank.data.cars[key], o = c && typeof c === 'object' ? c : (Bank.data.cars[key] = {}); if (!o.up || typeof o.up !== 'object') o.up = {}; if (!Array.isArray(o.has)) o.has = []; return o; },
+  level(key, part) { return clamp(this.of(key).up[part] | 0, 0, 3); },
+  owns(key) { return !CONFIG.cars[key].price || Bank.data.own.includes(key); },
+  buyCar(key) { const c = CONFIG.cars[key]; if (this.owns(key)) return true; if (!Bank.spend(c.price)) return false; Bank.data.own.push(key); Bank.save(); return true; },
+  partPrice(key, part) { const l = this.level(key, part), P = GARAGE.parts.find(p => p.k === part); return l >= 3 ? 0 : Math.round(P.price[l] * (CONFIG.cars[key].tier || 1) / 100) * 100; },
+  upgrade(key, part) { const p = this.partPrice(key, part); if (!p || !Bank.spend(p)) return false; this.of(key).up[part] = this.level(key, part) + 1; Bank.save(); return true; },
+  /** Look options: chosen value, whether it is paid for, and choosing / buying one. */
+  opt(key, kind) { const L = GARAGE[kind], v = this.of(key)[kind]; return L.find(o => o[0] === v) || L[0]; },
+  has(key, kind, v) { const o = GARAGE[kind].find(q => q[0] === v); return !o || !o[2] || this.of(key).has.includes(kind + ':' + v); },
+  put(key, kind, v) { const o = GARAGE[kind].find(q => q[0] === v), c = this.of(key); if (!this.has(key, kind, v)) { if (!Bank.spend(o[2])) return false; c.has.push(kind + ':' + v); } c[kind] = v; Bank.save(); return true; },
+  plate(key) { const t = String(this.of(key).plate || Bank.data.got.plate || 'ISLA 01'); return t.toUpperCase().replace(/[^A-Z0-9 \-]/g, '').slice(0, 8).trim() || 'ISLA 01'; },
+  /** The car as you have set it up; `over`: looks being tried on in the garage. */
+  cfg(key, over = null) {
+    const b = CONFIG.cars[key], L = (p) => this.level(key, p), e = L('engine'), t = L('tyres'), br = L('brakes'), n = L('nitro'), w = L('weight'), get = (kind) => { const v = over && over[kind]; return (v && GARAGE[kind].find(o => o[0] === v)) || this.opt(key, kind); };
+    const c = Object.assign({}, b, { _gears: null }), vk = 1 + e * 0.028, rim = get('rims')[0], rc = get('rimCol')[3]; c.base = b; c.key = key;
+    c.acceleration = b.acceleration * (1 + e * 0.055 + w * 0.018); c.topSpeed = b.topSpeed * vk; c.finalKmh = b.finalKmh * vk; c.gearShiftUp = b.gearShiftUp.map(v => v * vk);
+    c.grip = b.grip * (1 + t * 0.026); c.lateralGrip = b.lateralGrip * (1 + t * 0.03); c.braking = b.braking * (1 + br * 0.065);
+    c.mass = b.mass * (1 - w * 0.04); c.yawResponse = b.yawResponse * (1 + w * 0.04); c.understeer = b.understeer * (1 - w * 0.08);
+    c.nitroDrain = 1 - n * 0.12; c.nitroPush = 1 + n * 0.07;
+    c.model = Object.assign({}, b.model); if (rim !== 'stock') c.model.spokes = GARAGE.spokes[rim]; if (rc !== null && rc !== undefined) c.model.rim = rc;
+    c.look = { finish: get('finish')[0], glow: get('glow')[3], plate: this.plate(key) };
+    return c;
+  },
+  /** Bars on the car screen, in twelfths: [standard, with upgrades]. */
+  bars(key) {
+    const s = CONFIG.cars[key].stats, L = (p) => this.level(key, p), add = { speed: L('engine') * 0.55 + L('nitro') * 0.12, acceleration: L('engine') * 0.4 + L('weight') * 0.3, handling: L('tyres') * 0.5 + L('weight') * 0.25 + L('brakes') * 0.25, drift: 0, offroad: 0 }, o = {};
+    for (const k in s) { const a = Math.round(s[k] * 2); o[k] = [a, Math.min(12, Math.round(a + add[k]))]; } return o;
+  },
+  worth(key) { let n = 0; for (const p of GARAGE.parts) n += this.level(key, p.k); return n; },
+};
+Bank.load(); Garage.init();
 
 /* Time and weather: 'sunset' or 'rain' (a rainy night). 'golden' = golden hour. Baked into the shaders, so switching reloads the page (?sky=). */
 const NIGHT = (() => { const p = new URLSearchParams(location.search).get('sky'); if (['rain', 'sunset', 'golden'].includes(p)) Settings.data.sky = p; return Settings.data.sky === 'rain'; })();
@@ -3413,7 +3535,7 @@ class CarShell {
 
   /** The painted atlas: { skin, lamps } textures, shared by every car of the model. */
   art() {
-    const cfg = this.cfg; if (cfg._art) return cfg._art;
+    const cfg = this.cfg.base || this.cfg; if (cfg._art) return cfg._art;
     const S = QUALITY_NAME === 'low' || IS_TOUCH ? 1024 : 2048, make = (fn) => canvasTexture(S, S, (g) => fn(this.pen(g, S)));
     const skin = make((d) => { this.common(d); CAR_ART[this.s.art].skin(d, this); }), lamps = make((d) => CAR_ART[this.s.art].lamps(d, this));
     for (const t of [skin, lamps]) { t.premultiplyAlpha = true; t.anisotropy = Math.max(2, Math.min(8, QUALITY.anisotropy)); }
@@ -3585,17 +3707,27 @@ const CAR_ART = {
 };
 
 /** One material for skin + glass + trim: the paint colour shows wherever the atlas is transparent. */
-function paintSkin(m, tex) {
+/** Paint finishes from the garage. */
+function dressPaint(m, fin) {
+  if (fin === 'gloss') return; const cc = m.isMeshPhysicalMaterial;
+  if (m.isMeshPhongMaterial) { if (fin === 'matte') { m.shininess = 12; m.specular.setHex(0x0c0c0c); } return; }
+  if (fin === 'metal') { m.metalness = 0.78; m.roughness = 0.34; m.envMapIntensity = 1.15; }
+  else if (fin === 'matte') { m.metalness = 0.12; m.roughness = 0.74; m.envMapIntensity = 0.55; if (cc) m.clearcoat = 0; }
+  else if (fin === 'pearl') { m.metalness = 0.5; m.roughness = 0.3; m.envMapIntensity = 1.05; }
+  else if (fin === 'chrome') { m.metalness = 1; m.roughness = 0.07; m.envMapIntensity = 1.5; if (cc) m.clearcoat = 0; }
+}
+function paintSkin(m, tex, pearl = 0) {
   m.userData.skin = tex; m.defines = Object.assign(m.defines || {}, { USE_UV: '' });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.skinMap = { value: tex };
+    sh.uniforms.skinMap = { value: tex }; sh.uniforms.pearl = { value: pearl };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkin = uv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin; uniform sampler2D skinMap;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSkin; uniform sampler2D skinMap; uniform float pearl;')
       .replace('#include <map_fragment>', `vec4 skT = texture2D(skinMap, vSkin); vec3 skC = skT.rgb / max(skT.a, 0.02); float skG = clamp(step(0.012, skC.b - skC.r) + step(0.06, skC.r - skC.g), 0.0, 1.0);
         diffuseColor.rgb = diffuseColor.rgb * (1.0 - skT.a) + skT.rgb;`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, mix(0.72, 0.12, skG), skT.a);')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - skT.a;')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n#ifdef CLEARCOAT\nmaterial.clearcoat *= 1.0 - skT.a * (1.0 - skG);\n#endif');
+      .replace('#include <lights_physical_fragment>', `if (pearl > 0.0) { float pf = 1.0 - abs(dot(normal, normalize(vViewPosition))); diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.gbr, diffuseColor.brg, smoothstep(0.35, 0.9, pf)) * 1.15 + 0.03, smoothstep(0.12, 0.75, pf) * 0.85 * (1.0 - skT.a)); }
+#include <lights_physical_fragment>`+'\n#ifdef CLEARCOAT\nmaterial.clearcoat *= 1.0 - skT.a * (1.0 - skG);\n#endif');
   };
   m.customProgramCacheKey = () => 'skin';
   return m;
@@ -3629,6 +3761,20 @@ function wingGeometry(span, chord, thick, arch = 0.02) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
 }
 
+function underglowTexture() {
+  return underglowTexture.t || (underglowTexture.t = canvasTexture(128, 192, (g, w, h) => {
+    const im = g.createImageData(w, h); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = Math.abs((i + 0.5) / w * 2 - 1), z = Math.abs((j + 0.5) / h * 2 - 1), a = Math.max(0, x - 0.36) / 0.64, b = Math.max(0, z - 0.60) / 0.40, d = Math.min(1, Math.hypot(a, b)), v = Math.pow(1 - d, 2.1) * 255, k = (j * w + i) * 4; im.data[k] = im.data[k + 1] = im.data[k + 2] = v; im.data[k + 3] = 255; }
+    g.putImageData(im, 0, 0); }));
+}
+/** Number plate: white, blue band with the island's palm, your letters. */
+function plateTexture(t) {
+  const memo = plateTexture.m || (plateTexture.m = {}); if (memo[t]) return memo[t];
+  return (memo[t] = canvasTexture(256, 64, (g, w, h) => {
+    g.fillStyle = '#f2efe6'; g.fillRect(0, 0, w, h); g.fillStyle = '#1b4fa8'; g.fillRect(0, 0, 30, h); g.strokeStyle = '#20242b'; g.lineWidth = 4; g.strokeRect(2, 2, w - 4, h - 4);
+    g.fillStyle = '#ffd34d'; g.beginPath(); g.arc(15, 22, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = '700 17px "Barlow Condensed", sans-serif'; g.textAlign = 'center'; g.fillText('IR', 15, 52);
+    g.fillStyle = '#14171c'; g.textBaseline = 'middle'; let z = 52; do { g.font = `700 ${z}px "Barlow Condensed", "Arial Narrow", sans-serif`; z -= 3; } while (g.measureText(t).width > w - 48 && z > 20); g.fillText(t, 30 + (w - 30) / 2, h / 2 + 3);
+  }));
+}
 function buildCarModel(cfg, env, quality, color = cfg.color) {
   const root = new THREE.Group();
   root.rotation.order = 'YXZ';
@@ -3646,7 +3792,8 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
     paint = new THREE.MeshPhongMaterial({ color, shininess: 200, specular: 0x302a24 });
     paint.color.multiplyScalar(0.62);
   }
-  paintSkin(paint, art.skin);
+  const look = cfg.look || {}, fin = look.finish || 'gloss'; dressPaint(paint, fin);
+  paintSkin(paint, art.skin, fin === 'pearl' ? 1 : 0);
   const trim = env ? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0, envMap: env, envMapIntensity: 0.8 }) : new THREE.MeshLambertMaterial({ vertexColors: true });
   if (env) {                                                           // bright vertex colours are bare metal
     trim.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n{ float mt = smoothstep(0.35, 0.6, max(vColor.r, vColor.g)); metalnessFactor = mt * 0.6; roughnessFactor = mix(0.8, 0.28, mt); }'); };
@@ -3678,6 +3825,8 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
   bore.scale(-1, 1, 1);
   for (const x of ex[0]) both(T, tip, 0xb9bec6, (sx) => M(sx * x, ex[1], zR + 0.085, 0, 1, 1, 1, Math.PI / 2)), both(T, bore, 0x0c0c0e, (sx) => M(sx * x, ex[1], zR + 0.085, 0, 1, 1, 1, Math.PI / 2)), both(T, end, 0x020202, (sx) => M(sx * x, ex[1], zR + 0.05, Math.PI));
   const [py, pz] = spec.plate; T.push([B(0.46, 0.125, 0.014), 0x1a1a1d, M(0, py, pz)], [B(0.43, 0.098, 0.014), 0x5e5d58, M(0, py, pz - 0.004)]);
+  const plateM = look.plate ? new THREE.Mesh(new THREE.PlaneGeometry(0.43, 0.098), new THREE.MeshBasicMaterial({ map: plateTexture(look.plate) })) : null;
+  if (plateM) { plateM.position.set(0, py, pz - 0.0125); plateM.rotation.y = Math.PI; plateM.material.color.setScalar(NIGHT ? 0.5 : 0.8); body.add(plateM); }
   // wing
   if (spec.wing) {
     const [span, chord, wy, wz, post, plateH, c] = spec.wing, list = c === 'paint' ? paintParts : T, col = c === 'paint' ? W0 : K;
@@ -3741,6 +3890,12 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.06;
   root.add(shadow);
 
+  // Underglow: a pool of coloured light on the ground round the car
+  if (look.glow) {
+    const gw = cfg.width + 2.6, gl = cfg.length + 2.4, gm = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl), new THREE.MeshBasicMaterial({ color: look.glow, map: underglowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    gm.material.color.multiplyScalar(NIGHT ? 1.15 : GOLD ? 0.95 : 0.85); gm.rotation.x = -Math.PI / 2; gm.position.y = 0.075; gm.renderOrder = 4; root.add(gm);
+  }
+
   // Nitro exhaust flames: two additive blue cones out of the rear valance, hidden until boosting
   const flames = new THREE.Group();
   const fy = spec.exhaust[1];
@@ -3772,7 +3927,7 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
   }
   paint.userData.hex = new THREE.Color(color).getHexString();
   if (quality.extreme) ExtremeFX.flakes(paint);
-  return { root, body, wheels, tailMat, glow, paint, glass, flames, barMat };
+  return { root, body, wheels, tailMat, glow, paint, trim, glass, flames, barMat };
 }
 
 class Car {
@@ -3795,7 +3950,7 @@ class Car {
       spinF: 0, spinR: 0,
       prev: { x: 0, y: 0, z: 0, h: 0, pitch: 0 },
     };
-    this.renderPos = new THREE.Vector3();
+    this.renderPos = new THREE.Vector3(); this.lift = 0;
     this.renderH = 0;
     this.visPitch = 0; this.visRoll = 0; this.boostVis = 0; this.hdr = !!quality.hdr;
   }
@@ -3859,7 +4014,7 @@ class Car {
     this.renderPos.set(lerp(p.x, s.x, alpha), lerp(p.y, s.y, alpha), lerp(p.z, s.z, alpha));
     this.renderH = p.h + wrapAngle(s.h - p.h) * alpha;
     const pitch = lerp(p.pitch, s.pitch, alpha);
-    m.root.position.copy(this.renderPos);
+    m.root.position.copy(this.renderPos); m.root.position.y += this.lift;   // (city streets are drawn a hand above the ground the physics uses)
     m.root.rotation.set(-pitch, this.renderH, 0);
 
     // weight transfer: nose dives when braking, squats when accelerating, rolls out of turns
@@ -3980,7 +4135,7 @@ const Physics = {
     ax -= vF * Math.abs(vF) * c.aeroDrag + Math.sign(vF) * c.rollingDrag * Math.min(1, speedAbs / 2);
     if (vF > 0 && !nitro) ax -= (manualDrive ? this.engineBrake(car, vF) : c.engineBraking * ratio) * (1 - Math.min(1, thr * 4));   // lifting (or barely on it) engine-brakes
     if (s.launchT > 0 && thr > 0.5 && vF >= 0) ax += CONFIG.race.launch.boost * Math.min(1, s.launchT / 0.5);   // perfect start: extra pull, fading
-    if (nitro && !(manualDrive && s.limT > 0)) ax += N.accel * nPow * Math.max(0, 1 - Math.pow(Math.max(0, vF) / (cap * 0.94), 4)) * (handbrake ? 0.4 : 1);   // fades out ≈ the raised top speed
+    if (nitro && !(manualDrive && s.limT > 0)) ax += N.accel * nPow * (c.nitroPush || 1) * Math.max(0, 1 - Math.pow(Math.max(0, vF) / (cap * 0.94), 4)) * (handbrake ? 0.4 : 1);   // fades out ≈ the raised top speed
     // lift-off turn-in: lifting while turning scrubs speed fast and tucks the nose in (the Motorfest way to slow for a corner)
     const liftK = vF > 11 && !nitro ? clamp((Math.abs(stick) - 0.25) / 0.5, 0, 1) * (1 - Math.min(1, thr / 0.15)) : 0;
     if (liftK > 0) ax -= H.lift.decel * liftK;
@@ -5010,7 +5165,7 @@ class Nitro {
     this.fired = false;
     if (want && !this.active && this.level >= N.minStart) { this.active = true; this.fired = true; }
     if (!want || this.level <= 0) this.active = false;
-    if (this.active) this.level = Math.max(0, this.level - N.drain * dt);
+    if (this.active) this.level = Math.max(0, this.level - N.drain * (car.cfg.nitroDrain || 1) * dt);
     // clean, fast driving (no recent hit, on the road, not sliding) tops the bar up slowly
     this.clean = (s.impact > 0.05 || s.offroad > 0 || s.drifting) ? 0 : this.clean + dt;
     const kmh = s.vF * 3.6;
@@ -5487,6 +5642,11 @@ class Hud {
     p.className = 'show ' + cls;
   }
 
+  /** Money changed: the amount and why, then the new total. Several in a row add up. */
+  cash(x, why) {
+    const el = this.cashEl || (this.cashEl = document.getElementById('cash')); if (this.cashT > 0 && Math.sign(x) === Math.sign(this.cashSum)) this.cashSum += x; else this.cashSum = x;
+    el.firstChild.textContent = (x < 0 ? '\u2212' : '+') + money(Math.abs(this.cashSum)) + (why ? '  ' + why : ''); el.lastChild.textContent = money(Bank.data.cash); el.classList.toggle('minus', x < 0); el.classList.add('on'); this.cashT = 3.2;
+  }
   toast(text, seconds = 3) {
     this.el.toast.textContent = text;
     this.el.toast.classList.add('show');
@@ -5616,6 +5776,7 @@ class Hud {
       this.bannerTimer -= dt;
       if (this.bannerTimer <= 0) this.el.banner.classList.remove('show');
     }
+    if (this.cashT > 0 && (this.cashT -= dt) <= 0) this.cashEl.classList.remove('on');
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0) this.el.toast.classList.remove('show');
@@ -6005,9 +6166,12 @@ class Showroom {
     this.studio = sc; this.rt = new THREE.WebGLCubeRenderTarget(128, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); return this.rt.texture;
   }
 
-  show(key, color) {
+  /** over: looks being tried on (garage). A car with another look is built again. */
+  show(key, color, over = null) {
+    const cfg = Garage.cfg(key, over), sig = JSON.stringify([cfg.look, cfg.model.spokes, cfg.model.rim]), old = this.models[key];
+    if (old && old.sig !== sig) { this.turntable.remove(old.root, old.mirror); old.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const q of [old.paint, old.trim]) if (q) q.dispose(); delete this.models[key]; }
     if (!this.models[key]) {
-      const m = this.models[key] = buildCarModel(CONFIG.cars[key], this.env, this.Q, color);
+      const m = this.models[key] = buildCarModel(cfg, this.env, this.Q, color); m.sig = sig;
       this.turntable.add(m.root);
       m.mirror = m.root.clone(); m.mirror.scale.y = -1; this.turntable.add(m.mirror);
     }
@@ -6026,8 +6190,9 @@ class Showroom {
     this.turntable.rotation.y += dt * 0.35;
     const cam = this.camera, portrait = aspect < 1;
     cam.aspect = aspect; cam.fov = portrait ? 40 : 30;
-    cam.position.set(0, portrait ? 2.6 : 1.75, portrait ? 6.9 / Math.max(aspect, 0.4) : 11);
-    cam.lookAt(0, portrait ? -0.4 : 0.42, 0);
+    const side = this.garage && !portrait ? (aspect > 1.8 ? -2.9 : -1.75) : 0, low = this.garage && portrait ? -1.5 : 0;      // (garage: the car beside the panel)
+    cam.position.set(side, portrait ? 2.6 : 1.75, portrait ? 6.9 / Math.max(aspect, 0.4) : 11);
+    cam.lookAt(side, (portrait ? -0.4 : 0.42) + low, 0);
     cam.updateProjectionMatrix();
     const ex = renderer.toneMappingExposure; renderer.toneMappingExposure = 1;
     renderer.render(this.scene, cam);
@@ -6094,6 +6259,7 @@ class Menu {
       if (row) this.setFocus(this.rows().indexOf(row));
       if (sw) { this.setColor(+sw.dataset.i); return; }
       if (step) { this.adjust(+step.dataset.step); return; }
+      if (row && /^(part|look)$/.test(row.dataset.kind) && !e.target.closest('.buy')) return;   // (money only when you tap the price)
       if (row) this.activate(true);
     });
     this.root.addEventListener('mousemove', (e) => {
@@ -6117,7 +6283,9 @@ class Menu {
     this.repeat.dir = null;
     if (name === 'main') this.refreshMain();
     if (name === 'settings') this.refreshSettings();
+    this.g.showroom.garage = name === 'garage';
     if (name === 'select') this.refreshSelect();
+    if (name === 'garage') this.refreshGarage();
     if (name === 'mode') this.refreshMode();
     if (name === 'controls') this.buildControls();
     if (name === 'map') this.g.drawMap();
@@ -6126,7 +6294,7 @@ class Menu {
     if (name === 'adv') { this.buildAdv(); this.advOpen = Object.fromEntries(XT_KEYS.map(([k]) => [k, Settings.data[k]])); }
     if (name === 'pause') this.refreshPause();
     const rows = this.rows();
-    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode') ? rows.length - 1 : 0);
+    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode') ? rows.length - 1 : name === 'garage' ? 1 : 0);
   }
 
   close() {
@@ -6142,7 +6310,7 @@ class Menu {
     this.focus = clamp(i, 0, rows.length - 1);
     rows.forEach((r, k) => r.classList.toggle('focus', k === this.focus));
     if (this.name === 'controls') this.markBindCol();
-    if ((this.name === 'controls' || this.name === 'settings' || this.name === 'adv') && rows[this.focus].scrollIntoView) rows[this.focus].scrollIntoView({ block: 'nearest' });
+    if ((this.name === 'controls' || this.name === 'settings' || this.name === 'adv' || this.name === 'garage') && rows[this.focus].scrollIntoView) rows[this.focus].scrollIntoView({ block: 'nearest' });
   }
 
   move(d) { const n = this.rows().length; if (n) { this.setFocus((this.focus + d + n) % n); this.g.sound.ui('move'); } }
@@ -6154,7 +6322,8 @@ class Menu {
     if (kind && kind !== 'toggle') this.g.sound.ui('move');
     if (kind === 'bind') { this.bindCol = d < 0 ? 'key' : 'pad'; this.markBindCol(); return; }
     if (kind === 'car') this.browse(d);
-    else if (kind === 'color') this.setColor((Settings.colorIndex(this.selCar) + d + 4) % 4);
+    else if (kind === 'color') { const n = this.name === 'garage' ? CONFIG.cars[this.selCar].colors.length : CONFIG.cars[this.selCar].base4; this.setColor((Settings.colorIndex(this.selCar) + d + n) % n); }
+    else if (kind === 'look') this.tryLook(row.dataset.look, d);
     else if (kind === 'range') {
       const k = row.dataset.key, v = clamp(Settings.data[k] + d * +row.dataset.inc, +row.dataset.min, +row.dataset.max);
       Settings.data[k] = v; Settings.save(); this.g.applySettings(); this.refreshSettings(); if (this.name === 'adv') this.refreshAdv(); if (this.name === 'photo') this.refreshPhoto();
@@ -6178,7 +6347,12 @@ class Menu {
     const kind = row.dataset.kind, act = row.dataset.act;
     if (kind === 'bind') { this.startCapture(row.dataset.action, this.bindCol || 'key'); return; }
     if (kind === 'toggle') { const k = row.dataset.key; Settings.data[k] = !Settings.data[k]; Settings.save(); this.g.applySettings(); this.refreshSettings(); if (this.name === 'adv') this.refreshAdv(); return; }
+    if (kind === 'car' && this.name === 'garage') { this.browse(1); return; }
+    if (kind === 'color' && this.name === 'garage') { this.adjust(1); return; }
     if (kind === 'car' || kind === 'color') { this.go('race'); return; }
+    if (kind === 'part') { this.buyPart(row.dataset.part); return; }
+    if (kind === 'look') { this.fitLook(row.dataset.look); return; }
+    if (kind === 'plate') { const i = document.getElementById('g-plate'); i.focus(); i.select(); return; }
     if (kind === 'choice') { this.adjust(1); return; }
     if (act) this.go(act, gesture);
   }
@@ -6205,7 +6379,8 @@ class Menu {
       }
       case 'settings': this.show('settings'); break;
       case 'controls': this.show('controls'); break;
-      case 'race': Settings.data.car = this.selCar; Settings.save(); this.show('mode'); break;
+      case 'race': if (!Garage.owns(this.selCar)) { this.buyCar(); break; } Settings.data.car = this.selCar; Settings.save(); this.show('mode'); break;
+      case 'garage': this.openGarage(); break;
       case 'start': {
         const d = Settings.data; if (d.sky !== SKY_NOW) { g.reloadWithSky(this.selCar); break; } this.close();
         g.startRace(this.selCar, Settings.colorIndex(this.selCar), { mode: d.mode, laps: d.laps, difficulty: d.difficulty });
@@ -6232,6 +6407,7 @@ class Menu {
         if (this.name === 'settings' && this.pendingQuality !== QUALITY_NAME) { g.reloadWithQuality(this.pendingQuality); return; }
         if (this.name === 'adv' && XT_KEYS.some(([k, , , rl]) => rl && Settings.data[k] !== this.advOpen[k])) { g.reloadWithQuality('extreme'); return; }
         if (this.name === 'map' && !this.stack.length && g.paused) { g.setPaused(false); break; }   // opened from the minimap: back to the road
+        if (this.name === 'garage') this.leaveGarage();
         const prev = this.stack.pop();
         if (prev) this.show(prev.name, false, prev.focus); else this.show('main', false);   // back to where you were
         break;
@@ -6257,7 +6433,7 @@ class Menu {
     for (const [k, label] of [['speed', 'Speed'], ['acceleration', 'Acceleration'], ['handling', 'Handling'], ['drift', 'Drift'], ['offroad', 'Off-road']]) {
       const b = document.createElement('b'); b.textContent = label;
       const segs = document.createElement('div'); segs.className = 'segs';
-      for (let i = 0; i < 10; i++) segs.appendChild(document.createElement('i'));
+      for (let i = 0; i < 12; i++) segs.appendChild(document.createElement('i'));
       stats.append(b, segs); this.statBars[k] = segs;
     }
   }
@@ -6279,10 +6455,14 @@ class Menu {
     document.getElementById('car-best').textContent = 'Best lap ' + (bb.lap ? formatTime(bb.lap) : '\u2014') + '   \u00b7   Best drift ' + (bb.drift ? fmtPts(bb.drift) + ' pts' : '\u2014');
     const badge = document.getElementById('car-badge'); badge.textContent = cfg.badge || ''; badge.style.display = cfg.badge ? '' : 'none';
     document.getElementById('car-dots').innerHTML = order.map(k => (k === key ? '<i class="on"></i>' : '<i></i>')).join('');
-    for (const k in this.statBars) [...this.statBars[k].children].forEach((seg, i) => seg.classList.toggle('on', i < Math.round(cfg.stats[k] * 2)));
+    const bars = Garage.bars(key), own = Garage.owns(key), scr = this.el('select');
+    for (const k in this.statBars) [...this.statBars[k].children].forEach((seg, i) => { seg.classList.toggle('on', i < bars[k][0]); seg.classList.toggle('up', i >= bars[k][0] && i < bars[k][1]); });
+    scr.classList.toggle('locked', !own); scr.querySelector('.price').textContent = own ? '' : money(cfg.price); scr.querySelector('.wallet').textContent = money(Bank.data.cash);
+    document.getElementById('sel-go').textContent = own ? 'Continue' : 'Buy';
     const sw = document.getElementById('car-colors'), ci = Settings.colorIndex(key);
     sw.innerHTML = '';
     cfg.colors.forEach((c, i) => {
+      if (i >= cfg.base4 && i !== ci) return;                            // (the rest of the palette is in the garage)
       const d = document.createElement('div'); d.className = 'sw' + (i === ci ? ' sel' : ''); d.dataset.i = i;
       d.style.background = '#' + c.toString(16).padStart(6, '0'); sw.appendChild(d);
     });
@@ -6290,14 +6470,51 @@ class Menu {
   }
 
   browse(d) {
-    const order = CONFIG.carOrder;
+    const order = this.name === 'garage' ? CONFIG.carOrder.filter(k => Garage.owns(k)) : CONFIG.carOrder;
     this.selCar = order[(order.indexOf(this.selCar) + d + order.length) % order.length];
-    this.refreshSelect();
+    if (this.name === 'garage') { this.trying = {}; this.refreshGarage(); } else this.refreshSelect();
+  }
+  buyCar() {
+    const k = this.selCar, c = CONFIG.cars[k];
+    if (Bank.data.cash < c.price) { this.g.hud.toast('You need ' + money(c.price - Bank.data.cash) + ' more', 2.5); this.g.sound.ui('lost'); return; }
+    if (!this.buyArm || this.buyArm.k !== k || performance.now() - this.buyArm.t > 4000) { this.buyArm = { k, t: performance.now() }; document.getElementById('sel-go').textContent = 'Press again'; return; }
+    this.buyArm = null; Garage.buyCar(k); this.g.sound.ui('tier2'); this.g.hud.toast(c.name + ' is yours', 3); this.refreshSelect();
+  }
+
+  /* ---------- garage ---------- */
+  openGarage() {
+    const g = this.g; if (g.state === 'race') this.selCar = g.carKey; if (!Garage.owns(this.selCar)) this.selCar = Settings.data.car; this.trying = {}; this.gOpen = JSON.stringify([this.selCar, Settings.colorIndex(this.selCar), Garage.of(this.selCar)]); this.show('garage');
+  }
+  leaveGarage() {
+    const g = this.g, i = document.getElementById('g-plate'); i.blur(); this.trying = {}; Settings.data.car = this.selCar; Settings.save();
+    if (g.state === 'race' && this.gOpen !== JSON.stringify([this.selCar, Settings.colorIndex(this.selCar), Garage.of(this.selCar)])) g.swapCar(this.selCar);
+  }
+  buyPart(k) {
+    const g = this.g, key = this.selCar, p = Garage.partPrice(key, k); if (!p) return;
+    if (!Garage.upgrade(key, k)) { g.hud.toast('You need ' + money(p - Bank.data.cash) + ' more', 2.5); g.sound.ui('lost'); return; }
+    g.sound.ui('tier' + Math.min(2, Garage.level(key, k) - 1)); this.refreshGarage();
+  }
+  tryLook(kind, d) { const L = GARAGE[kind], cur = this.trying[kind] || Garage.opt(this.selCar, kind)[0], v = L[(L.findIndex(o => o[0] === cur) + d + L.length) % L.length][0]; if (Garage.has(this.selCar, kind, v)) { Garage.put(this.selCar, kind, v); delete this.trying[kind]; } else this.trying[kind] = v; this.refreshGarage(); }
+  fitLook(kind) {
+    const v = this.trying[kind]; if (!v) { this.tryLook(kind, 1); return; } const o = GARAGE[kind].find(q => q[0] === v);
+    if (!Garage.put(this.selCar, kind, v)) { this.g.hud.toast('You need ' + money(o[2] - Bank.data.cash) + ' more', 2.5); this.g.sound.ui('lost'); return; }
+    delete this.trying[kind]; this.g.sound.ui('tier0'); this.refreshGarage();
+  }
+  refreshGarage() {
+    const scr = this.el('garage'), key = this.selCar, cfg = CONFIG.cars[key], T = this.trying || (this.trying = {}), ci = Settings.colorIndex(key), box = document.getElementById('g-parts');
+    if (!box.childElementCount) for (const p of GARAGE.parts) { const r = document.createElement('div'); r.className = 'opt'; r.dataset.nav = ''; r.dataset.kind = 'part'; r.dataset.part = p.k; r.innerHTML = `<span class="lbl">${p.name}<br><span class="note">${p.note}</span></span><span class="ctl"><span class="pips"><i></i><i></i><i></i></span><span class="buy"></span></span>`; box.append(r); }
+    scr.querySelector('.gcar .name').textContent = cfg.name; scr.querySelector('.wallet').textContent = money(Bank.data.cash);
+    for (const r of box.children) { const l = Garage.level(key, r.dataset.part), p = Garage.partPrice(key, r.dataset.part), b = r.querySelector('.buy'); [...r.querySelectorAll('.pips i')].forEach((e, i) => e.classList.toggle('on', i < l)); b.textContent = p ? money(p) : 'Max'; b.className = 'buy' + (!p ? ' max' : p > Bank.data.cash ? ' no' : ''); }
+    for (const r of scr.querySelectorAll('[data-look]')) { const k = r.dataset.look, v = T[k] || Garage.opt(key, k)[0], o = GARAGE[k].find(q => q[0] === v), b = r.querySelector('.buy'); r.querySelector('.val').textContent = o[1]; b.textContent = T[k] ? money(o[2]) : ''; b.className = 'buy' + (o[2] > Bank.data.cash ? ' no' : ''); }
+    const sw = document.getElementById('g-colors'); sw.innerHTML = ''; cfg.colors.forEach((c, i) => { const d = document.createElement('div'); d.className = 'sw' + (i === ci ? ' sel' : ''); d.dataset.i = i; d.style.background = '#' + c.toString(16).padStart(6, '0'); sw.append(d); });
+    const pl = document.getElementById('g-plate'); if (document.activeElement !== pl) pl.value = Garage.plate(key);
+    if (!pl.dataset.ok) { pl.dataset.ok = 1; const done = () => { Garage.of(this.selCar).plate = Bank.data.got.plate = pl.value; Bank.save(); pl.value = Garage.plate(this.selCar); this.refreshGarage(); }; pl.addEventListener('change', done); for (const ev of ['keydown', 'keyup']) pl.addEventListener(ev, (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'Escape') pl.blur(); }); }
+    this.g.showroom.show(key, cfg.colors[ci], T);
   }
 
   setColor(i) {
     Settings.data.colors[this.selCar] = i; Settings.save();
-    this.refreshSelect();
+    if (this.name === 'garage') this.refreshGarage(); else this.refreshSelect();
   }
 
   /* ---------- controls: remap keyboard + controller ---------- */
@@ -10106,6 +10323,7 @@ class FreeWorld {
  * you exist: far ones, finished runs and anything stuck are recycled to free spots out of the camera's view.
  * Six vehicle types (hatchback, sedan, taxi, pickup, van, bus), one InstancedMesh each.
  * ===================================================================== */
+const CITY_LIFT = 0.085;                                           // m the streets are drawn above the ground the cars drive on
 class CityTraffic {
   constructor(city, scene, quality) {
     this.city = city; this.cars = []; this.max = 0; this.time = 0; this.nextId = 1;
@@ -10124,7 +10342,7 @@ class CityTraffic {
     this.meshes = T.map(t => {
       const m = new THREE.InstancedMesh(t.geo || CarShell.simple(t.name), mat, cap);
       m.setColorAt(0, new THREE.Color(1, 1, 1));                     // (sized from count: before count = 0)
-      m.count = 0; m.frustumCulled = false; m.visible = false; m.castShadow = quality.shadows;
+      m.count = 0; m.frustumCulled = false; m.visible = false; m.castShadow = quality.shadows; m.position.y = CITY_LIFT;
       scene.add(m); return m;
     });
     if (NIGHT && !quality.extreme) Night.lit(mat, true); this.colors = [0xd8d8d8, 0x2a2d33, 0xb32a26, 0x2d5fa8, 0xe6c34a, 0x3d8a5a, 0xf2f2ee, 0x8a8f96, 0x5b3d8a, 0xe07b30, 0x7a1f2b, 0x9fc3d6];
@@ -10689,7 +10907,7 @@ class Police {
   crimes(s, dt) {
     const v = Math.hypot(s.vx, s.vz);
     for (const h of this.tr.hits) {
-      if (h.c.cop) { if (h.wreck) { this.wrecked++; this.g.hud.popup('TAKEDOWN', 'police car out', 'perfect'); } if (this.phase === 'calm') this.crime = 1; else this.heat += h.wreck ? 0.6 : 0.12; this.why = 'hit a police car'; }
+      if (h.c.cop) { if (h.wreck) { this.wrecked++; Bank.earn(PAY.takedown, 'Takedown'); this.g.hud.popup('TAKEDOWN', 'police car out', 'perfect'); } if (this.phase === 'calm') this.crime = 1; else this.heat += h.wreck ? 0.6 : 0.12; this.why = 'hit a police car'; }
       else { this.crime += h.wreck ? 1 : 0.35; this.why = h.wreck ? 'crash' : 'reckless driving'; if (this.phase === 'chase') this.heat += h.wreck ? 0.3 : 0.04; }
     }
     this.tr.hits.length = 0; this.crime = Math.max(0, this.crime - dt * 0.025); if (this.phase !== 'calm') { this.crime = 0; return; }
@@ -10848,11 +11066,11 @@ class Police {
   time() { const t = Math.floor(this.t); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
   escaped() {
     const g = this.g, st = Math.max(this.stars, this.top || 1), rec = st > this.best.stars || (st === this.best.stars && this.t > this.best.t); if (rec) { this.best = { t: this.t, stars: st }; try { localStorage.setItem('islaRush.police', JSON.stringify(this.best)); } catch (e) { /* storage blocked */ } }
-    g.hud.popup('ESCAPED', '\u2605'.repeat(st) + '  \u00b7  ' + this.time() + (rec ? '  \u00b7  best' : ''), 'perfect'); g.sound.ui('tier2'); g.nitro.add(40);
+    g.hud.popup('ESCAPED', '\u2605'.repeat(st) + '  \u00b7  ' + this.time() + (rec ? '  \u00b7  best' : ''), 'perfect'); g.sound.ui('tier2'); g.nitro.add(0.4); Bank.earn(PAY.escape[st - 1], 'Escaped the police');
     this.phase = 'calm'; this.heat = 0; this.crime = 0; this.bust = 0; for (const c of this.units()) { c.mode = 'leave'; c.goal = null; c.path = null; } this.patT = 12;
   }
   busted() {
-    this.phase = 'busted'; this.holding = 3.4; this.bust = 1; for (const c of this.units()) c.v = 0;
+    Bank.lose(Math.min(PAY.busted[1], Bank.data.cash * PAY.busted[0]), 'Fine'); this.phase = 'busted'; this.holding = 3.4; this.bust = 1; for (const c of this.units()) c.v = 0;
     this.g.hud.showBanner('BUSTED', '\u2605'.repeat(this.stars) + '  \u00b7  chase ' + this.time() + (this.wrecked ? '  \u00b7  ' + this.wrecked + ' police car' + (this.wrecked > 1 ? 's' : '') + ' wrecked' : ''), 3.2, true); this.g.sound.ui('lost');
   }
   /** Back on the road outside the police station. */
@@ -10945,7 +11163,7 @@ class CityActivities {
       if (Math.abs(lat) > tp.hw + 2 || Math.abs(s.y - tp.y) > 4) continue;
       const kmh = Math.round(Math.hypot(s.vx, s.vz) * 3.6);
       if (kmh < 20) continue;
-      const r = this.post('trap', tp.name, kmh);
+      const r = this.post('trap', tp.name, kmh); Bank.earn(r.better ? PAY.trap[1] : kmh > 100 ? PAY.trap[0] : 0, 'Speed trap');
       hud.popup(kmh + ' KM/H', tp.name.replace(' speed trap', '') + ' trap · ' + (r.better ? (r.old !== undefined ? 'NEW RECORD (was ' + r.old + ')' : 'NEW RECORD') : 'best ' + r.old), r.better ? 't2' : 't1');
       snd.ui(r.better ? 'tier2' : 'bank');
     }
@@ -10966,7 +11184,7 @@ class CityActivities {
       if (zone !== run.zone || run.still > 3) {
         this.run = null;
         if (run.pts >= 1) {
-          const r = this.post('zone', run.zone.name, Math.round(run.pts));
+          const r = this.post('zone', run.zone.name, Math.round(run.pts)); Bank.earn(run.pts * PAY.zone, 'Drift zone');
           hud.popup(fmtPts(run.pts) + ' PTS', run.zone.name + ' · ' + (r.better ? 'NEW RECORD' : 'best ' + fmtPts(r.old)), r.better ? 't3' : 't1');
           snd.ui(r.better ? 'tier2' : 'bank');
         }
@@ -10978,7 +11196,7 @@ class CityActivities {
       if (e.type !== 'land' || e.dist < 6) continue;
       const name = e.st ? e.st.name : null;
       if (name) {
-        const r = this.post('jump', name, e.dist);
+        const r = this.post('jump', name, e.dist); Bank.earn(e.dist * PAY.jump + (r.better ? PAY.jumpRecord : 0), 'Jump');
         hud.popup(e.dist.toFixed(1) + ' M', name + ' · air ' + e.air.toFixed(2) + 's · ' + (r.better ? 'NEW RECORD' : 'best ' + r.old.toFixed(1) + ' m'), r.better ? 't3' : 't1');
         snd.ui(r.better ? 'tier2' : 'bank');
       } else if (e.air > 0.5) { hud.popup(e.dist.toFixed(1) + ' M', 'air ' + e.air.toFixed(2) + 's', 't0'); }
@@ -11469,9 +11687,10 @@ class Game {
     await this.progress(0.7, 'Cars');
 
     this.carKey = Settings.data.car;
-    this.car = new Car(CONFIG.cars[this.carKey], this.scene, this.world.envMap, Q, CONFIG.cars[this.carKey].colors[Settings.colorIndex(this.carKey)]);
+    this.car = new Car(Garage.cfg(this.carKey), this.scene, this.world.envMap, Q, CONFIG.cars[this.carKey].colors[Settings.colorIndex(this.carKey)]);
     this.input = new Input();
     this.hud = new Hud(this.qualityName, () => this.cycleQuality());
+    Bank.listeners.push((x, why) => this.hud.cash(x, why));
     this.speedFx = new SpeedFx(Q);
     this.driveFx = new DriveFx(this.scene, this.track, this.qualityName);
     this.rumble = new Rumble();
@@ -11925,18 +12144,27 @@ class Game {
     this.hud.renderHints(d.bindings, manual);
   }
 
-  /** Swap in the chosen car and put it on the grid (Race: with 5 AI; Free Drive: solo). */
-  startRace(key, colorIndex, opts = { mode: 'free' }) {
-    this.raceOpts = opts;
-    this.carColor = CONFIG.cars[key].colors[colorIndex];
-    const cfg = CONFIG.cars[key];
-    this.scene.remove(this.car.model.root);
+  /** Build the chosen car as it is set up in the garage. */
+  putCar(key, ci = Settings.colorIndex(key)) {
+    const cfg = Garage.cfg(key), old = this.car.model; this.scene.remove(old.root); old.root.traverse(o => { if (o.geometry) o.geometry.dispose(); });
     this.carKey = key;
-    this.car = new Car(cfg, this.scene, this.world.envMap, this.Q, cfg.colors[colorIndex]);
+    this.car = new Car(cfg, this.scene, this.world.envMap, this.Q, cfg.colors[ci]);
     if (this.reflect) this.reflect.attach(this.car);
     if (this.postFx && this.postFx.mark) this.postFx.mark(this.car.model.root);
     this.car.manual = Settings.data.transmission === 'manual';
     this.car.handling = { style: Settings.data.handling, assist: Settings.data.assist };
+  }
+  /** Out of the garage in Free Drive: the other car (or the new setup) stands where you stopped. */
+  swapCar(key) {
+    const s = this.car.state, p = [s.x, s.y, s.z, s.h, s.idx]; this.putCar(key); this.carColor = this.car.cfg.colors[Settings.colorIndex(key)]; this.car.placeFree(...p);
+    if (this.activities) this.activities.prev = null; this.driveFx.clear(); this.drift.reset(); this.car.updateVisual(1, 0); this.cameraRig.snap(this.car);
+  }
+
+  /** Swap in the chosen car and put it on the grid (Race: with 5 AI; Free Drive: solo). */
+  startRace(key, colorIndex, opts = { mode: 'free' }) {
+    this.raceOpts = opts;
+    this.carColor = CONFIG.cars[key].colors[colorIndex];
+    this.putCar(key, colorIndex);
     this.state = 'race'; this.paused = false;
     document.body.classList.remove('paused');
     this.menu.close();
@@ -12129,8 +12357,9 @@ class Game {
       const time = (k === 0 ? formatTime(r.finishTime) : '+' + (r.finishTime - lead).toFixed(3) + 's') + (r.estimated ? ' (est.)' : '');
       tr([String(k + 1), name, r.car.cfg.name, time, formatTime(r.laps.best)], r.isPlayer ? 'me' : '');
     });
+    const O = this.raceOpts, pay = Math.round((PAY.race[me.rank - 1] || 400) * (PAY.laps[O.laps] || 1) * (PAY.difficulty[O.difficulty] || 1) * (this.carKey === 'ciclonR' ? 1.2 : 1) / 50) * 50; Bank.earn(pay, me.rank === 1 ? 'Race won' : 'P' + me.rank);
     document.getElementById('res-title').textContent = me.rank === 1 ? 'Victory! P1 of ' + rows.length : 'P' + me.rank + ' of ' + rows.length;
-    document.getElementById('res-drift').textContent = 'Your drift total: ' + fmtPts(this.raceDrift + this.drift.lap) + ' pts  \u00b7  total ' + formatTime(me.finishTime) +
+    document.getElementById('res-drift').textContent = 'You earned ' + money(pay) + '  \u00b7  drift total: ' + fmtPts(this.raceDrift + this.drift.lap) + ' pts  \u00b7  total ' + formatTime(me.finishTime) +
       (race.skipped ? '  \u00b7  (est.) = still racing when you skipped' : '');
     document.body.classList.remove('finished', 'wrongway');
     this.rumble.stop(this.input.gamepad.pad);
@@ -12244,6 +12473,7 @@ class Game {
       const D = CONFIG.drift;
       if (e.type === 'bank' && e.points > 0 && Bests.drift(this.carKey, e.points) && e.points > 2000) this.hud.toast('New best drift for this car: ' + fmtPts(e.points), 2.5);
       if (e.type === 'bank') {
+        if (e.points >= PAY.driftMin) Bank.earn(e.points * PAY.drift, 'Drift');
         if (e.tier >= 0) { this.hud.popup(D.tiers[e.tier][1], '+' + fmtPts(e.points), 't' + (e.tier + 1)); this.sound.ui('tier' + e.tier); }
         else if (e.points > 0) { this.hud.popup('+' + fmtPts(e.points), '', 't0'); this.sound.ui('bank'); }
       } else if (e.type === 'lost' && e.points < 40 && this.freeOn) { /* not worth a message */ }
@@ -12299,6 +12529,7 @@ class Game {
         clearTimeout(this.splitTO); this.splitTO = setTimeout(() => el.classList.remove('show'), 3000);
         this.sound.ui(e.delta !== null && e.delta < 0 ? 'mult' : 'beep');
       } else if (e.type === 'lap' && e.best) {
+        Bank.earn(PAY.bestLap, 'Best lap');
         this.hud.popup('NEW BEST LAP', formatTime(e.t) + (e.theo ? '  \u00b7  theoretical ' + formatTime(e.theo) : ''), 't2'); this.sound.ui('tier2');
       } else if (e.type === 'void') this.hud.popup('LAP NOT COUNTED', 'reset or missed a sector', 'lost');
     }
@@ -12327,12 +12558,13 @@ class Game {
       this.hud.toast('Press any key or click once to turn on sound', 4);
     }
     this.sound.update(dt, this);
-    if (this.state === 'race' && this.photoOn) {                  // photo mode: the world frozen, our own camera + pipeline
+    if (this.menu.name === 'garage') { this.showroom.render(this.renderer, dt, this.camera.aspect); this.hud.update(dt, this); }
+    else if (this.state === 'race' && this.photoOn) {                  // photo mode: the world frozen, our own camera + pipeline
       this.photoFrame(dt);
       this.hud.update(dt, this);
     } else if (this.state === 'race') {
       const live = (this.paused || this.results) ? 0 : dt, alpha = this.acc / CONFIG.physics.dt;
-      this.car.updateVisual(alpha, live);
+      this.car.lift = this.freeOn && this.free.inCity ? CITY_LIFT : 0; this.car.updateVisual(alpha, live);
       if (this.race) for (const r of this.race.racers) if (r.ai) r.car.updateVisual(alpha, live);
       this.driveFx.update(live, this);
       if (this.intro > 0 && this.race) this.introCamera(dt); else this.cameraRig.update(live, this.car);
