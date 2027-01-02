@@ -3055,7 +3055,7 @@ class Scenery {
   }
 
   /** Leafy tree: a forked trunk and a crown of many ragged clumps, dark inside, lighter where the sky reaches it. */
-  static leafyGeo(seed = 5, spread = 1) {
+  static leafyGeo(seed = 5, spread = 1, leaves = 0) {
     const r = mulberry32(seed), lite = QUALITY_NAME === 'low', blobs = [[0, 5.6, 0, 1.7]];
     for (let k = 0; k < (lite ? 7 : 11); k++) { const t = k * 2.4 + r() * 0.6, q = Math.sqrt(r()), d = (0.9 + q * 1.5) * spread; blobs.push([Math.cos(t) * d, 5.9 - q * 1.7 + (r() - 0.4) * 1.1, Math.sin(t) * d, 0.75 + r() * 0.65]); }
     return Scenery.plant((tri, tube) => {
@@ -3070,6 +3070,15 @@ class Scenery {
         }
         for (let i = 0; i < V.length; i += 3) tri(V[i], V[i + 1], V[i + 2], N[i], N[i + 1], N[i + 2], Hh[i], Hh[i + 1], Hh[i + 2]);
       });
+      // sprays of leaves standing off the clumps: they break up the outline and catch the light one by one
+      for (let k = 0; k < leaves; k++) {
+        const [x, y, z, s] = blobs[k % blobs.length], b = -0.55 + 1.5 * r(), a = r() * 6.2832, h = Math.sqrt(Math.max(0, 1 - b * b)), u = b > 0.96 ? [0, 1, 0] : [Math.cos(a) * h, b, Math.sin(a) * h], d = s * (0.9 + r() * 0.24), c = [x + u[0] * d, y + u[1] * d * 0.84, z + u[2] * d];
+        if (blobs.some(([X, Y, Z, S], q) => q !== k % blobs.length && Math.hypot(c[0] - X, (c[1] - Y) / 0.8, c[2] - Z) < S * 0.82)) continue;      // (buried in the next clump)
+        const t = r() * 6.2832, e1 = [-Math.sin(a), 0, Math.cos(a)], e2 = [-Math.cos(a) * b, h, -Math.sin(a) * b], L = 0.17 + r() * 0.15, w = L * 0.55, lift = 0.25 + r() * 0.55, dir = e1.map((v, i) => v * Math.cos(t) + e2[i] * Math.sin(t)), side = e1.map((v, i) => -v * Math.sin(t) + e2[i] * Math.cos(t));
+        const P = (f, q, o) => c.map((v, i) => v + dir[i] * L * f + side[i] * w * q + u[i] * L * o), base = P(-1, 0, 0), l = P(0, -1, lift * 0.5), g = P(0, 1, lift * 0.5), tip = P(1, 0, lift), m = [c[0] * 0.5 + u[0] * 1.2 + dir[0] * 0.5, (c[1] - 4.2) * 0.8 + u[1] * 1.2 + dir[1] * 0.5, c[2] * 0.5 + u[2] * 1.2 + dir[2] * 0.5], ml = Math.hypot(...m) || 1, n = m.map(v => v / ml);
+        const q = clamp((c[1] - 3.3) / 4.6 + b * 0.3 + (r() - 0.45) * 0.5, 0, 1.12), h0 = C.copy(A).lerp(Bc, q * 0.8).getHex(), h1 = C.copy(A).lerp(Bc, q).getHex();
+        tri(base, g, tip, n, n, n, h0, h1, h1); tri(base, tip, l, n, n, n, h0, h1, h1);
+      }
     });
   }
 
@@ -3259,8 +3268,7 @@ class Scenery {
       [new THREE.BoxGeometry(0.08, 0.46, 0.5), 0x2b2b2b, M(0.75, 0.23, 0)],
     ]);
     this.instanced(benchGeo, this.vc, benches, 1);
-    const carGeo = CarShell.simple('sedan');
-    this.instanced(carGeo, this.vc, cars, 1);
+    this.instanced(CarShell.simple('sedan'), CarShell.streetMat('sedan'), cars, 1);
     this.palmItems = palms;
   }
 
@@ -9872,13 +9880,19 @@ class Landmarks {
   clutter(w, d, x, y, z) { this.box(3, 2.4, 3.4, x + w * 0.25, y, z - d * 0.2, 0xd8d2c6); this.box(1.8, 1, 1.2, x - w * 0.2, y, z + d * 0.1, 0xb9bcbd); this.box(1.8, 1, 1.2, x - w * 0.2 - 2.6, y, z + d * 0.1, 0xb9bcbd); this.cyl(1, 1, 1.9, x - w * 0.05, y, z - d * 0.25, 0x5d6166); }
   flag(x, z, h = 9) { const y = this.gy(x, z); this.cyl(0.09, 0.06, h, x, y, z, 0xe6e6e6, 8); this.ball(0.13, x, y + h, z, 0xe9b44a); this.post(x, z, 0.25); for (const [k, c] of [[0, 0x1d5fa8], [1, 0xffffff], [2, 0xf08a24]]) { const g = new THREE.PlaneGeometry(2.7, 0.55, 9, 1); g.translate(1.35, 0, 0); this.flags.push([g, c, this.F.clone().multiply(M(x, y + h - 0.45 - k * 0.55, z, 0.5))]); } }
   bench(x, z, ry = 0) { const y = this.gy(x, z); this.push(M(x, y, z, ry)); this.box(1.9, 0.09, 0.5, 0, 0.42, 0, 0x8a5a34); this.box(1.9, 0.42, 0.08, 0, 0.55, -0.24, 0x8a5a34); for (const s of [-0.75, 0.75]) this.box(0.1, 0.45, 0.5, s, 0, 0, 0x2b2f33); this.pop(); this.post(x, z, 0.6, 1); }
-  planter(x, z, r = 0.75) { const y = this.gy(x, z), F = [0xe85d75, 0xf6b23c, 0xf4f0e6, 0xd94f9a]; this.cyl(r * 0.75, r, 0.7, x, y, z, 0xc9bfae, 10); this.ball(r * 0.95, x, y + 0.72, z, 0x4d7a34, 0.6, 8); for (let k = 0; k < 7; k++) { const a = k * 0.9, q = r * (0.35 + 0.5 * this.r()); this.add(new THREE.OctahedronGeometry(0.15), F[(k + (x | 0) & 3)], M(x + Math.sin(a) * q, y + 1.15 - q * 0.25, z + Math.cos(a) * q)); } this.post(x, z, r, 1.2); }
+  /** One flower: five petals in a shallow cup round a yellow heart, leaning outwards. */
+  bloom(x, y, z, s, c, yaw = 0, lean = 0) {
+    this.push(M(x, y, z, yaw, 1, 1, 1, lean)); const T = [], H = [], f = yaw * 3; for (let k = 0; k < 5; k++) { const a = f + k * 1.2566, P = (q, d, h) => [Math.sin(a + q) * d * s, h * s, Math.cos(a + q) * d * s], o = [0, 0, 0], l = P(-0.5, 0.75, 0.28), r = P(0.5, 0.75, 0.28), t = P(0, 1.08, 0.36); T.push([o, l, t], [o, t, r]); }
+    for (let k = 0; k < 5; k++) { const a = f + k * 1.2566, b = f + (k + 1) * 1.2566, P = (a, d, h) => [Math.sin(a) * d * s, h * s, Math.cos(a) * d * s]; H.push([P(a, 0.25, 0.14), P(b, 0.25, 0.14), [0, 0.3 * s, 0]]); }
+    this.tris(T, c); this.tris(H, 0xe0a52a); this.pop();
+  }
+  planter(x, z, r = 0.75) { const y = this.gy(x, z), F = [0xe85d75, 0xf6b23c, 0xf4f0e6, 0xd94f9a]; this.cyl(r * 0.75, r, 0.7, x, y, z, 0xc9bfae, 10); this.ball(r * 0.95, x, y + 0.72, z, 0x4d7a34, 0.6, 8); for (let k = 0; k < 7; k++) { const a = k * 0.9, q = r * (0.35 + 0.5 * this.r()); this.bloom(x + Math.sin(a) * q, y + 1.17 - q * 0.25, z + Math.cos(a) * q, 0.17, F[(k + (x | 0) & 3)], a, q * 0.7); } this.post(x, z, r, 1.2); }
   tree(x, z, s = 1) { const [wx, wz] = this.world(x, z); this.trees.push([wx, wz, s]); this.city.circle(wx, wz, 0.45); }
   palm(x, z) { const [wx, wz] = this.world(x, z); this.city.palms.push([wx, wz]); this.city.circle(wx, wz, 0.4); }
   car(type, x, z, ry, c) { const [wx, wz] = this.world(x, z), yaw = this.yaw + ry; this.cars.push({ type, x: wx, z: wz, y: this.city.base(wx, wz) + 0.1, yaw, c }); const L = { van: 2.5, bus: 5.8 }[type] || 2.3, b = this.city.base(wx, wz); this.city.box(wx, wz, yaw, type === 'bus' ? 1.3 : 1, L, -50, b + (type === 'bus' ? 3.2 : 1.6)); }
   parkedRow(n, x0, z, step, ry, share = 0.75) { const P = ['sedan', 'hatchback', 'sedan', 'pickup', 'van', 'hatchback'], C = [0xf1efe9, 0x2b2f36, 0xb3262b, 0x2d5f9e, 0x8f959b, 0xd9a93a, 0x3f7d5c]; for (let k = 0; k <= n; k++) { this.patch(x0 + (k - 0.5) * step - 0.07, z - 2.6, x0 + (k - 0.5) * step + 0.07, z + 2.6, 0xf2f2ee, 0.12); if (k < n && this.r() < share) this.car(P[Math.floor(this.r() * 6)], x0 + k * step, z, ry + (this.r() < 0.3 ? Math.PI : 0), C[Math.floor(this.r() * 7)]); } }
   cafe(x, z, c) { const y = this.gy(x, z); this.push(M(x, y, z, this.r() * 3)); this.cyl(0.05, 0.05, 2.5, 0, 0, 0, 0xe8e2d4, 6); this.cyl(1.5, 0.05, 0.6, 0, 2.2, 0, c, 8); this.cyl(0.55, 0.55, 0.05, 0, 0.74, 0, 0xf1ece0, 12); for (let k = 0; k < 3; k++) { const a = k * 2.1; this.box(0.42, 0.06, 0.42, Math.sin(a) * 1.0, 0.44, Math.cos(a) * 1.0, 0x7a4632, a); this.box(0.42, 0.45, 0.05, Math.sin(a) * 1.2, 0.5, Math.cos(a) * 1.2, 0x7a4632, a); } this.pop(); this.post(x, z, 0.7, 2.5); if (this.r() < 0.7) this.stand(x + 1.5, z + 0.4, x, z); }
-  stall(x, z, ry, c) { const y = this.gy(x, z); this.push(M(x, y, z, ry)); this.box(3.2, 0.95, 1.2, 0, 0, 0, 0xa8743f); for (const s of [-1.55, 1.55]) for (const q of [-0.9, 0.9]) this.box(0.08, 2.5, 0.08, s, 0, q, 0xe8e2d4); for (let k = 0; k < 8; k++) { const a = -1.7 + k * 0.425, b = a + 0.425; this.tris([[[a, 2.95, -1.1], [a, 2.4, 1.4], [b, 2.4, 1.4]], [[a, 2.95, -1.1], [b, 2.4, 1.4], [b, 2.95, -1.1]], [[a, 2.4, 1.4], [a, 2.15, 1.4], [b, 2.15, 1.4]], [[a, 2.4, 1.4], [b, 2.15, 1.4], [b, 2.4, 1.4]]], k % 2 ? 0xf6f1e6 : c); } const F = [0xe8842c, 0xd23f35, 0x79a83b, 0xf2c53d]; for (let k = 0; k < 14; k++) this.add(new THREE.OctahedronGeometry(0.17), F[k >> 2], M(-1.35 + (k % 7) * 0.45, 1.05, k > 6 ? 0.25 : -0.15)); this.pop(); const o = this.yaw; this.solid(3.2, 2, x, z, 2.5); this.stand(x, z + 1.9, x, z); }
+  stall(x, z, ry, c) { const y = this.gy(x, z); this.push(M(x, y, z, ry)); this.box(3.2, 0.95, 1.2, 0, 0, 0, 0xa8743f); for (const s of [-1.55, 1.55]) for (const q of [-0.9, 0.9]) this.box(0.08, 2.5, 0.08, s, 0, q, 0xe8e2d4); for (let k = 0; k < 8; k++) { const a = -1.7 + k * 0.425, b = a + 0.425; this.tris([[[a, 2.95, -1.1], [a, 2.4, 1.4], [b, 2.4, 1.4]], [[a, 2.95, -1.1], [b, 2.4, 1.4], [b, 2.95, -1.1]], [[a, 2.4, 1.4], [a, 2.15, 1.4], [b, 2.15, 1.4]], [[a, 2.4, 1.4], [b, 2.15, 1.4], [b, 2.4, 1.4]]], k % 2 ? 0xf6f1e6 : c); } const F = [0xe8842c, 0xd23f35, 0x79a83b, 0xf2c53d]; for (let k = 0; k < 14; k++) this.add(new THREE.SphereGeometry(0.15, 8, 6), F[k >> 2], M(-1.35 + (k % 7) * 0.45, 1.05, k > 6 ? 0.25 : -0.15)); this.pop(); const o = this.yaw; this.solid(3.2, 2, x, z, 2.5); this.stand(x, z + 1.9, x, z); }
   /** People: walkers go back and forth between two points, others stand facing something. */
   walk(x0, z0, x1, z1, n = 1) { const [ax, az] = this.world(x0, z0), [bx, bz] = this.world(x1, z1); for (let k = 0; k < n; k++) this.people.push({ a: [ax, this.city.base(ax, az) + 0.2, az], b: [bx, this.city.base(bx, bz) + 0.2, bz], v: 1.0 + this.r() * 0.7, o: (this.r() - 0.5) * 1.4 }); }
   stand(x, z, fx, fz) { const [ax, az] = this.world(x, z), [bx, bz] = this.world(fx, fz), y = this.city.base(ax, az) + 0.12; this.people.push({ a: [ax, y, az], b: [bx, y, bz], v: 0, o: 0 }); }
@@ -9979,7 +9993,7 @@ class Landmarks {
     const P = Math.PI, lawn = 0x6a8a3c;
     this.arc(0, 18, 0, 2 * P, lawn, 0.14); this.arc(0, 12.6, 0, 2 * P, 0xd2c7b3, 0.17); this.arc(12.6, 14.6, 0, 2 * P, 0x5a7a33, 0.2); this.city.circle(0 + this.city.plaza.cx, this.city.plaza.cz, 9.3);
     { const pts = [[18.05, -0.3], [18.05, 0.2], [17.6, 0.24], [17.55, 0.1]]; this.lathe(pts, 0, 0, 0, 0xe9e4d9, 64); }
-    const F = [0xe2475f, 0xf6b23c, 0xfaf5ea, 0xd94f9a]; for (let k = 0; k < 132; k++) { const a = k / 132 * 2 * P, q = 13 + (k % 3) * 0.55; this.add(new THREE.OctahedronGeometry(0.24), F[Math.floor(k / 11) % 4], M(Math.sin(a) * q, 0.4, Math.cos(a) * q, a)); }
+    const F = [0xe2475f, 0xf6b23c, 0xfaf5ea, 0xd94f9a]; for (let k = 0; k < 264; k++) { const a = k / 264 * 2 * P, q = 13.0 + (k % 4) * 0.42 + (k * 7 % 5) * 0.05; if (!k) this.lathe([[14.62, 0.0], [14.55, 0.24], [14.2, 0.36], [13.2, 0.36], [12.9, 0.24], [12.84, 0.0]], 0, 0, 0, 0x4a7430, 96); this.bloom(Math.sin(a) * q, 0.38 + (k * 3 % 4) * 0.03, Math.cos(a) * q, 0.23, F[Math.floor(k / 22) % 4], a, 0.25); }
     // the fountain: stepped basin, carved column, two bowls
     const S = 0x9b9187, S2 = 0xb7a68c; this.lathe([[9.4, -0.6], [9.4, 0.25], [8.9, 0.28], [8.9, 0.45], [8.45, 0.5], [8.35, 0.95], [8.7, 1.08], [8.7, 1.24], [7.9, 1.26], [7.85, 0.3], [0, 0.3]], 0, 0, 0, S, 56);
     this.lathe([[2.1, 0.3], [2.1, 0.9], [1.7, 1.05], [1.25, 1.3], [0.85, 1.9], [0.8, 2.5], [1.1, 2.85], [2.4, 3.15], [3.5, 3.55], [3.75, 3.85], [3.55, 3.88], [3.2, 3.62], [0, 3.5]], 0, 0, 0, S, 40); this.lathe([[0.9, 3.4], [0.7, 3.9], [0.48, 4.6], [0.55, 5.0], [1.3, 5.3], [1.95, 5.65], [2.05, 5.9], [1.9, 5.9], [1.6, 5.7], [0, 5.65]], 0, 0, 0, S, 32); this.lathe([[0.5, 5.6], [0.32, 6.0], [0.24, 6.6], [0.42, 6.9], [0.46, 7.2], [0.2, 7.55], [0, 7.7]], 0, 0, 0, S2, 20);
@@ -10171,7 +10185,7 @@ class Landmarks {
     // one mesh per 120 m block: only the blocks that are near and in view are drawn
     this.nearMeshes = []; const inst = (geo, mat, all, f, cast, range) => { const B = {}; for (const q of all) { const e = f(q)[0].elements, k = Math.floor(e[12] / 120) + ',' + Math.floor(e[14] / 120); (B[k] || (B[k] = [])).push(q); } for (const k in B) this.nearMeshes.push([cell(geo, mat, B[k], f, cast), range]); };
     for (const t in byType) inst(CarShell.simple(t), CarShell.streetMat(t), byType[t], (c) => [M(c.x, c.y, c.z, c.yaw), c.c], true, 230);
-    const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.sway = true; const r = mulberry32(5); this.trees.forEach(t => { t[3] = r() * 6.28; t[4] = 0.9 + r() * 0.2; }); [0, 1].forEach(k => inst(Scenery.leafyGeo(k ? 23 : 11, 0.85), tm, this.trees.filter((t, i) => i % 2 === k), (t) => [M(t[0], this.city.base(t[0], t[1]) - 0.1, t[1], t[3], t[2] * 0.95 * t[4]), 0xffffff], true, 420));
+    const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.sway = true; const r = mulberry32(5); this.trees.forEach(t => { t[3] = r() * 6.28; t[4] = 0.9 + r() * 0.2; }); [0, 1].forEach(k => inst(Scenery.leafyGeo(k ? 23 : 11, 0.85, QUALITY_NAME === 'low' ? 0 : 480), tm, this.trees.filter((t, i) => i % 2 === k), (t) => [M(t[0], this.city.base(t[0], t[1]) - 0.1, t[1], t[3], t[2] * 0.95 * t[4]), 0xffffff], true, 420));
     this.water(group); this.crowd(group);
   }
   /** Pool, falling sheets and jets: moving streaks from the shared noise texture. */
@@ -10195,16 +10209,33 @@ class Landmarks {
   crowd(group) {
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), parts = [], add = (g, c, m, f) => { const n = g.attributes.position.count, u = g.attributes.uv; for (let k = 0; k < n; k++) u.setXY(k, f, 0); parts.push([g, c, m]); };
     // uv.x marks the part: 0 as painted, 1 shirt, 2 trousers (leg), 3 arm, 4 hair
-    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.095, 0.07, 0.8, 7), 0xffffff, M(s * 0.1, 0.45, 0), 2); add(B(0.11, 0.08, 0.25), 0x2a2420, M(s * 0.1, 0.05, 0.04), 2.4); add(new THREE.CylinderGeometry(0.055, 0.045, 0.58, 6), 0xffffff, M(s * 0.25, 1.16, 0), 3); add(new THREE.SphereGeometry(0.055, 6, 5), 0xb9825c, M(s * 0.25, 0.85, 0), 3.4); }
-    add(new THREE.CylinderGeometry(0.2, 0.16, 0.62, 9), 0xffffff, M(0, 1.14, 0, 0, 1, 1, 0.68), 1); add(new THREE.SphereGeometry(0.19, 9, 5), 0xffffff, M(0, 1.44, 0, 0, 1.05, 0.4, 0.7), 1); add(new THREE.CylinderGeometry(0.055, 0.06, 0.12, 7), 0xb9825c, M(0, 1.53, 0), 0); add(new THREE.SphereGeometry(0.125, 10, 8), 0xb9825c, M(0, 1.68, 0, 0, 0.92, 1.12, 1), 0); add(new THREE.SphereGeometry(0.137, 10, 5, 0, 6.29, 0, 1.6), 0xffffff, M(0, 1.71, -0.02, 0, 1, 1.05, 1.05), 4);
-    { const d = new THREE.CircleGeometry(0.3, 10); d.rotateX(-Math.PI / 2); add(d, 0x4b443d, M(0, 0.015, 0), 0); }
+    // uv.y marks what only some people have: 1 long hair, 2 cap, 3 sun hat, 4 skirt, 5 backpack, 6 shopping bag
+    const S = 0xb9825c, dq = QUALITY_NAME === 'low' ? 0.55 : 0.85, sph = (r, a, b, ...e) => new THREE.SphereGeometry(r, Math.max(4, Math.round(a * dq)), Math.max(3, Math.round(b * dq)), ...e), cyl = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, Math.max(4, Math.round(n * dq))), some = (k, g, c, m, f) => { const u = g.attributes.uv, n = u.count; add(g, c, m, f); for (let i = 0; i < n; i++) u.setY(i, k); };
+    for (const s of [-1, 1]) {
+      add(cyl(0.098, 0.078, 0.42, 8), 0xffffff, M(s * 0.1, 0.66, 0), 2); add(cyl(0.074, 0.05, 0.4, 7), S, M(s * 0.1, 0.27, 0), 2.2); add(B(0.1, 0.08, 0.25), 0x2a2420, M(s * 0.1, 0.05, 0.04), 2.4); add(B(0.105, 0.025, 0.26), 0xe9e4da, M(s * 0.1, 0.018, 0.04), 2.4);
+      add(cyl(0.062, 0.055, 0.3, 7), 0xffffff, M(s * 0.25, 1.3, 0, 0, 1, 1, 1, 0, s * 0.06), 3); add(sph(0.066, 8, 6), 0xffffff, M(s * 0.238, 1.435, 0), 3); add(cyl(0.046, 0.036, 0.32, 6), S, M(s * 0.262, 1.01, 0), 3.2); add(sph(0.046, 6, 5), S, M(s * 0.262, 0.83, 0.01, 0, 0.8, 1.35, 1), 3.4);
+      add(sph(0.021, 6, 5), 0xf4f0ea, M(s * 0.043, 1.7, 0.104, 0, 1.15, 0.8, 0.7), 0.1); add(sph(0.0135, 6, 5), 0x1d1512, M(s * 0.042, 1.7, 0.117, 0, 1, 1.05, 0.7), 0); add(B(0.045, 0.009, 0.012), 0x2a1a12, M(s * 0.045, 1.735, 0.112, s * 0.25), 0); add(sph(0.026, 6, 4), S, M(s * 0.113, 1.68, 0, 0, 0.5, 1.2, 0.8), 0);
+      some(1, cyl(0.03, 0.045, 0.3, 5), 0xffffff, M(s * 0.105, 1.6, -0.03, 0, 1, 1, 1.5), 4);
+      some(5, B(0.035, 0.36, 0.3), 0x3a3230, M(s * 0.12, 1.3, 0.0), 1.4);
+    }
+    add(cyl(0.2, 0.155, 0.6, 12), 0xffffff, M(0, 1.15, 0, 0, 1, 1, 0.66), 1); add(sph(0.19, 12, 6), 0xffffff, M(0, 1.44, 0, 0, 1.08, 0.42, 0.7), 1); add(cyl(0.157, 0.157, 0.045, 10), 0x2b2320, M(0, 0.865, 0, 0, 1.02, 1, 0.72), 0); add(cyl(0.05, 0.06, 0.13, 8), S, M(0, 1.54, 0), 0);
+    add(sph(0.125, 14, 11), S, M(0, 1.68, 0, 0, 0.92, 1.12, 1), 0); add(new THREE.ConeGeometry(0.018, 0.05, 5), S, M(0, 1.672, 0.126, 0, 1, 1, 0.9), 0); add(B(0.05, 0.011, 0.012), 0x8a3f38, M(0, 1.618, 0.11), 0);
+    add(sph(0.136, 14, 7, 0, 6.2832, 0, 1.5), 0xffffff, M(0, 1.7, -0.018, 0, 0.97, 1.1, 1.04, -0.22), 4);
+    some(1, sph(0.135, 10, 8), 0xffffff, M(0, 1.6, -0.055, 0, 0.98, 1.65, 0.62), 4);
+    some(2, sph(0.143, 12, 5, 0, 6.2832, 0, 1.45), 0xffffff, M(0, 1.715, -0.01, 0, 0.98, 1.02, 1.05, -0.1), 1.2); some(2, B(0.17, 0.014, 0.13), 0xffffff, M(0, 1.752, 0.17, 0, 1, 1, 1, 0.15), 1.2);
+    some(3, cyl(0.1, 0.13, 0.12, 12), 0xd9bf8a, M(0, 1.83, -0.01), 1.4); some(3, cyl(0.27, 0.29, 0.016, 16), 0xd9bf8a, M(0, 1.775, -0.01, 0, 1, 1, 1, -0.06), 1.4); some(3, cyl(0.133, 0.135, 0.035, 12), 0x8a3a34, M(0, 1.795, -0.01), 1.4);
+    some(4, cyl(0.155, 0.27, 0.44, 12), 0xffffff, M(0, 0.67, 0, 0, 1, 1, 0.9), 1.2);
+    some(5, B(0.3, 0.4, 0.15), 0x31566b, M(0, 1.22, -0.2), 1.4); some(5, B(0.22, 0.17, 0.06), 0x25424f, M(0, 1.12, -0.29), 1.4);
+    some(6, B(0.1, 0.26, 0.22), 0xe8dcc6, M(0.275, 0.62, 0.02), 3.4); some(6, B(0.012, 0.1, 0.1), 0x5b4a3a, M(0.27, 0.79, 0.02), 3.4);
+    { const d = new THREE.CircleGeometry(0.25, 14); d.rotateX(-Math.PI / 2); add(d, 0x665d52, M(0, 0.015, 0), 0); }
     const cell = (p) => Math.floor(p.a[0] / 160) * 1000 + Math.floor(p.a[2] / 160), geo = mergeGeos(parts, true), P = this.people, n = P.length, r = mulberry32(77), A = new Float32Array(n * 4), E = new Float32Array(n * 4), T1 = new Float32Array(n * 3), T2 = new Float32Array(n * 3), c = new THREE.Color(), shirts = [0xe2475f, 0xf6b23c, 0x2f8fa8, 0xf7f3ea, 0x3c9a5f, 0x2d5f9e, 0xe8842c, 0x8a5a9e, 0x30343a, 0xf2a7b5], legs = [0x2b3a55, 0x30343a, 0x8d7a5e, 0x4c5a6b, 0xb9ab90];
     P.sort((a, b) => cell(a) - cell(b)); P.forEach((p, i) => { A.set([p.a[0], p.a[1], p.a[2], p.v], i * 4); E.set([p.b[0], p.b[1], p.b[2], r()], i * 4); c.setHex(shirts[Math.floor(r() * 10)]); T1.set([c.r, c.g, c.b], i * 3); c.setHex(legs[Math.floor(r() * 5)]); T2.set([c.r, c.g, c.b], i * 3); });
     for (const [k, a, q] of [['pA', A, 4], ['pB', E, 4], ['pS', T1, 3], ['pL', T2, 3]]) geo.setAttribute(k, new THREE.InstancedBufferAttribute(a, q));
     const m = new THREE.MeshLambertMaterial({ vertexColors: true }), U = this.U = { lkTime: Look.U.lkTime, pCar: { value: new THREE.Vector4(0, -99, 0, 0) } }; m.userData.noXt = true;
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 pA; attribute vec4 pB; attribute vec3 pS; attribute vec3 pL; uniform float lkTime; uniform vec4 pCar;
-        vec2 pD; vec3 pP; float pW, pU; vec3 pRot(vec3 v) { return vec3(v.x * pD.y + v.z * pD.x, v.y, -v.x * pD.x + v.z * pD.y); }`)
+        vec2 pD; vec3 pP; float pW, pU; float pH(float k) { return fract(pB.w * k); } bool pSkirt() { return pH(17.3) < 0.17; } bool pBare() { return pH(17.3) < 0.17 || pH(23.9) < 0.3; }
+        bool pHas(float k) { return k < 0.5 || (k < 1.5 ? pH(17.3) < 0.38 : k < 2.5 ? pH(29.7) < 0.15 : k < 3.5 ? pH(29.7) > 0.9 : k < 4.5 ? pSkirt() : k < 5.5 ? pH(41.1) < 0.16 : pH(41.1) > 0.84); } vec3 pRot(vec3 v) { return vec3(v.x * pD.y + v.z * pD.x, v.y, -v.x * pD.x + v.z * pD.y); }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         { vec3 d = pB.xyz - pA.xyz; float L = length(d.xz), u = fract(pB.w + (pA.w > 0.0 ? lkTime * pA.w / (2.0 * L) : 0.0)), t = u < 0.5 ? u * 2.0 : 2.0 - u * 2.0; pD = normalize(d.xz);
           pW = lkTime * pA.w * 4.2 + pB.w * 40.0; pP = pA.xyz; if (pA.w > 0.0) { pP += d * t; if (u >= 0.5) pD = -pD; pP.xz += vec2(pD.y, -pD.x) * (0.35 + 0.5 * fract(pB.w * 7.0)); }
@@ -10213,9 +10244,12 @@ class Landmarks {
       .replace('#include <begin_vertex>', `vec3 transformed = position; { float sd = sign(position.x), sw = sin(pW + (sd > 0.0 ? 3.1416 : 0.0)) * (pA.w > 0.0 ? 1.0 : 0.0);
           if (uv.x > 1.5 && uv.x < 2.9) { float k = 0.86 - position.y; transformed.z += sw * 0.42 * k; transformed.y += abs(sw) * 0.05 * k; } else if (uv.x > 2.9 && uv.x < 3.9) transformed.z -= sw * 0.38 * (1.44 - position.y);
           if (uv.x > 2.9 && uv.x < 3.9 && pU > 0.0) { transformed.y = mix(transformed.y, 2.86 - transformed.y, pU); transformed.x *= 1.0 + 0.35 * pU * (0.6 + 0.4 * sin(lkTime * 17.0 + pB.w * 20.0)); }   // hands up
-          if (pA.w <= 0.0 && uv.x > 0.5) transformed.x += sin(lkTime * 1.4 + pB.w * 30.0) * 0.02 * position.y;
-          transformed = pRot(transformed * (0.92 + 0.14 * fract(pB.w * 13.0))) + pP; if (distance(pP + vec3(0.0, 1.2, 0.0), cameraPosition) < 3.6) transformed = vec3(pP.x, pP.y - 60.0, pP.z); }   // (never somebody's back right in front of the camera)`)
-      .replace('#include <color_vertex>', '#include <color_vertex>\n if (uv.x > 0.9 && uv.x < 1.1) vColor = pS; else if (uv.x > 1.9 && uv.x < 2.1) vColor = pL; else if (uv.x > 2.9 && uv.x < 3.1) vColor = pS * 0.93; else if (uv.x > 3.9) vColor = mix(vec3(0.10, 0.07, 0.05), vec3(0.42, 0.28, 0.16), step(0.7, fract(pB.w * 5.0))); else if (color.r > 0.6) vColor = color * mix(0.62, 1.15, fract(pB.w * 3.0));'); };
+          if (pA.w <= 0.0 && position.y > 0.03) transformed.x += sin(lkTime * 1.4 + pB.w * 30.0) * 0.02 * position.y;
+          transformed = pRot(transformed * (0.92 + 0.14 * fract(pB.w * 13.0))) + pP; if (!pHas(uv.y) || distance(pP + vec3(0.0, 1.2, 0.0), cameraPosition) < 3.6) transformed = vec3(pP.x, pP.y - 60.0, pP.z); }   // (never somebody's back right in front of the camera)`)
+      .replace('#include <color_vertex>', `#include <color_vertex>
+          { float k = uv.x; vec3 skin = color * mix(0.58, 1.3, pH(3.0)); if (color.r < 0.6) skin = color; float h = pH(5.0);
+            if (k > 0.05 && k < 0.5) vColor = color; else if (k > 0.9 && k < 1.1) vColor = pS; else if (k > 1.1 && k < 1.3) vColor = pL; else if (k > 1.3 && k < 1.5) vColor = color; else if (k > 1.9 && k < 2.1) vColor = pL; else if (k > 2.1 && k < 2.3) vColor = pBare() ? skin : pL;
+            else if (k > 2.9 && k < 3.1) vColor = pS * 0.95; else if (k > 3.1 && k < 3.3) vColor = pH(11.7) < 0.35 ? pS * 0.92 : skin; else if (k > 3.9) vColor = h < 0.4 ? vec3(0.07, 0.05, 0.045) : h < 0.72 ? vec3(0.20, 0.115, 0.06) : h < 0.9 ? vec3(0.50, 0.34, 0.16) : vec3(0.46, 0.45, 0.44); else vColor = uv.y > 0.5 || k > 2.3 && k < 2.5 ? color : skin; }`); };
     this.crowdMeshes = [];
     for (let a = 0; a < n;) {                                           // one mesh per 160 m block: only the blocks near you and in view are drawn
       let b = a; while (b < n && cell(P[b]) === cell(P[a])) b++;
@@ -10824,7 +10858,7 @@ class CityView {
     const meter = mergeGeos([[Cy(0.035, 0.04, 1.05, 8), 0x4a5058, M(0, 0.52, 0)], [Bx(0.17, 0.26, 0.12), 0x3d6a8c, M(0, 1.16, 0)], [Cy(0.085, 0.085, 0.12, 14), 0x3d6a8c, M(0, 1.29, 0, 0, 1, 1, 1, Math.PI / 2)], [Bx(0.11, 0.07, 0.005), 0x1a2228, M(0, 1.28, 0.064)], [Bx(0.11, 0.07, 0.005), 0x1a2228, M(0, 1.28, -0.064)], [Bx(0.05, 0.02, 0.01), 0xd9dde2, M(0, 1.16, 0.062)]]);
     const mail = mergeGeos([[Bx(0.5, 0.78, 0.46), 0xb07c10, M(0, 0.56, 0)], [Cy(0.23, 0.23, 0.5, 16), 0xb07c10, M(0, 0.95, 0, 0, 1, 1, 1, 0, Math.PI / 2)], [Bx(0.34, 0.035, 0.02), 0x23201a, M(0, 0.98, 0.226)], [Bx(0.3, 0.2, 0.01), 0x23488f, M(0, 0.66, 0.233)], [Bx(0.4, 0.035, 0.02), 0x8a5f0c, M(0, 0.84, 0.236)], ...[-1, 1].flatMap(a => [-1, 1].map(b => [Bx(0.06, 0.2, 0.06), 0x6e5318, M(a * 0.2, 0.1, b * 0.18)]))]);
     const news = mergeGeos([[Bx(0.46, 0.62, 0.4), 0x2b66a8, M(0, 0.7, 0)], [Bx(0.4, 0.34, 0.01), 0x14181c, M(0, 0.78, 0.202)], [Bx(0.3, 0.27, 0.01), 0xe6e2d6, M(0, 0.77, 0.206)], [Bx(0.24, 0.03, 0.01), 0x2a2a2a, M(0, 0.86, 0.209)], [Bx(0.46, 0.05, 0.43), 0x214f86, M(0, 1.03, 0.01)], [Cy(0.045, 0.06, 0.4, 8), 0x23282d, M(0, 0.2, 0)], [Bx(0.36, 0.03, 0.34), 0x23282d, M(0, 0.015, 0)]]);
-    const roundTree = Scenery.leafyGeo(11, 0.8);
+    const roundTree = Scenery.leafyGeo(11, 0.8, QUALITY_NAME === 'low' ? 0 : 320);
     const bulb = new THREE.BoxGeometry(0.3, 0.3, 0.12);
     const def = {
 roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
