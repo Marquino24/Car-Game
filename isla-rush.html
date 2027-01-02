@@ -3129,11 +3129,30 @@ class Scenery {
       const gr = g.createLinearGradient(0, y(1.5), 0, y(0)); gr.addColorStop(0, 'rgba(60,46,36,0)'); gr.addColorStop(1, 'rgba(60,46,36,0.45)'); g.fillStyle = gr; g.fillRect(0, y(1.5), 10, 1.5);
       const plain = [];                                                 // [x, metres, w, h] not tinted
       const keep = (x, m, w, h) => plain.push([x, m, w, h]);
+      let trade = 0; const goods = (x, m, w, h) => {                    // a shop window: what they sell, on shelves or at tables, under lamps
+        for (let k = 0; k < 3; k++) { const lx = x + w * (k + 0.5) / 3, gl = g.createRadialGradient(lx, y(m + h - 0.34), 0.02, lx, y(m + h - 0.34), 0.6); gl.addColorStop(0, 'rgba(255,248,226,1)'); gl.addColorStop(1, 'rgba(255,226,160,0)'); g.fillStyle = gl; g.fillRect(x, y(m + h), w, h); rect('#3a2a20', lx - 0.012, m + h - 0.3, 0.024, 0.3); }
+        if (trade === 2) {                                              // café: counter with a coffee machine, tables and guests
+          rect('#7a4a2c', x + w * 0.52, m, w * 0.48, 0.72); rect('#4a2c1c', x + w * 0.5, m + 0.72, w * 0.5, 0.07); rect('#9aa0a6', x + w * 0.7, m + 0.79, 0.42, 0.34); rect('#4b5157', x + w * 0.7, m + 0.98, 0.42, 0.05); rect('#33241b', x + w * 0.55, m + 1.32, w * 0.42, 0.34); for (let k = 0; k < 4; k++) rect('#e8dcc0', x + w * 0.58, m + 1.38 + k * 0.065, w * (0.2 + (k * 7 % 5) * 0.03), 0.022);
+          for (const [tx, c] of [[0.14, '#2f5d73'], [0.38, '#8c2f2a']]) { const px = x + w * tx; g.fillStyle = c; g.beginPath(); g.ellipse(px, y(m + 0.5), 0.15, 0.34, 0, 0, 7); g.fill(); g.fillStyle = '#8a5a3c'; g.beginPath(); g.arc(px, y(m + 0.98), 0.095, 0, 7); g.fill(); g.fillStyle = '#2a1c14'; g.beginPath(); g.arc(px, y(m + 1.01), 0.1, Math.PI, 0); g.fill(); }
+          rect('#5b3a25', x + w * 0.08, m + 0.44, w * 0.36, 0.05); rect('#5b3a25', x + w * 0.25, m, 0.05, 0.44); for (const t of [0.2, 0.3]) rect('#f0ece2', x + w * t, m + 0.49, 0.07, 0.07);
+        } else for (let q = 0; q < 3; q++) {
+          const sy = m + 0.16 + q * 0.5; rect('#6a452c', x + 0.06, sy - 0.05, w - 0.12, 0.05); rect('rgba(60,30,14,0.25)', x + 0.06, sy, w - 0.12, 0.4);
+          for (let gx = x + 0.12; gx < x + w - 0.16;) {
+            if (trade === 0) { const bw = 0.15 + r() * 0.13, bh = q === 2 ? 0.3 : 0.1 + r() * 0.07; g.fillStyle = ['#a8622c', '#8a4a20', '#b87434', '#96602f'][r() * 4 | 0]; g.beginPath(); if (q === 2) g.ellipse(gx + 0.05, y(sy + 0.17), 0.04, 0.18, 0.15, 0, 7); else g.ellipse(gx + bw / 2, y(sy + bh / 2), bw / 2, bh / 2, 0, 0, 7); g.fill(); gx += q === 2 ? 0.12 : bw + 0.03; }
+            else { const bw = 0.07 + r() * 0.1, bh = 0.13 + r() * 0.2; rect(['#3f7f6a', '#e7e9ea', '#3a6fa8', '#b0413a', '#7d8f99', '#5aa37c'][r() * 6 | 0], gx, sy, bw, bh); rect('rgba(255,255,255,0.55)', gx + 0.015, sy + bh * 0.35, bw - 0.03, bh * 0.25); gx += bw + 0.025; }
+          }
+        }
+      };
       const pane = (x, m, w, h, lit) => {                               // recessed window: reveal shadow, glass with a sky gradient or a lit room, glazing bars
         rect('#efe9dc', x - 0.13, m - 0.13, w + 0.26, h + 0.3); rect('#d8d0c0', x - 0.18, m - 0.2, w + 0.36, 0.1); rect('rgba(40,30,22,0.55)', x - 0.18, m - 0.27, w + 0.36, 0.07);
         const l = g.createLinearGradient(0, y(m + h), 0, y(m)); if (lit) { l.addColorStop(0, '#ffcf85'); l.addColorStop(1, '#d98a45'); } else { l.addColorStop(0, '#56687a'); l.addColorStop(0.5, '#27343f'); l.addColorStop(1, '#141c23'); }
         g.fillStyle = l; g.fillRect(x, y(m + h), w, h);
         if (r() < 0.7) { const c = lit ? 'rgba(120,60,24,0.55)' : 'rgba(214,206,190,0.55)', cw = w * (0.18 + r() * 0.16); rect(c, x, m, cw, h); rect(c, x + w - cw, m, cw, h); }
+        if (lit === 2) goods(x, m, w, h); else if (lit) {                // a room: back wall, ceiling lamp, a picture, a plant or somebody
+          const q = r(), gl = g.createRadialGradient(x + w / 2, y(m + h * 0.8), 0.02, x + w / 2, y(m + h * 0.8), w * 0.7); gl.addColorStop(0, 'rgba(255,244,214,0.9)'); gl.addColorStop(1, 'rgba(255,220,150,0)'); g.fillStyle = gl; g.fillRect(x, y(m + h), w, h); rect('rgba(70,34,16,0.35)', x, m, w, h * 0.2);
+          if (q < 0.35) { rect('#8a4b2c', x + w * 0.56, m + h * 0.42, w * 0.2, h * 0.16); rect('#5f7d6a', x + w * 0.59, m + h * 0.44, w * 0.14, h * 0.12); } else if (q < 0.65) { rect('#6b3a22', x + w * 0.6, m, 0.16, 0.2); g.fillStyle = '#4b5a2c'; for (let k = 0; k < 6; k++) { g.beginPath(); g.ellipse(x + w * 0.6 + 0.08 + (k - 2.5) * 0.05, y(m + 0.36 + (k % 2) * 0.1), 0.045, 0.16, (k - 2.5) * 0.3, 0, 7); g.fill(); } }
+          else if (q < 0.85) { const px = x + w * (0.36 + r() * 0.2); g.fillStyle = '#5a3420'; g.beginPath(); g.arc(px, y(m + h * 0.52), 0.1, 0, 7); g.fill(); g.beginPath(); g.ellipse(px, y(m + h * 0.12), 0.21, h * 0.3, 0, 0, 7); g.fill(); }
+        }
         rect('rgba(0,0,0,0.55)', x, m + h - 0.14, w, 0.14); rect('rgba(0,0,0,0.35)', x, m, 0.07, h);
         rect('#e8e2d4', x + w / 2 - 0.03, m, 0.06, h); rect('#e8e2d4', x, m + h * 0.66, w, 0.05); keep(x - 0.18, m - 0.27, w + 0.36, h + 0.44);
       };
@@ -3142,7 +3161,7 @@ class Scenery {
       for (let c = 0; c < bays; c++) {
         const cx = (c + 0.5) * step;
         if (style === 1) {                                              // shop: glazed front, sign board
-          rect('#22272c', cx - 2.1, 0.0, 4.2, 2.75); pane(cx - 1.95, 0.55, 2.5, 2.05, true); rect('#4a3324', cx + 0.75, 0, 1.15, 2.5); rect('#ffd596', cx + 0.9, 0.9, 0.85, 1.4); rect(['#7c2b26', '#23525c'][c], cx - 2.2, 2.85, 4.4, 0.62); keep(cx - 2.2, 0, 4.4, 3.5);
+          rect('#22272c', cx - 2.1, 0.0, 4.2, 2.75); trade = (c + stories) % 3; pane(cx - 1.95, 0.55, 2.5, 2.05, 2); rect('#4a3324', cx + 0.75, 0, 1.15, 2.5); { const gl = g.createLinearGradient(0, y(2.3), 0, y(0.25)); gl.addColorStop(0, '#d9a05c'); gl.addColorStop(0.55, '#b87a40'); gl.addColorStop(1, '#6a4428'); g.fillStyle = gl; g.fillRect(cx + 0.9, y(2.3), 0.85, 2.05); } rect('#4a3324', cx + 0.9, 0.78, 0.85, 0.09); rect('#b9bdc2', cx + 0.97, 1.0, 0.035, 0.5); rect('#8e1f1c', cx + 1.08, 1.52, 0.52, 0.2); g.fillStyle = '#f7ead0'; g.font = '700 0.14px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ABIERTO', cx + 1.34, y(1.615)); rect(['#7c2b26', '#23525c'][c], cx - 2.2, 2.85, 4.4, 0.62); keep(cx - 2.2, 0, 4.4, 3.5);
           g.fillStyle = '#f7ead0'; g.font = '700 0.46px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(['PANADERÍA', 'FARMACIA', 'CAFÉ SOL'][(c + stories) % 3], cx, y(3.15));
         } else if (c === 1 || style === 2) {                            // arched doorway
           const dw = 1.35, dh = 2.35; for (const [e, col] of [[0.2, '#e9e1d1'], [0, c === 1 ? '#5b3522' : '#2b5058']]) { g.fillStyle = col; g.beginPath(); g.moveTo(cx - dw / 2 - e, y(0)); g.lineTo(cx - dw / 2 - e, y(dh)); g.arc(cx, y(dh), dw / 2 + e, Math.PI, 0); g.lineTo(cx + dw / 2 + e, y(0)); g.fill(); }
@@ -3185,7 +3204,7 @@ class Scenery {
     const mat = new THREE.MeshLambertMaterial({ map: tex, color: 0xe4e0da });
     mat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nfloat hsPl = clamp(texelColor.a * 2.0 - 1.0, 0.0, 1.0); float hsLit = smoothstep(0.26, 0.42, texelColor.r - texelColor.b) * smoothstep(0.72, 0.85, texelColor.r) * (1.0 - hsPl); diffuseColor.a = 1.0;')
       .replace('#include <color_fragment>', '#ifdef USE_COLOR\ndiffuseColor.rgb *= mix(vec3(1.0), vColor, hsPl);\n#endif')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += texelColor.rgb * hsLit * ' + (NIGHT ? '1.25' : '0.55') + ';'); };
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += texelColor.rgb * hsLit * ' + (NIGHT ? '1.05' : '0.55') + ';'); };
     mat.userData.house = mat.userData.smooth = true;
     return (memo[key] = { geo: mergeGeos(parts, true), mat });
   }
