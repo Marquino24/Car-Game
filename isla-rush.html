@@ -9191,7 +9191,7 @@ class City {
   zoneSurface(zn, x, z) {
     if (zn === 'sierra') return Sierra.surf(x, z, false);
     if (zn === 'coast') return 'sand';
-    if (zn === 'oldtown') return 'paving';
+    if (zn === 'oldtown') return z > 347 ? 'grass' : 'paving';
     if (zn === 'port') return (x > -2965 && x < -2615 && z > 465 && z < 815) || z > 830 ? 'concrete' : 'grass';
     if (zn === 'downtown' || zn === 'malecon') return 'paving';
     return 'grass';
@@ -9314,7 +9314,7 @@ class City {
     // ---- street furniture, activities, traffic routes ----
     this.activities();
     this.furniture();
-    this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens(); this.marks.funfair(); this.marks.stadium(); this.marks.woods(); this.marks.driftPark(); this.marks.meet();
+    this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens(); this.marks.funfair(); this.marks.stadium(); this.marks.woods(); this.marks.driftPark(); { const r = this.marks.r; this.marks.barrioSur(); this.marks.linearPark(); this.marks.shoreWalk(); this.marks.r = r; } this.marks.meet();
     this.trafficRoutes();
     this.sierraThings(); this.metroPiers();
   }
@@ -9440,14 +9440,14 @@ class City {
   }
 
   oldTown(pastel) {
-    const rnd = this.rnd, xs = [], zs = [];
+    let rnd = this.rnd; const xs = [], zs = [], south = this.south = [], sr = mulberry32(2101), PLOTS = ['', 'market', '', 'court', '', '', 'park', '', 'parking', 'pitch', '', 'play', '', 'garden', 'food', '', 'gardens', ''];
     for (let k = 0; k <= 9; k++) xs.push(-3000 + 60 * k);            // N-S streets −3000 … −2460
-    for (let k = 0; k <= 15; k++) zs.push(-680 + 60 * k);            // E-W streets −680 … 220
+    for (let k = 0; k <= 17; k++) zs.push(-680 + 60 * k);            // E-W streets −680 … 340 (the last two: Barrio Sur)
     const plaza = this.plaza = { x0: -2816, x1: -2644, z0: -256, z1: -144, cx: -2730, cz: -200 };
     const cath = this.cath = { x0: -2816, x1: -2644, z0: -136, z1: -84, cx: -2730, cz: -110 };
     const inSq = (x, z) => (x > plaza.x0 && x < plaza.x1 && z > plaza.z0 && z < cath.z1);
     for (const x of xs) {
-      const top = x === -2700 ? 470 : 220;                          // −2700 runs on up to the port
+      const top = x === -2700 ? 470 : 340;                          // −2700 runs on up to the port
       const pts = []; for (let z = -703; z <= top; z += 8) pts.push(x, z);
       this.roads.push({ pts, hw: 4, surf: 'tarmac', rank: 1, name: 'Old Town', closed: false, lanes: 2, kind: 'street', axis: 'ns' });
     }
@@ -9467,6 +9467,7 @@ class City {
     for (let a = 0; a < xs.length - 1; a++) for (let b = 0; b < zs.length - 1; b++) {
       const x0 = xs[a] + 6.5, x1 = xs[a + 1] - 6.5, z0 = zs[b] + 6.5, z1 = zs[b + 1] - 6.5, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
       if (inSq(cx, cz)) continue;
+      if (b >= 15) { rnd = sr; const kind = PLOTS[(b - 15) * 9 + a]; if (kind) { south.push({ x: cx, z: cz, kind }); continue; } } else rnd = this.rnd;      // (own dice: the rest of the city stays as it was)
       const side = (ax, az, bx, bz, nx, nz, dp = 12) => {             // a row of houses along one side, facing out (nx, nz)
         const len = Math.hypot(bx - ax, bz - az), n = Math.max(2, Math.round(len / (dp < 12 ? 12 : 15))), yaw = Math.atan2(nx, nz);
         for (let k = 0; k < n; k++) {
@@ -10107,15 +10108,111 @@ class Landmarks {
   }
   park() {
     this.patch(-23.5, -71, 23.5, -1, 0x6f8040); this.patch(-2, -44, 2, 0, 0xd2c7b3, 0.12); this.patch(-23.5, -24, 23.5, -20.5, 0xd2c7b3, 0.12); this.patch(-20, -17, -5, -4, 0xe0c78f, 0.12);
-    { const y = this.gy(-12, -10); this.push(M(-12, y, -10));             // playground: slide tower, swings, seesaw
-      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.box(0.14, 3.4, 0.14, a * 0.9 - 3, 0, b * 0.9, 0x2d6fb5); this.box(2, 0.12, 2, -3, 1.7, 0, 0xf2b632); this.add(new THREE.ConeGeometry(1.8, 1.1, 4), 0xd9443a, M(-3, 3.95, 0, Math.PI / 4)); this.add(new THREE.BoxGeometry(0.9, 0.08, 3.6), 0xf2b632, M(-3, 0.95, 2.6, 0, 1, 1, 1, 0.47)); for (const s of [-0.45, 0.45]) this.add(new THREE.BoxGeometry(0.07, 0.3, 3.6), 0xd9443a, M(-3 + s, 1.07, 2.6, 0, 1, 1, 1, 0.47));
-      for (const x of [1.4, 6]) for (const s of [-1, 1]) this.add(new THREE.BoxGeometry(0.12, 2.9, 0.12), 0x3c9a5f, M(x, 1.35, s * 0.7 - 1, 0, 1, 1, 1, s * -0.45)); this.box(4.8, 0.12, 0.12, 3.7, 2.55, -1, 0x3c9a5f); for (const x of [2.7, 4.6]) { this.box(0.6, 0.07, 0.3, x, 0.5, -1, 0xd9443a); for (const s of [-0.26, 0.26]) this.box(0.03, 2, 0.03, x + s, 0.55, -1, 0x3a3f45); } this.box(0.3, 0.6, 0.3, 3.6, 0, 3, 0x3a3f45); this.add(new THREE.BoxGeometry(3.4, 0.1, 0.35), 0x2d6fb5, M(3.6, 0.68, 3, 0, 1, 1, 1, 0, 0.16)); this.pop(); this.solid(2.4, 2.4, -15, -10, 4); this.post(-8.3, -11, 0.6, 3); }
+    this.playground(-12, -10);
     this.stand(-9.5, -7.5, -8, -7); this.stand(-11, -13.5, -9, -11); this.stand(-15, -5.8, -15, -8); this.stand(-6.5, -8, -9, -8);
     { const y = this.gy(13, -11); this.push(M(13, y, -11)); this.cyl(4.2, 4.2, 0.6, 0, 0, 0, 0xd8cfbf, 8); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + 0.39; this.cyl(0.12, 0.12, 3, Math.sin(a) * 3.7, 0.6, Math.cos(a) * 3.7, 0xf7f3ea, 8); } this.add(new THREE.ConeGeometry(4.9, 2, 8), 0xb8543c, M(0, 4.6, 0, 0.39)); this.cyl(4.6, 4.6, 0.2, 0, 3.5, 0, 0xf7f3ea, 8); this.ball(0.25, 0, 5.7, 0, 0xe9b44a); this.pop(); this.solid(6.4, 6.4, 13, -11, 5); }   // bandstand
     this.at2(4.8, -5.5, () => { this.box(2.4, 2.3, 1.8, 0, 0, 0, 0xf6e3bb); this.box(2.9, 0.14, 2.5, 0, 2.4, 0.2, 0xe85d75); this.quad(1.8, 1, 0, 1, 0.93, 0xffe2a8, this.glow); this.sign('HELADOS', 2.4, 0.5, 0, 2.55, 1.35, '#e85d75'); }); this.solid(2.4, 1.8, 4.8, -5.5, 3); this.stand(4.4, -3.2, 4.6, -5); this.stand(5.4, -2.9, 4.8, -5);
     for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { this.bench(s * 3.2, -8 - k * 9.5, s * -Math.PI / 2); if (k < 3) this.planter(s * 3, -12.5 - k * 9.5, 0.6); }
     this.walk(-1, -2, -1, -42, 2); this.walk(1, -4, 1, -40, 2); this.walk(-22, -22, 22, -22, 3); for (const [x, z, s] of [[-20, -30, 1], [-10, -35, 1.1], [-17, -41, 0.9], [9, -29, 1], [19, -33, 1.1], [13, -40, 0.9], [20, -5, 0.9], [-21, -2.8, 0.8], [8, -18, 0.8], [20, -18, 0.9]]) this.tree(x, z, s);
     this.court(0, -57, 0xb8613c, 0x3f6f5a);
+  }
+  /** Slide tower, swings and a seesaw. */
+  playground(px, pz) {
+    const y = this.gy(px, pz); this.push(M(px, y, pz));
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) this.box(0.14, 3.4, 0.14, a * 0.9 - 3, 0, b * 0.9, 0x2d6fb5); this.box(2, 0.12, 2, -3, 1.7, 0, 0xf2b632); this.add(new THREE.ConeGeometry(1.8, 1.1, 4), 0xd9443a, M(-3, 3.95, 0, Math.PI / 4)); this.add(new THREE.BoxGeometry(0.9, 0.08, 3.6), 0xf2b632, M(-3, 0.95, 2.6, 0, 1, 1, 1, 0.47)); for (const s of [-0.45, 0.45]) this.add(new THREE.BoxGeometry(0.07, 0.3, 3.6), 0xd9443a, M(-3 + s, 1.07, 2.6, 0, 1, 1, 1, 0.47));
+      for (const x of [1.4, 6]) for (const s of [-1, 1]) this.add(new THREE.BoxGeometry(0.12, 2.9, 0.12), 0x3c9a5f, M(x, 1.35, s * 0.7 - 1, 0, 1, 1, 1, s * -0.45)); this.box(4.8, 0.12, 0.12, 3.7, 2.55, -1, 0x3c9a5f); for (const x of [2.7, 4.6]) { this.box(0.6, 0.07, 0.3, x, 0.5, -1, 0xd9443a); for (const s of [-0.26, 0.26]) this.box(0.03, 2, 0.03, x + s, 0.55, -1, 0x3a3f45); } this.box(0.3, 0.6, 0.3, 3.6, 0, 3, 0x3a3f45); this.add(new THREE.BoxGeometry(3.4, 0.1, 0.35), 0x2d6fb5, M(3.6, 0.68, 3, 0, 1, 1, 1, 0, 0.16)); this.pop(); this.solid(2.4, 2.4, px - 3, pz, 4); this.post(px + 3.7, pz - 1, 0.6, 3);
+  }
+
+  /* ---- the green pieces: Barrio Sur's squares, the park along the highway, the sea walk and the strip under the monorail ---- */
+  /** True when nothing stands within m metres of a world point. */
+  clear(x, z, m = 1.5, road = 2.5) {
+    const C = this.city; return !C.onRoad(x, z, road) && C.coast(x, z) < -6 && !C.cols.some(c => { const dx = x - c.x, dz = z - c.z; if (Math.abs(dx) > 90 || Math.abs(dz) > 90) return false; return c.r !== undefined ? Math.hypot(dx, dz) < c.r + m : Math.abs(dx * c.c - dz * c.s) < c.hx + m && Math.abs(dx * c.s + dz * c.c) < c.hz + m; });
+  }
+  tryTree(x, z, s, palm) { const [wx, wz] = this.world(x, z); if (this.clear(wx, wz)) palm ? this.palm(x, z) : this.tree(x, z, s); }
+  lantern(x, z, yaw = 0) { const [wx, wz] = this.world(x, z); if (!this.clear(wx, wz, 0.8, 1)) return; this.city.lamps.push({ x: wx, z: wz, y: this.city.base(wx, wz), yaw: this.yaw + yaw, small: true }); this.post(x, z, 0.25, 7); }
+  hedge(x0, z0, x1, z1) { const w = Math.max(0.9, x1 - x0), d = Math.max(0.9, z1 - z0), n = Math.max(1, Math.round(Math.max(w, d) / 12)); for (let k = 0; k < n; k++) { const x = w > d ? x0 + (k + 0.5) * w / n : x0, z = w > d ? z0 : z0 + (k + 0.5) * d / n, a = w > d ? w / n : w, b = w > d ? d : d / n; this.box(a, 1.35, b, x, this.gy(x, z) - 0.3, z, k % 2 ? 0x46702f : 0x4f7a35); this.solid(a, b, x, z, 1.1); } }
+  /** A round fountain basin with a jet. */
+  basin(x, z, r = 4) { const y = this.gy(x, z); this.cyl(r, r, 0.65, x, y, z, 0xd8cfbf, 24); this.cyl(r - 0.45, r - 0.45, 0.06, x, y + 0.6, z, 0x3f93a6, 24); this.cyl(0.5, 0.35, 1.5, x, y + 0.5, z, 0xe6dfd1, 12); this.cyl(1.5, 0.5, 0.3, x, y + 1.9, z, 0xe6dfd1, 20); this.cyl(1.32, 1.32, 0.05, x, y + 2.17, z, 0x6fc0cc, 20); this.cyl(0.14, 0.05, 1.5, x, y + 2.2, z, 0xdff4f8, 8); this.ball(0.3, x, y + 3.7, z, 0xeefafc, 0.8, 8); this.post(x, z, r, 1.5); }
+  kiosk(x, z, ry, name, c) { const y = this.gy(x, z); this.push(M(x, y, z, ry)); this.box(3.4, 2.6, 2.4, 0, 0, 0, 0xf6efe0); this.box(4.1, 0.2, 3.3, 0, 2.6, 0.2, c); this.quad(2.5, 1.15, 0, 1.05, 1.23, 0xffe2a8, this.glow); this.box(2.9, 0.12, 0.55, 0, 0.92, 1.4, 0xc9bfae); this.sign(name, 3, 0.55, 0, 2.85, 1.72, '#' + c.toString(16).padStart(6, '0')); this.pop(); this.solid(3.4, 2.4, x, z, 3); const a = Math.sin(ry), b = Math.cos(ry); this.stand(x + a * 3.4 - b * 0.6, z + b * 3.4 + a * 0.6, x, z); this.stand(x + a * 3.8 + b * 0.6, z + b * 3.8 - a * 0.6, x, z); }
+  /** A van with a counter and an awning. */
+  foodVan(x, z, ry, name, c) { this.car('van', x, z, ry, c); const y = this.gy(x, z); this.push(M(x, y, z, ry)); this.add(new THREE.BoxGeometry(1.5, 0.08, 3), 0xf6efe0, M(1.65, 2.35, -0.3, 0, 1, 1, 1, 0, -0.22)); this.add(new THREE.BoxGeometry(0.06, 0.95, 2.5), 0xffe2a8, M(1.06, 1.6, -0.3), this.glow); this.box(0.5, 0.08, 2.6, 1.25, 1.08, -0.3, 0xe8e2d4); this.pop(); this.push(M(x + Math.cos(ry) * 1.1, y, z - Math.sin(ry) * 1.1, ry + Math.PI / 2)); this.sign(name, 2.8, 0.5, 0.3, 2.45, 0.05, '#' + c.toString(16).padStart(6, '0')); this.pop(); for (const q of [-0.9, 0.3]) this.stand(x + Math.cos(ry) * (3 + q * 0.4) + Math.sin(ry) * q, z - Math.sin(ry) * (3 + q * 0.4) + Math.cos(ry) * q, x, z); }
+  /** Football pitch for five-a-side, with fences behind the goals. */
+  pitch(x, z, hw, hd) {
+    for (let k = 0; k < 6; k++) this.patch(x - hw + k * hw / 3, z - hd, x - hw + (k + 1) * hw / 3, z + hd, k % 2 ? 0x647a3e : 0x73894a, 0.1); const L = (a, b, c, d) => this.patch(x + a, z + b, x + c, z + d, 0xf4f2ea, 0.13), e = 0.12;
+    L(-hw, -hd, hw, -hd + e); L(-hw, hd - e, hw, hd); L(-hw, -hd, -hw + e, hd); L(hw - e, -hd, hw, hd); L(-e / 2, -hd, e / 2, hd); this.arc2(x, z, 3.4); for (const s of [-1, 1]) { const a = Math.min(s * hw, s * (hw - 5)), b = Math.max(s * hw, s * (hw - 5)); L(a, -5, b, -5 + e); L(a, 5 - e, b, 5); L(s * (hw - 5) - e / 2, -5, s * (hw - 5) + e / 2, 5); }
+    for (const s of [-1, 1]) { const gx = x + s * (hw + 0.1), y = this.gy(gx, z); for (const q of [-1.8, 1.8]) { this.box(0.1, 2.1, 0.1, gx, y, z + q, 0xffffff); this.box(0.07, 1.4, 0.07, gx + s * 1.1, y, z + q, 0xffffff); } this.box(0.1, 0.1, 3.7, gx, y + 2.05, z, 0xffffff); for (let k = 0; k < 10; k++) this.box(0.02, 2, 0.02, gx + s * 0.9, y, z - 1.8 + k * 0.4, 0xdfe3e5); this.solid(1.2, 3.8, gx + s * 0.5, z, 2); const fx = x + s * (hw + 2.4); for (let k = 0; k <= 6; k++) this.box(0.1, 3.6, 0.1, fx, this.gy(fx, z), z - hd + k * hd / 3, 0x2f5d46); for (const h of [0.1, 1.8, 3.5]) this.box(0.06, 0.06, hd * 2, fx, y + h, z, 0x2f5d46); this.solid(0.4, hd * 2, fx, z, 3.6); }
+    for (let k = 0; k < 9; k++) this.walk(x - hw * 0.8 + (k * 5) % (hw * 1.6), z - hd * 0.7 + (k * 3) % hd, x + hw * 0.7 - (k * 7) % (hw * 1.4), z + hd * 0.7 - (k * 4) % hd);
+  }
+  arc2(x, z, r) { const n = 24, col = this.G.hex(0xf4f2ea), P = (q, a) => { const [wx, wz] = this.world(x + Math.sin(a) * q, z + Math.cos(a) * q); return [wx, this.city.base(wx, wz) + 0.13, wz]; }; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; this.G.quad(P(r - 0.12, a), P(r, a), P(r, b), P(r - 0.12, b), col); } }
+  /** Concrete skate plaza: quarter pipes at the ends, a funbox with a rail, painted ground. */
+  skate(x, z) {
+    this.patch(x - 17, z - 9, x + 17, z + 9, 0xaeb2b4, 0.1); this.patch(x - 9, z - 6, x - 2, z + 1, 0x2f8fa8, 0.12); this.patch(x + 1, z - 2, x + 10, z + 6, 0xe2703c, 0.12); const y = this.gy(x, z);
+    for (const s of [-1, 1]) { const n = 6, P = (k) => { const a = k / n * 1.35; return [s * (12.2 + Math.sin(a) * 3), 0.1 + 3 * (1 - Math.cos(a)) * 0.75]; }; for (let k = 0; k < n; k++) { const a = P(k), b = P(k + 1), T = [[[x + a[0], y + a[1], z - 7], [x + a[0], y + a[1], z + 7], [x + b[0], y + b[1], z + 7]], [[x + a[0], y + a[1], z - 7], [x + b[0], y + b[1], z + 7], [x + b[0], y + b[1], z - 7]]]; this.tris(s > 0 ? T.map(t => [t[0], t[1], t[2]]) : T.map(t => [t[0], t[2], t[1]]), 0xc9cdd0); } this.box(1.6, 1.85, 14, x + s * 15.9, y, z, 0xb9bdc0); this.box(0.1, 1, 14, x + s * 16.7, y + 1.85, z, 0x3a4046); this.solid(2.6, 14, x + s * 15.4, z, 2.6); }
+    this.box(5, 0.55, 3, x, y, z, 0xc2c6c8); this.box(6.4, 0.08, 0.08, x, y + 1.05, z, 0xe9b44a); for (const q of [-3, 3]) this.box(0.08, 1.05, 0.08, x + q, y, z, 0xe9b44a); this.solid(5, 3, x, z, 0.9); for (let k = 0; k < 4; k++) this.stand(x - 6 + k * 4.2, z - 7.6, x - 4 + k * 3, z); this.walk(x - 9, z - 3, x + 9, z - 4); this.walk(x + 9, z + 4, x - 9, z + 3);
+  }
+  barrioSur() {
+    const r = this.r = mulberry32(2102), AW = [0xd23f35, 0x2f8fa8, 0x3c9a5f, 0xe8842c], LAWN = 0x6f8040, PATH = 0xd2c7b3, CAR = 0x4a4846;
+    const K = {
+      market: () => { this.patch(-23.5, -23.5, 23.5, 23.5, 0xcdbfa6); this.block(34, 7.2, 15, 0, -13, 0xf3e3c0, 0xb5562b, 0xb0604a); this.face(0, -13, 34, 15, 'f', () => { for (const x of [-12.5, -6.3, 6.3, 12.5]) this.archWin(x, 0.9, 3.6, 4, true); this.door(0, 4, 3.8, 0x6b3a22); this.sign('MERCADO DEL SUR', 15, 1.3, 0, 5.3, 0.3, '#b5562b'); }); for (const e of ['b', 'l', 'r']) this.face(0, -13, 34, 15, e, (q) => this.row(Math.floor(q / 4), q - 1, 2, 1.7, 2.3)); this.clutter(20, 12, 6, 8, -13);
+        for (let k = 0; k < 8; k++) { const x = -17.5 + (k % 4) * 11.6, z = k < 4 ? 4 : 13; this.stall(x, z, 0, AW[k % 4]); this.stand(x - 0.7, z + 2.3, x, z); if (r() < 0.7) this.stand(x + 0.8, z + 2.6, x, z); } this.walk(-20, 8.8, 20, 8.8, 4); this.walk(20, 18.5, -20, 18.5, 3); for (const x of [-21, 21]) { this.tree(x, 20.5, 0.8); this.planter(x, 2, 0.9); } this.lantern(-8, 20.5); this.lantern(8, 20.5); },
+      court: () => { this.patch(-23.5, -23.5, 23.5, 23.5, PATH); this.court(0, -11, 0x3b6f96, 0xb8613c); this.court(0, 11.5, 0xb8613c, 0x3f6f5a); for (const s of [-1, 1]) for (const z of [-20, -11, 0, 11, 20]) { this.tree(s * 20.6, z, 0.75); if (z) this.bench(s * 18.6, z + 4, -s * Math.PI / 2); } for (const s of [-1, 1]) this.lantern(s * 18.6, 0); },
+      park: () => { this.patch(-23.5, -23.5, 23.5, 23.5, LAWN); this.patch(-23.5, -2, 23.5, 2, PATH, 0.11); this.patch(-2, -23.5, 2, 23.5, PATH, 0.11); this.arc(0, 8.5, 0, 6.2832, PATH, 0.12); this.basin(0, 0, 4.2); for (const a of [-1, 1]) for (const b of [-1, 1]) { for (const [x, z, q] of [[8, 19, 1], [18, 8.5, 1.05], [14, 15, 0.9], [20, 20, 1.1]]) this.tree(a * x, b * z, q); this.bench(a * 6.9, b * 3.9, Math.atan2(-a * 6.9, -b * 3.9)); this.planter(a * 3.4, b * 8.4, 0.85); this.hedge(a > 0 ? 4 : -21, b * 3.2, a > 0 ? 21 : -4, b * 3.2); } this.walk(-22, 1, -9, 1, 1); this.walk(-22, -1, -7, -5, 1); this.walk(1, 22, 1, 9, 2); this.walk(6, -6.5, -6, -6.5, 2); this.kiosk(-10, 9.5, Math.PI / 2 + 0.6, 'HELADOS', 0xe2475f); this.lantern(9.5, -8.5); this.lantern(-9.5, -8.5); this.lantern(3.2, 20); },
+      parking: () => { this.patch(-23.5, -23.5, 23.5, 23.5, CAR); this.parkedRow(13, -12.5, -19, 2.7, 0); this.parkedRow(13, -12.5, -6, 2.7, 0); this.parkedRow(13, -12.5, 7, 2.7, 0, 0.55); this.parkedRow(13, -12.5, 18, 2.7, 0, 0.65); for (const z of [-12.5, 0.5, 12.5]) this.tree(21.6, z, 0.75); const y = this.gy(21, -21); this.box(0.14, 4.4, 0.14, 21, y, -21, 0xe8e2d4); this.push(M(21, y, -21)); this.sign('P', 1.5, 1.5, 0, 4.3, 0.16, '#1d4f8f'); this.pop(); this.post(21, -21); this.walk(-15, 0.5, 18, 0.5, 2); this.lantern(21.5, 20); },
+      pitch: () => { this.patch(-23.5, -23.5, 23.5, 23.5, LAWN); this.pitch(0, 0, 18, 12); for (let k = 0; k < 6; k++) { this.tree(-20 + k * 8, -20.5, 0.9); this.tree(-20 + k * 8, 20.5, 0.85); } for (const x of [-9, 0, 9]) { this.bench(x, 14.6, Math.PI); this.stand(x + 2.4, 14.4, x, 0); this.stand(x + 3.4, 14.8, x, 0); } for (const x of [-14, 14]) this.lantern(x, -14.5); },
+      play: () => { this.patch(-23.5, -23.5, 23.5, 23.5, LAWN); this.patch(-18, -17, 1, 1, 0xe0c78f, 0.12); this.playground(-9, -8); this.patch(-23.5, 5, 23.5, 9, PATH, 0.11); this.patch(4, -23.5, 8, 5, PATH, 0.11); this.stand(-5, -2, -6, -6); this.stand(-13, -2.5, -11, -7); this.stand(-2, -12, -5, -9); this.stand(-3, -13, -5, -9); for (const x of [-16, -8, 0]) this.bench(x, 3, Math.PI); for (const [x, z] of [[-20, -20], [-10, -20.5], [0, -20], [12, -16], [20, -18], [14, -6], [20, 1], [-19, 14], [-8, 17], [3, 14], [13, 18], [21, 13]]) this.tree(x, z, 0.85 + r() * 0.3); this.walk(-22, 7, 22, 7, 4); this.walk(6, -22, 6, 4, 2); this.lantern(9.3, 3.8); this.lantern(-20, 3.8); this.planter(10, 11, 1); this.planter(-2, 11, 1); },
+      garden: () => { this.patch(-23.5, -23.5, 23.5, 23.5, 0xd8cdb8); for (const a of [-1, 1]) for (const b of [-1, 1]) { this.patch(a > 0 ? 6 : -21, b > 0 ? 6 : -21, a > 0 ? 21 : -6, b > 0 ? 21 : -6, LAWN, 0.11); this.tree(a * 10, b * 17, 1); this.tree(a * 18, b * 10, 0.95); this.planter(a * 7.5, b * 7.5, 1.1); this.bench(a * 13, b * 4.4, b > 0 ? Math.PI : 0); } const y = this.gy(0, 0); this.cyl(2.4, 2.2, 1.1, 0, y, 0, 0xcfc6b6, 8); for (const [h, w, c] of [[1.1, 1.5, 0xd23f35], [2.6, 1.25, 0xe8b23c], [3.85, 1, 0x2f8fa8]]) this.box(w, w, w, 0, y + h, 0, c, h); this.post(0, 0, 2.4, 5); for (const x of [-17, -11, 11, 17]) this.cafe(x, 0, AW[(x + 20) % 4 | 0]); this.kiosk(-21, 0, Math.PI / 2, 'CAFÉ', 0x5b3522); this.walk(0, -22, 4, -3, 2); this.walk(-4, 22, -4, 3, 2); this.lantern(4.6, 14); this.lantern(-4.6, -14); },
+      food: () => { this.patch(-23.5, -23.5, 23.5, 23.5, 0xbfae92); [['TACOS', 0xc98f1a], ['PIZZA', 0xb3262b], ['JUGOS', 0x3c9a5f]].forEach(([n, c], k) => this.foodVan(-17, -14 + k * 14, 0, n, c)); [['BURGER', 0x2f5f96], ['CREPAS', 0xc23a78]].forEach(([n, c], k) => this.foodVan(17, -9 + k * 16, Math.PI, n, c)); for (let k = 0; k < 9; k++) this.cafe(-6 + (k % 3) * 6, -14 + Math.floor(k / 3) * 10, AW[k % 4]); this.garland(-9, 5.4); this.garland(3, 5.4); this.garland(12, 5.4); this.walk(-11, -19, -11, 18, 3); this.walk(11, 18, 11, -19, 2); for (const s of [-1, 1]) this.tree(s * 21, 21, 0.85); },
+      gardens: () => { this.patch(-23.5, -23.5, 23.5, 23.5, 0x7c6a4a); for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) { const x = -15 + a * 15, z = -15 + b * 15; this.patch(x - 5.6, z - 5.6, x + 5.6, z + 5.6, 0x5a4630, 0.11); for (let k = 0; k < 4; k++) this.box(10.4, 0.5, 1.1, x, this.gy(x, z) - 0.05, z - 4.2 + k * 2.8, [0x4f8a3a, 0x7ba544, 0x3f6f3a, 0x8a9a3a][(a + b + k) % 4]); if ((a + b) % 2) this.stand(x + 6.6, z, x, z); } this.box(4, 2.6, 3, 21, this.gy(21, -21), -21, 0x8a5a34); this.box(4.6, 0.25, 3.6, 21, this.gy(21, -21) + 2.6, -21, 0x6b3a2a); this.solid(4, 3, 21, -21, 3); for (const z of [-7.5, 7.5]) this.walk(-21, z, 21, z, 1); for (const x of [-7.5, 7.5]) { this.tree(x, 22, 0.8); this.tree(x, -22, 0.8); } this.lantern(-22, 22); }
+    };
+    for (const q of this.city.south) this.at(q.x, q.z, 0, K[q.kind]);
+    const C = this.city; this.at(0, 0, 0, () => {
+      for (let x = -3000; x <= -2460; x += 60) for (const z of [280, 340]) if (((x + z) / 60) % 2 === 0 || z === 340) this.lantern(x + 5.6, z + 5.6, Math.PI / 4);
+      for (const z of [220, 280, 340]) for (let x = -2995; x < -2470; x += 60) { this.walk(x + 6, z + 5.2, x + 50, z + 5.2, 1); if (r() < 0.6) this.walk(x + 50, z - 5.2, x + 6, z - 5.2, 1); }
+      this.patch(-2998, 352, -2708, 355, PATH, 0.1); this.patch(-2692, 352, -2424, 355, PATH, 0.1); for (let x = -2990; x < -2436; x += 42) if (Math.abs(x + 2690) > 40) { this.walk(x, 353.5, x + 40, 353.5, 1); this.bench(x + 20, 357, Math.PI); }
+      for (let k = 0; k < 150; k++) { const x = -3005 + r() * 570, z = 360 + r() * 68; if (this.clear(x, z, 4, 5) && C.metroDist(x, z) > 9) this.tree(x, z, 0.9 + r() * 0.45); }   // the grove between the barrio and the port
+    });
+  }
+  /** Parque Lineal: lawns, courts and cafés on the south side of the highway, with a clear walk through the middle. */
+  linearPark() {
+    const r = this.r = mulberry32(2103), AW = [0xd23f35, 0x2f8fa8, 0x3c9a5f, 0xe8842c], LAWN = 0x6f8040, PATH = 0xd2c7b3;
+    const S = [[-2384, -2136, ['cars', 'play', 'court', 'plaza']], [-2104, -1957, ['skate', 'cafe', 'plaza']], [-1924, -1777, ['court', 'play', 'cafe']], [-1744, -1597, ['plaza', 'truck', 'skate']], [-1564, -1252, ['pitch', 'cafe', 'court', 'plaza', 'cars']]];
+    this.at(0, 0, 0, () => S.forEach(([x0, x1, T]) => {
+      const w = (x1 - x0) / T.length; this.patch(x0, -204, x1, -192, PATH, 0.07);
+      T.forEach((t, i) => { const a = x0 + i * w + 2, b = x0 + (i + 1) * w - 2, c = (a + b) / 2, hard = t === 'cars' || t === 'truck';
+        this.patch(a, -214, b, -205, LAWN, 0.1); this.patch(a, -191, b, -172.5, hard ? (t === 'cars' ? 0x4a4846 : 0xbfae92) : LAWN, 0.1);
+        for (let x = a + 5; x < b - 3; x += 11) { this.tree(x, -206.6, 0.95 + r() * 0.2); if (r() < 0.7) this.tree(x + 5, -212.5, 0.8 + r() * 0.3); }
+        for (let x = a + 8; x < b - 6; x += 22) { this.bench(x + 2.5, -205.2); this.stand(x + 5.2, -204.6, x + 5, -198); }
+        this.lantern(a, -204.6); this.lantern(b - w / 2, -191.6); this.walk(a, -195 - r() * 4, b, -195 - r() * 4, 2); this.walk(b, -217.5, a, -217.5, 2);
+        if (t === 'court') { this.court(c, -182, i % 2 ? 0x3b6f96 : 0xb8613c, 0x3f6f5a); for (const s of [-1, 1]) for (const z of [-188, -176]) this.tryTree(c + s * 20, z, 0.95); }
+        else if (t === 'skate') { this.skate(c, -182); for (const s of [-1, 1]) for (const z of [-188, -177]) this.tryTree(c + s * 21, z, 1); }
+        else if (t === 'pitch') { this.pitch(c, -182, 15, 8.6); for (const s of [-1, 1]) this.tryTree(c + s * 22, -182, 1.1); }
+        else if (t === 'play') { this.patch(c - 11, -190, c + 7, -175, 0xe0c78f, 0.12); this.playground(c - 2, -182); for (const [x, z] of [[-16, -188], [-17, -177], [12, -188], [17, -180], [12, -175]]) this.tree(c + x, z, 1); this.stand(c - 7, -187, c - 4, -183); this.stand(c + 5, -187.6, c + 2, -183); this.stand(c + 5.8, -187, c + 2, -183); this.bench(c - 2, -189.4); }
+        else if (t === 'plaza') { this.arc3(c, -182, 8.6, PATH); this.basin(c, -182, 4); for (const s of [-1, 1]) { this.hedge(s > 0 ? c + 11 : c - 19, -189.8, s > 0 ? c + 19 : c - 11, -189.8); this.tree(c + s * 13, -177, 1.1); this.tree(c + s * 19, -184, 0.95); this.bench(c + s * 6.6, -182, -s * Math.PI / 2); this.planter(c + s * 5.4, -189, 1); this.stand(c + s * 5, -186.5, c, -182); } }
+        else if (t === 'cafe') { this.patch(c - 15, -191, c + 15, -174, 0xcdbfa6, 0.12); this.kiosk(c, -176.5, Math.PI, 'CAFÉ DEL PARQUE', 0x2f6f5a); for (let k = 0; k < 8; k++) this.cafe(c - 12 + (k % 4) * 8, -187.5 + Math.floor(k / 4) * 5.5, AW[(k + i) % 4]); for (const s of [-1, 1]) { this.tree(c + s * 19, -187, 1); this.tree(c + s * 19, -177, 1); this.planter(c + s * 14, -176, 1); } }
+        else if (t === 'truck') { [['TACOS', 0xc98f1a], ['HELADOS', 0xe2475f], ['BURGER', 0x2f5f96]].forEach(([n, q], k) => this.foodVan(c - 13 + k * 12, -177, Math.PI / 2, n, q)); for (let k = 0; k < 4; k++) this.cafe(c - 14 + k * 9, -187, AW[k]); for (const s of [-1, 1]) this.tree(c + s * 21, -183, 1); }
+        else { const n = Math.floor((b - a - 4) / 2.7); this.parkedRow(n, a + 3.2, -176, 2.7, 0, 0.7); this.parkedRow(n, a + 3.2, -187.5, 2.7, 0, 0.6); }
+      });
+    }));
+    // the blank walls under the two ramps: painted panels and a hedge
+    const H = this.city.hwy, C = [0xe2703c, 0xf2c14e, 0x2f8fa8, 0xf4ecd8, 0xc23a5a, 0x3c9a5f]; this.at(0, 0, 0, () => { for (const [xa, xb, up] of [[H.xw, H.x0, 1], [H.xe, H.x1, 1]]) { const dir = Math.sign(xb - xa), L = Math.abs(xb - xa); for (const s of [-1, 1]) for (let d = 18; d < L - 6; d += 12) { const x = xa + dir * d, h = lerp(this.city.base(xa, H.z), H.top, (d - 6) / L) - this.city.base(x, H.z) - 1.1; if (h < 1.4) continue; const y = this.gy(x, H.z), z = H.z + s * (H.hw + 2.46), k = Math.floor(d / 12); this.box(11.6, h, 0.12, x, y, z, C[k % 6]); const q = Math.min(h * 0.42, 2.6); this.add(new THREE.CylinderGeometry(q, q, 0.1, 24), C[(k + 2) % 6], M(x - 2, y + h * 0.5, z + s * 0.08, 0, 1, 1, 1, Math.PI / 2)); this.box(1.1, h, 0.1, x + 3.6, y, z + s * 0.07, C[(k + 4) % 6]); this.box(1.1, h * 0.7, 0.1, x + 5, y, z + s * 0.07, C[(k + 1) % 6]); } } });
+  }
+  arc3(x, z, r, c) { const n = 20, col = this.G.hex(c), P = (q, a) => { const wx = x + Math.sin(a) * q, wz = z + Math.cos(a) * q; return [wx, this.city.base(wx, wz) + 0.13, wz]; }; for (let k = 0; k < n; k++) { const a = k / n * 6.2832, b = (k + 1) / n * 6.2832; this.G.quad(P(0, a), P(r, a), P(r, b), P(0, b), col); } }
+  /** The west shore beside the Old Town, and the strip under the monorail. */
+  shoreWalk() {
+    const r = this.r = mulberry32(2104), LAWN = 0x6f8040, B = JOBS.boards, near = (x, z) => B.some(b => Math.abs(b[0] - x) < 9 && Math.abs(b[1] - z) < 16);
+    this.at(0, 0, 0, () => {
+      for (let z = -680; z < 340; z += 60) {
+        this.patch(-3031, z + 8, -3017, z + 52, LAWN, 0.1); for (const q of [13, 30, 47]) if (!near(-3024, z + q)) { this.tryTree(-3029, z + q, 1, true); this.tryTree(-3019.5, z + q + 6, 0.9); }
+        if (!near(-3024, z + 22)) { this.bench(-3024, z + 22, -Math.PI / 2); this.stand(-3026, z + 25, -3060, z + 25); } if (!near(-3024, z + 40)) this.planter(-3024, z + 40, 1); this.lantern(-3015.4, z + 30); this.walk(-3013, z, -3013, z + 58, 2); this.walk(-3034, z + 58, -3034, z, 1);
+        // the strip under the monorail; straight across from the highway ramp it stays open, so you can take a run at it
+        const a = z + 7, b = z + 53, run = z === -200, put = (q, f) => { if (!run || Math.abs(a + q + 160) > 11) f(a + q); };
+        if (run) { this.patch(-2451, a, -2433, -171, LAWN, 0.1); this.patch(-2451, -149, -2433, b, LAWN, 0.1); } else this.patch(-2451, a, -2433, b, LAWN, 0.1);
+        for (const q of [6, 17, 28, 39]) { put(q, (zz) => this.tryTree(-2448, zz, 0.95 + r() * 0.2)); put(q + 5, (zz) => { if (!near(-2437, zz)) this.tryTree(-2436.5, zz, 0.8 + r() * 0.2); }); }
+        put(11, (zz) => { this.bench(-2442, zz, Math.PI / 2); this.stand(-2443, zz + 3, -2441, zz + 4); this.stand(-2441.6, zz + 4.2, -2443, zz + 3); }); put(23, (zz) => this.planter(-2442, zz, 0.9)); put(34, (zz) => this.bench(-2442, zz, Math.PI / 2)); this.walk(-2431.6, a, -2431.6, b, 1);
+      }
+      // the corner where the ring road leaves Downtown
+      const G = (x, z) => this.city.zone(x, z) === 'downtown' && this.clear(x, z, 4.5, 6); for (let x = -1414; x < -1236; x += 9) for (let z = 262; z < 330; z += 9) if (G(x + 4.5, z + 4.5)) { this.patch(x, z, x + 9.02, z + 9.02, LAWN, 0.1); { const R = this.city.ring.pts; let d = 99; for (let k = 0; k < R.length; k += 2) d = Math.min(d, Math.hypot(R[k] - x - 4.5, R[k + 1] - z - 4.5)); if (d < 30) continue; } /* (run-off: the ring road bends here at full speed) */ if (r() < 0.3) this.tree(x + 2 + r() * 5, z + 2 + r() * 5, 0.95 + r() * 0.35); else if (r() < 0.1) this.bench(x + 4.5, z + 4.5, r() * 6); }
+    });
   }
   at2(x, z, fn) { this.push(M(x, this.gy(x, z), z)); fn(); this.pop(); }
   market() {
@@ -10474,7 +10571,7 @@ class Landmarks {
     const byType = {}; for (const c of this.cars) (byType[c.type] || (byType[c.type] = [])).push(c);
     const col = new THREE.Color(), cell = (geo, mat, list, f, cast) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((q, i) => { const [mm, c] = f(q); m.setMatrixAt(i, mm); m.setColorAt(i, col.setHex(c)); }); const b = new THREE.Box3(), v = new THREE.Vector3(); list.forEach((q, i) => b.expandByPoint(v.setFromMatrixPosition(f(q)[0]))); m.geometry = new THREE.BufferGeometry(); for (const k in geo.attributes) m.geometry.setAttribute(k, geo.attributes[k]); m.geometry.setIndex(geo.index); m.geometry.boundingSphere = b.getBoundingSphere(new THREE.Sphere()); m.geometry.boundingSphere.radius += 14; m.frustumCulled = true; m.castShadow = cast && sh; m.receiveShadow = false; group.add(m); return m; };
     // one mesh per 120 m block: only the blocks that are near and in view are drawn
-    this.nearMeshes = []; const inst = (geo, mat, all, f, cast, range) => { const B = {}; for (const q of all) { const e = f(q)[0].elements, k = Math.floor(e[12] / 120) + ',' + Math.floor(e[14] / 120); (B[k] || (B[k] = [])).push(q); } for (const k in B) this.nearMeshes.push([cell(geo, mat, B[k], f, cast), range]); };
+    this.nearMeshes = []; const inst = (geo, mat, all, f, cast, range, from = -1e9) => { const B = {}; for (const q of all) { const e = f(q)[0].elements, k = Math.floor(e[12] / 120) + ',' + Math.floor(e[14] / 120); (B[k] || (B[k] = [])).push(q); } for (const k in B) this.nearMeshes.push([cell(geo, mat, B[k], f, cast), range, from]); };
     // wall lanterns in the Old Town: on brackets at the corner of every other house that looks onto a street
     { const LN = this.lanterns = [], B = (w, h, d) => new THREE.BoxGeometry(w, h, d); let n = 0;
       for (const b of this.city.buildings) if (b.noCollider && this.city.zone(b.x, b.z) === 'oldtown') {
@@ -10484,10 +10581,12 @@ class Landmarks {
       const geo = mergeGeos([[B(0.1, 0.34, 0.05), 0x1e2124, M(0, 0.3, 0.02)], [B(0.045, 0.045, 0.56), 0x1e2124, M(0, 0.42, 0.28)], [B(0.03, 0.03, 0.42), 0x1e2124, M(0, 0.27, 0.2, 0, 1, 1, 1, -0.75)], [new THREE.CylinderGeometry(0.05, 0.19, 0.13, 6), 0x1e2124, M(0, 0.31, 0.56)], [new THREE.CylinderGeometry(0.15, 0.1, 0.32, 6), NIGHT ? 0xfff2cc : 0xd9c48c, M(0, 0.09, 0.56)], [new THREE.CylinderGeometry(0.11, 0.06, 0.06, 6), 0x1e2124, M(0, -0.1, 0.56)]]);
       const lm = new THREE.MeshLambertMaterial({ vertexColors: true }); inst(geo, lm, LN, (q) => [M(q[0], q[1], q[2], q[3]), 0xffffff], false, 170);
       // over the crossings that have no lamp post: a lantern on a wire from corner to corner
-      const HL = this.hanging = [], C = this.city, pl = C.plaza, drop = 0.75, half = 9.3; for (let x = -2940; x <= -2520; x += 60) for (let z = -620; z <= 160; z += 60) if (((x + z) / 60) % 2 && !(x > pl.x0 - 8 && x < pl.x1 + 8 && z < C.cath.z1 + 8)) HL.push([x, C.base(x, z) + 6.3, z]);
+      const HL = this.hanging = [], C = this.city, pl = C.plaza, drop = 0.75, half = 9.3; for (let x = -2940; x <= -2520; x += 60) for (let z = -620; z <= 280; z += 60) if (((x + z) / 60) % 2 && !(x > pl.x0 - 8 && x < pl.x1 + 8 && z < C.cath.z1 + 8)) HL.push([x, C.base(x, z) + 6.3, z]);
       const sl = Math.hypot(half, drop), an = Math.atan2(drop, half); inst(mergeGeos([[B(0.03, 0.03, sl), 0x15171a, M(0, 0, half / 2, 0, 1, 1, 1, -an)], [B(0.03, 0.03, sl), 0x15171a, M(0, 0, -half / 2, 0, 1, 1, 1, an)], [B(0.04, 0.5, 0.04), 0x15171a, M(0, -0.6, 0)], [new THREE.ConeGeometry(0.42, 0.26, 10, 1, true), 0x24332e, M(0, -0.86, 0)], [new THREE.CylinderGeometry(0.2, 0.15, 0.24, 8), NIGHT ? 0xfff2cc : 0xd9c48c, M(0, -1.06, 0)]]), lm, HL, (q) => [M(q[0], q[1], q[2], Math.PI / 4), 0xffffff], false, 200); }
     for (const t in byType) inst(CarShell.simple(t), CarShell.streetMat(t), byType[t], (c) => [M(c.x, c.y, c.z, c.yaw), c.c], true, 230);
-    const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.sway = true; const r = mulberry32(5); this.trees.forEach(t => { t[3] = r() * 6.28; t[4] = 0.9 + r() * 0.2; }); [0, 1].forEach(k => inst(Scenery.leafyGeo(k ? 23 : 11, 0.85, QUALITY_NAME === 'low' ? 0 : 480), tm, this.trees.filter((t, i) => i % 2 === k), (t) => [M(t[0], this.city.base(t[0], t[1]) - 0.1, t[1], t[3], t[2] * 0.95 * t[4]), 0xffffff], true, 420));
+    const tm = new THREE.MeshLambertMaterial({ vertexColors: true }); tm.userData.sway = true; const r = mulberry32(5); this.trees.forEach(t => { t[3] = r() * 6.28; t[4] = 0.9 + r() * 0.2; }); const lo = QUALITY_NAME === 'low', T = (t) => [M(t[0], this.city.base(t[0], t[1]) - 0.1, t[1], t[3], t[2] * 0.95 * t[4]), 0xffffff];
+    // (the single leaves only on the trees within a block or so; further off the same crown without them)
+    for (const k of [0, 1]) { const L = this.trees.filter((t, i) => i % 2 === k), S = k ? 23 : 11; if (!lo) inst(Scenery.leafyGeo(S, 0.85, 480), tm, L, T, true, 75); inst(Scenery.leafyGeo(S, 0.85, 0), tm, L, T, true, 420, lo ? undefined : 75); }
     this.water(group); this.crowd(group);
   }
   /** Pool, falling sheets and jets: moving streaks from the shared noise texture. */
@@ -11646,7 +11745,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
     if (this.Q.carReflections || !this.group.visible) return;
     const p = cam.position, e = cam.matrixWorld.elements, L = this.cullKey, fx = -e[8], fy = -e[9], fz = -e[10];
     for (const m of this.city.marks.crowdMeshes) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < 260; }
-    for (const [m, range] of this.city.marks.nearMeshes) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < range; }
+    for (const [m, range, from] of this.city.marks.nearMeshes) { const s = m.geometry.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius; m.visible = d < range && d >= from; }
     if (L && Math.abs(L[0] - p.x) + Math.abs(L[1] - p.y) + Math.abs(L[2] - p.z) < 5 && L[3] * fx + L[4] * fy + L[5] * fz > 0.9994 && L[6] === cam.fov) return;
     this.cullKey = [p.x, p.y, p.z, fx, fy, fz, cam.fov];
     const F = (this._f || (this._f = new THREE.Frustum())).setFromProjectionMatrix((this._m4 || (this._m4 = new THREE.Matrix4())).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)).planes;
@@ -13913,7 +14012,7 @@ class CityJobs {
   }
   routeLine() { const j = this.job, M = this.g.cityMap, R = [], q = {}; for (let d = j.d + 4; d < Math.min(j.L.len, j.d + (j.L.loop ? Math.min(900, j.L.lap - 40) : 1e9)); d += 12) { j.L.at(d, q); R.push([q.x, q.z]); } if (!R.length) R.push(M.pin); M.route = R; M.left = Math.max(0, j.L.len - j.d); }
   makeRivals(j) {
-    const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = g.career.names(3) || DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.k);
+    const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = g.career.names(3) || DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.hy ? P.k * 0.965 : P.k);
     const duel = j.def.duel, F = j.def.league ? j.def.field : null; if (F) F.forEach((q, i) => { pool[i] = q.car; cols[i] = q.col; names[i] = q.name; }); if (duel) { pool[0] = duel.car; cols[0] = duel.col; names[0] = duel.name; }
     j.prof = prof.V; j.rivals = (duel ? [[j.d, -2.4, duel.k]] : F ? F.map((q, i) => [[22, 2.4], [22, -2.4], [13, 2.4], [13, -2.4], [4, -2.4]][i].concat(q.k)) : [[13, 2.4, 0.95], [13, -2.4, 0.915], [4, -2.4, 0.88]]).map(([d, off, k], i) => {
       k *= { easy: 0.88, normal: 1, hard: 1.09 }[g.career.active ? g.career.cup.diff : Settings.data.difficulty] || 1;
