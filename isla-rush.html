@@ -137,7 +137,7 @@
   #job i { display: none; width: 170px; height: 6px; margin: 6px auto 0; background: rgba(255, 243, 223, .2); overflow: hidden; } #job.bar i { display: block; } #job u { display: block; height: 100%; background: #5bea8b; transform-origin: 0 50%; } #job.warn b { color: #ff8a80; } #job.warn u { background: #ff5a4a; }
   #wanted.on ~ #job { top: calc(88px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast { top: calc(122px + var(--st)); } #job.on ~ #zoneBox { top: calc(122px + var(--st)); }
   @media (max-width: 1000px) { #job { padding: 4px 22px 6px; min-width: 150px; } #job small, #job span { font-size: 14px; } #job b { font-size: 25px; } #job i { width: 120px; height: 5px; margin-top: 4px; } }
-  @media (max-width: 560px) and (orientation: portrait) { #job { left: calc(8px + var(--sl)); top: calc(96px + var(--st)); transform: translate(-16px, 0); text-align: left; padding: 5px 24px 7px 10px; background: linear-gradient(90deg, rgba(var(--ink-r), .7) 60%, transparent); } #job.on { transform: none; } #job i { margin-left: 0; } #wanted.on ~ #job { top: calc(150px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast, #job.on ~ #zoneBox { top: calc(190px + var(--st)); } }
+  @media (max-width: 560px) and (orientation: portrait) { #job { left: calc(8px + var(--sl)); top: calc(110px + var(--st)); transform: translate(-16px, 0); text-align: left; padding: 5px 24px 7px 10px; background: linear-gradient(90deg, rgba(var(--ink-r), .7) 60%, transparent); } #job.on { transform: none; } #job i { margin-left: 0; } #wanted.on ~ #job { top: calc(164px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast, #job.on ~ #zoneBox { top: calc(204px + var(--st)); } }
   #zoneBox { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); text-align: center; display: none; padding: 5px 26px 8px; background: rgba(var(--ink-r), .62); }
   body.inzone #zoneBox { display: block; }
   #zoneBox small { display: block; font-size: 17px; }
@@ -310,7 +310,9 @@
   body.freeroam:not(.in-menu) #minimap { pointer-events: auto; cursor: pointer; touch-action: none; }
   #maprec { width: 300px; font-size: 18px; margin: 0; }
   #maprec div { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px solid var(--line); }
-  #maprec b { white-space: nowrap; }
+  #maprec b { white-space: nowrap; } .maplegend { display: flex; flex-wrap: wrap; gap: 5px 14px; margin: 0 0 10px; font-size: 17px; } .maplegend span { display: inline-flex; align-items: center; gap: 6px; } .maplegend i { width: 20px; height: 20px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font: 700 14px/1 var(--face); color: #fff; box-shadow: 0 0 0 1.5px #fff; }
+  #touchhelp { display: none; margin: 0 0 14px; } body.touch #touchhelp { display: block; } #touchhelp div { display: grid; grid-template-columns: 128px 1fr; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 19px; line-height: 1.2; } #touchhelp b { color: var(--sun); }
+  body.onride #touch .tbtn:not(#t-pause):not(#t-reset) { display: none; }
   #menu #scr-photo { pointer-events: none; align-items: flex-end; justify-content: flex-start; background: none; padding: calc(18px + var(--st)) calc(18px + var(--sr)) 0 calc(18px + var(--sl)); }
   #scr-photo .photo-panel { pointer-events: auto; width: min(400px, 100%); padding: 14px 14px 16px; background: rgba(var(--ink-r), .82); }
   #scr-photo .mtitle { font-size: 34px; margin: 0 12px 6px; } #scr-photo .opt { min-height: 40px; } #scr-photo .bar { width: 70px; } #scr-photo .val { min-width: 62px; }
@@ -410,6 +412,7 @@
     .opt .bar { width: 58px; } .opt .val { min-width: 76px; font-size: 19px; } .opt .lbl { font-size: 19px; } .opt { padding: 4px 8px; gap: 8px; }
     .mapwrap { flex-direction: column; gap: 12px; flex: 1 1 auto; } #mapcv { flex: 1 1 60%; height: auto; } #maprec { width: auto; flex: 0 1 34%; }
     .row .mbtn, .row .mbtn.focus { font-size: 22px; }
+    #scr-select .wallet { left: auto; right: calc(var(--pad) + var(--sr)); transform: none; top: calc(14px + var(--st)); font-size: 26px; }
     .sel-head h2 { font-size: 21vw; } .sel-head p { font-size: 20px; margin-top: 8px; } .sel-head > .arrow { top: 42%; width: 48px; height: 72px; }
     .stats { top: auto; bottom: calc(190px + var(--sb)); left: calc(var(--pad) + var(--sl)); width: auto; grid-template-columns: 104px 1fr; align-items: center; gap: 5px 12px; } .stats .segs { margin: 0; } .stats b { font-size: 18px; }
     .sel-bottom { bottom: calc(20px + var(--sb)); flex-wrap: wrap; justify-content: center; } .trans-row { width: 100%; order: -1; } .swatches { order: -2; }
@@ -632,7 +635,7 @@
 
   <div class="screen shade" id="scr-controls" data-back="back">
     <h2 class="mtitle">Controls</h2>
-    <div class="panelx scroll"><div class="rhead"><span>Action</span><span>Keyboard</span><span id="rhead-pad">Controller</span></div><div id="remap"></div>
+    <div class="panelx scroll"><div id="touchhelp"><div><b>&#9664; &#9654;</b><span>Steer</span></div><div><b>Gas</b><span>Go faster</span></div><div><b>Brake</b><span>Slow down. Keep holding to reverse</span></div><div><b>Handbrake</b><span>Hold it in a corner to slide</span></div><div><b>Nitro</b><span>Hold for a boost. Drifting fills the bar</span></div><div><b>Horn</b><span>People and traffic react</span></div><div><b>Cam</b><span>Next camera, cockpit included</span></div><div><b>Reset</b><span>Back on the road, or off a ride</span></div><div><b>Round map</b><span>In the city: tap it for the full map and fast travel</span></div></div><div class="rhead"><span>Action</span><span>Keyboard</span><span id="rhead-pad">Controller</span></div><div id="remap"></div>
       <p class="note" id="remap-note"></p></div>
     <div class="mbtns row"><button class="mbtn" data-nav data-act="defaults">Reset to default</button><button class="mbtn" data-nav data-act="back">Back</button></div>
   </div>
@@ -7087,6 +7090,7 @@ class Menu {
     rows.forEach((r, k) => r.classList.toggle('focus', k === this.focus));
     if (this.name === 'controls') this.markBindCol();
     if ((this.name === 'controls' || this.name === 'settings' || this.name === 'adv' || this.name === 'garage') && rows[this.focus].scrollIntoView) rows[this.focus].scrollIntoView({ block: 'nearest' });
+    if (this.name === 'controls' && this.focus === 0) { const t = document.getElementById('touchhelp'); if (t && t.offsetHeight) t.parentNode.scrollTop = 0; }      // the touch buttons come first
   }
 
   move(d) { const n = this.rows().length; if (n) { this.setFocus((this.focus + d + n) % n); this.g.sound.ui('move'); } }
@@ -7176,7 +7180,12 @@ class Menu {
       case 'change': g.toCarSelect(); break;
       case 'resume': g.setPaused(false); break;
       case 'leavejob': g.setPaused(false); g.jobs.stop('JOB LEFT', ''); break;
-      case 'restart': g.setPaused(false); g.restartRace(); break;
+      case 'restart': {
+        g.setPaused(false); const C = g.career, j = g.freeOn ? g.jobs.job : null;
+        if (C.active && C.done) C.toCup(); else if (C.active) C.go();                                    // the same event of the cup again
+        else if (j && j.mark) { g.jobs.stop(); g.jobs.start(j.mark); } else g.restartRace();
+        break;
+      }
       case 'quit': g.toMainMenu(); break;
       case 'hid': this.enableHid(gesture); break;
       case 'map': this.show('map'); break;
@@ -13167,12 +13176,12 @@ class CityMap {
     const text = (t, x, z, px, col, al = 'center', dx = 0) => { g.font = `italic 700 ${px * dpr}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.textAlign = al; g.textBaseline = 'middle'; g.lineWidth = 3.5 * dpr; g.strokeStyle = 'rgba(15,25,32,.85)'; g.strokeText(t, X(x) + dx * dpr, Z(z)); g.fillStyle = col; g.fillText(t, X(x) + dx * dpr, Z(z)); };
     const chip = (x, z, col, ch, rad = 10) => { g.fillStyle = col; g.strokeStyle = '#fff'; g.lineWidth = 2 * dpr; g.beginPath(); g.arc(X(x), Z(z), rad * dpr, 0, 6.283); g.fill(); g.stroke(); if (ch) { g.font = `700 ${rad * 1.35 * dpr}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(ch, X(x), Z(z) + 0.5 * dpr); } };
     const near = v.k > 0.36;
-    for (const [n, x, z] of [['Old Town', -2880, 60], ['Downtown', -1850, -80], ['Port', -2850, 560], ['Funfair', -2200, 640], ['Stadium', -1745, 670], ['North side', -2010, 380], ['Race circuit', (this.T.X[0] + 380), 60], ['Malecón', -2050, -770], ['Sierra Blanca', -1990, 1950]]) text(n, x, z, near ? 26 : 20, '#fff3df');
     for (const [n, x, z, col, ch] of this.places()) { if (!near && v.k < 0.2) continue; chip(x, z, col, ch, near ? 10 : 7); if (v.k > 0.5) text(n, x, z, 15, '#fff', 'left', 14); }
     for (const t of C.traps) { chip(t.x, t.z, '#ff7a1a', '', 5); if (v.k > 0.5) text('Speed trap', t.x, t.z, 13, '#ffcf9f', 'left', 9); }
     for (const q of C.zones) { const [x, zz] = q.circle ? q.circle : [(q.rect.x0 + q.rect.x1) / 2, (q.rect.z0 + q.rect.z1) / 2]; chip(x, zz, '#ff5ad1', '', 5); if (v.k > 0.5) text('Drift zone', x, zz, 13, '#ffc4ee', 'left', 9); }
     for (const j of C.jumps.concat(C.bridge.leaves[0])) { chip(j.ax, j.az, '#f2c230', '', 5); if (v.k > 0.5) text(j.leaf ? 'Drawbridge' : 'Jump', j.ax, j.az, 13, '#ffe9a0', 'left', 9); }
-    if (this.game.jobs && this.game.jobs.marks) for (const m of this.game.jobs.marks) { chip(m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0'), JOBS.letter[m.kind], near ? 11 : 8); if (v.k > 0.5) text(m.name, m.x, m.z, 15, '#fff', 'left', 15); }
+    if (this.game.jobs && this.game.jobs.marks) for (const m of this.game.jobs.marks) { if (v.k < 0.2 && m.kind === 'ride' && m.id !== 'wheel') continue; chip(m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0'), JOBS.letter[m.kind], near ? 11 : 8); if (v.k > 0.5) text(m.name, m.x, m.z, 15, '#fff', 'left', 15); }
+    for (const [n, x, z] of [['Old Town', -2880, 60], ['Downtown', -1850, -80], ['Port', -2850, 560], ['Funfair', -2200, near ? 490 : 540], ['Stadium', -1745, near ? 610 : 800], ['North side', -2010, near ? 380 : 330], ['Race circuit', (this.T.X[0] + 380), 60], ['Malecón', -2050, -770], ['Sierra Blanca', -1990, 1950]]) text(n, x, z, near ? 26 : 18, '#fff3df');
     if (this.pin) { const x = X(this.pin[0]), y = Z(this.pin[1]), d = dpr; g.fillStyle = '#c04dff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * d; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4 * d, y - 12 * d, x - 13 * d, y - 16 * d, x - 13 * d, y - 25 * d); g.arc(x, y - 25 * d, 13 * d, Math.PI, 0); g.bezierCurveTo(x + 13 * d, y - 16 * d, x + 4 * d, y - 12 * d, x, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 25 * d, 5 * d, 0, 6.283); g.fill(); }
     g.save(); g.translate(X(s.x), Z(s.z)); g.rotate(Math.atan2(Math.cos(s.h), Math.sin(s.h))); g.fillStyle = '#ff9a2e'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.moveTo(15 * dpr, 0); g.lineTo(-10 * dpr, 10 * dpr); g.lineTo(-5 * dpr, 0); g.lineTo(-10 * dpr, -10 * dpr); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
@@ -13539,7 +13548,7 @@ class CityJobs {
   askQuit() { if (!this.job) return; if (this.quitT > 0) this.stop('JOB LEFT', ''); else { this.quitT = 3; this.g.hud.toast('Tap again to leave ' + (this.job.kind === 'race' ? 'the race' : this.job.kind === 'ride' ? 'the ride' : 'the job'), 2.6); } }
   /* ---------- running ---------- */
   stop(title = null, sub = '', cls = 'lost') {
-    const j = this.job; if (!j) return; this.job = null; this.cool = 4; this.arrow.visible = false; this.target.root.visible = false; this.hide(); document.body.classList.remove('onjob'); this.g.cityMap.clearPin();
+    const j = this.job; if (!j) return; this.job = null; this.cool = 4; this.arrow.visible = false; this.target.root.visible = false; this.hide(); document.body.classList.remove('onjob', 'onride'); this.g.cityMap.clearPin();
     if (j.kind === 'ride') { this.rode = true; this.g.cameraRig.snap(this.g.car); this.g.camera.up.set(0, 1, 0); }
     if (j.rivals) this.dropRivals(j); if (j.dens !== undefined) this.g.traffic.setDensity(Settings.data.traffic);
     if (title) { this.g.hud.popup(title, sub, cls); this.g.sound.ui(cls === 'lost' ? 'lost' : 'tier2'); }
@@ -13548,11 +13557,12 @@ class CityJobs {
   show(on) { if (this.group) this.group.visible = on; }
   start(m) {
     const k = m.kind; this.quitT = 0; document.body.classList.add('onjob'); this.g.sound.ui('select');
-    if (k === 'ride') { const f = this.g.cityView.fields; this.job = { kind: k, id: m.id, name: m.name, t: 0, fields: f }; f.board(this.job); }
+    if (k === 'ride') { document.body.classList.add('onride'); const f = this.g.cityView.fields; this.job = { kind: k, id: m.id, name: m.name, t: 0, fields: f }; f.board(this.job); }
     else if (k === 'taxi') { this.job = { kind: k, streak: 0, sum: 0, fares: 0, phase: 'ride' }; this.ride(m.x, m.z); }
     else if (k === 'drop') this.startDrop(m);
     else if (k === 'drift') this.startDrift(m);
     else this.startRun(m);
+    if (this.job) this.job.mark = m;                                 // for Restart
   }
   road(x0, z0, x1, z1) { const p = this.g.cityMap.find(x0, z0, x1, z1); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
   snap(x, z) { const M = this.g.cityMap, n = M.nearest(x, z), G = M.graph(); return [G.X[n], G.Z[n]]; }
@@ -13861,6 +13871,7 @@ class Minimap {
   }
   resize() {
     const r = this.cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.stale = !r.width; if (this.stale && this.w) return;      // hidden just now (paused): measure again when it is back
     this.w = Math.max(1, Math.round(r.width * dpr)); this.h = Math.max(1, Math.round(r.height * dpr));
     this.cv.width = this.w; this.cv.height = this.h;
     const b = this.b, pad = 8 * dpr, sc = Math.min((this.w - pad * 2) / (b.x1 - b.x0), (this.h - pad * 2) / (b.z1 - b.z0));
@@ -14319,7 +14330,7 @@ class Game {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     if (this.post) this.post.setSize();
     if (this.ocean) { const v = this.renderer.getDrawingBufferSize(new THREE.Vector2()); this.ocean.setSize(v.x, v.y); }
-    this.minimap.resize();
+    this.minimap.resize(); if (this.menu && this.menu.name === 'map') this.cityMap.drawFull();
   }
 
   /** Extreme, every rendered frame: shared shader clocks + switches, shadow cascades, grass, lamp light, sea reflection. */
@@ -14589,7 +14600,7 @@ class Game {
     const C = CONFIG.city.spawns, sp = [{ name: 'Circuit start', x: this.track.X[0], z: this.track.Z[0] }];
     for (const k in C) sp.push({ name: C[k].name, x: C[k].at[0], z: C[k].at[1] });
     requestAnimationFrame(() => this.cityMap.openFull(this.car, sp)); this.routeNote();
-    const box = document.getElementById('maprec'); box.innerHTML = '<p class="note" style="margin:0 0 6px">Records</p>';
+    const box = document.getElementById('maprec'); box.innerHTML = '<p class="maplegend">' + ['race', 'sprint', 'taxi', 'drop', 'ride', 'drift'].map(k => `<span><i style="background:#${JOBS.colors[k].toString(16).padStart(6, '0')}">${JOBS.letter[k]}</i>${{ race: 'Race', sprint: 'Sprint', taxi: 'Taxi', drop: 'Delivery', ride: 'Ride', drift: 'Drift show' }[k]}</span>`).join('') + '</p><p class="note" style="margin:0 0 6px">Records</p>';
     for (const [a, b] of this.jobs.summary().concat(this.activities.summary())) { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b; d.append(x, y); box.append(d); }
   }
 
@@ -15109,6 +15120,7 @@ class Game {
       if (this.race) for (const r of this.race.racers) if (r.ai) r.car.updateVisual(alpha, live);
       this.driveFx.update(live, this); if (live > 0 && this.intro <= 0 && this.countdown <= 0) this.replay.record(live);
       if (this.intro > 0 && this.race) this.introCamera(dt); else if (this.freeOn && this.jobs.job && this.jobs.job.kind === 'ride') this.cityView.fields.view(this.jobs.job, this.camera); else this.cameraRig.update(live, this.car);
+      if (this.minimap.stale) this.minimap.resize();
       if (this.race) { this.updateTags(); this.minimap.draw(this.race.racers); }
       if (this.trial) this.trial.frame(Settings.data.ghost === 'on');
       if (this.freeOn) {                                            // city: stream the near chunks, lights, props, traffic, minimap
