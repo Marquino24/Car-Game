@@ -99,7 +99,7 @@
   #split small { display: block; font: 600 20px/1.2 var(--face); color: var(--cream); }
   #split.show { opacity: 1; } #split.ahead { color: #5bea8b; } #split.behind { color: #ff6d5e; } #split.even { color: var(--cream); } #split.purple small { color: #dba2ff; }
   body:not(.trial) .tt-only { display: none; }
-  body:not(.freeroam) .fr-only { display: none; }
+  body:not(.freeroam) .fr-only, body:not(.onjob) .job-only { display: none; }
 
   #banner { position: absolute; top: 27%; left: 50%; transform: translateX(-50%); font: italic 900 46px/1 var(--face); text-align: center; white-space: nowrap; opacity: 0; transition: opacity .35s; }
   #banner.show { opacity: 1; }
@@ -131,6 +131,12 @@
   #dpop.t0 { font-size: 28px; } #dpop.t1 { color: #ffe08a; } #dpop.t2 { color: #ffa53d; } #dpop.t3 { color: #ff6ed8; } #dpop.perfect { color: #6fe39a; } #dpop.lost { color: #ff6d5e; }
   @keyframes dpop { 0% { opacity: 0; transform: translate(-50%, 14px) scale(.8); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.1); }
     22% { transform: translate(-50%, 0) scale(1); } 75% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -20px); } }
+  #job { position: absolute; left: 50%; top: calc(14px + var(--st)); transform: translate(-50%, -16px); min-width: 210px; text-align: center; padding: 6px 30px 9px; opacity: 0; transition: opacity .25s, transform .25s; background: linear-gradient(90deg, transparent, rgba(var(--ink-r), .66) 16%, rgba(var(--ink-r), .66) 84%, transparent); }
+  #job.on { opacity: 1; transform: translate(-50%, 0); } body.onjob #job { pointer-events: auto; cursor: pointer; }
+  #job small { display: block; font: 700 17px/1.1 var(--face); color: var(--sun); white-space: nowrap; } #job b { display: block; font: italic 900 34px/1 var(--face); margin: 2px 0; white-space: nowrap; } #job b:empty { display: none; } #job span { display: block; font: 600 17px/1.15 var(--face); white-space: nowrap; }
+  #job i { display: none; width: 170px; height: 6px; margin: 6px auto 0; background: rgba(255, 243, 223, .2); overflow: hidden; } #job.bar i { display: block; } #job u { display: block; height: 100%; background: #5bea8b; transform-origin: 0 50%; } #job.warn b { color: #ff8a80; } #job.warn u { background: #ff5a4a; }
+  #wanted.on ~ #job { top: calc(88px + var(--st)); } #job.on ~ #toast, body.touch #job.on ~ #toast { top: calc(122px + var(--st)); } #job.on ~ #zoneBox { top: calc(122px + var(--st)); }
+  @media (max-width: 1000px) { #job { padding: 4px 22px 6px; min-width: 150px; } #job small, #job span { font-size: 14px; } #job b { font-size: 25px; } #job i { width: 120px; height: 5px; margin-top: 4px; } }
   #zoneBox { position: absolute; left: 50%; top: calc(64px + var(--st)); transform: translateX(-50%); text-align: center; display: none; padding: 5px 26px 8px; background: rgba(var(--ink-r), .62); }
   body.inzone #zoneBox { display: block; }
   #zoneBox small { display: block; font-size: 17px; }
@@ -423,6 +429,7 @@
   <canvas id="minimap"></canvas>
   <div id="split"></div>
   <div id="wanted"><div><i></i><i></i><i></i><i></i><i></i></div><small></small><p><b></b></p></div>
+  <div id="job"><small></small><b></b><span></span><i><u></u></i></div>
   <div id="zoneBox"><small>Drift zone</small><span id="zonePts">0</span></div>
   <div id="wrongWay">Wrong way</div>
   <div id="draft">Slipstream</div>
@@ -590,6 +597,7 @@
       <button class="mbtn" data-nav data-act="resume">Resume</button>
       <button class="mbtn fr-only" data-nav data-act="map">Map</button>
       <button class="mbtn fr-only" data-nav data-act="garage">Garage</button>
+      <button class="mbtn job-only" data-nav data-act="leavejob">Leave job</button>
       <button class="mbtn tt-only" data-nav data-act="ghost" id="btn-ghost">Ghost: on</button>
       <button class="mbtn tt-only" data-nav data-act="records">Leaderboard</button>
       <button class="mbtn" data-nav data-act="photo">Photo mode</button>
@@ -6583,6 +6591,7 @@ class Menu {
       case 'defaults': this.cancelCapture(); Settings.data.bindings = copyBindings(DEFAULT_BINDINGS); Settings.save(); g.applySettings(); this.buildControls(); break;
       case 'change': g.toCarSelect(); break;
       case 'resume': g.setPaused(false); break;
+      case 'leavejob': g.setPaused(false); g.jobs.stop('JOB LEFT', ''); break;
       case 'restart': g.setPaused(false); g.restartRace(); break;
       case 'quit': g.toMainMenu(); break;
       case 'hid': this.enableHid(gesture); break;
@@ -8641,6 +8650,16 @@ class City {
     this.items.push({ t: 'hwy' });
   }
 
+  /** Pull the sides of a plot in until no road crosses it (the ring road cuts the outer corner blocks). Null: no room left. */
+  clearOfRoads(x0, x1, z0, z1) {
+    for (const r of this.roads) { const P = r.pts, m = r.hw + 4;
+      for (let k = 2; k < P.length; k += 2) { const ax = P[k - 2], az = P[k - 1], n = Math.ceil(Math.hypot(P[k] - ax, P[k + 1] - az) / 3);
+        if (Math.max(ax, P[k]) < x0 - m || Math.min(ax, P[k]) > x1 + m || Math.max(az, P[k + 1]) < z0 - m || Math.min(az, P[k + 1]) > z1 + m) continue;
+        for (let q = 0; q <= n; q++) { const x = lerp(ax, P[k], q / n), z = lerp(az, P[k + 1], q / n), c = [x + m - x0, x1 - x + m, z + m - z0, z1 - z + m]; if (Math.min(...c) <= 0) continue;
+          const e = c.map((v, i) => v / (i < 2 ? x1 - x0 : z1 - z0)), b = e.indexOf(Math.min(...e)); if (b === 0) x0 = x + m; else if (b === 1) x1 = x - m; else if (b === 2) z0 = z + m; else z1 = z - m; } } }
+    return x1 - x0 < 16 || z1 - z0 < 16 ? null : [x0, x1, z0, z1];
+  }
+
   downtownTowers(dX, dZ) {
     const xs = [-2393, ...dX, -1243], zs = [-703, ...dZ, 330], rnd = this.rnd, sr = mulberry32(1808);
     const glass = [0x6e8fa6, 0x7c98a8, 0x8aa0b0, 0x5f7f96, 0xa7b4bd, 0x93a7a0, 0xc2b8a3];
@@ -8655,11 +8674,13 @@ class City {
         if (lz0 < -142 && lz1 > -178) { if (-160 - lz0 > lz1 + 160) lz1 = -178; else lz0 = -142; }   // under the highway
         if (lz1 - lz0 < 18 || lx1 - lx0 < 18) continue;
         if (this.rbs.some(([cx, cz]) => Math.hypot((lx0 + lx1) / 2 - cx, (lz0 + lz1) / 2 - cz) < 50)) continue;
-        const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = (lx1 - lx0) * (0.75 + rnd() * 0.2), d = (lz1 - lz0) * (0.75 + rnd() * 0.2);
+        let cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = (lx1 - lx0) * (0.75 + rnd() * 0.2), d = (lz1 - lz0) * (0.75 + rnd() * 0.2);
         const core = Math.exp(-((cx + 1850) ** 2 + (cz + 180) ** 2) / (2 * 380 * 380));
         const h = 18 + rnd() * 30 + core * (40 + rnd() * 80);
         const col = glass[Math.floor(rnd() * glass.length)], lot = a * 5 + b * 3 + i + j * 2, style = (lot + Math.floor(sr() * 2) * 4) % 8;   // neighbours never share a style
         const body = style === 5 ? 6 : style === 0 || style === 4 || style === 7 ? [2, 4, 1, 3][Math.floor(sr() * 4)] : [0, 3, 5, 6][Math.floor(sr() * 4)];   // glass: blades, shafts, drums; stone: slabs and terraces
+        const e = this.clearOfRoads(cx - w / 2, cx + w / 2, cz - d / 2, cz + d / 2); if (!e) continue;
+        cx = (e[0] + e[1]) / 2; w = e[1] - e[0]; cz = (e[2] + e[3]) / 2; d = e[3] - e[2];
         this.building(Math.round(cx * 4) / 4 + style * 0.02, cz, 0, w, d, style === 5 ? Math.min(h, 62) : h, col, 'tower', { style, body });   // (the shader reads the style from the position)
       }
     }
@@ -10545,7 +10566,7 @@ class CityTraffic {
   }
   setDensity(name) {
     this.max = CONFIG.city.traffic[name] || 0;
-    { let n = 0; this.cars = this.cars.filter(c => c.cop || n++ < this.max); }
+    { let n = 0; this.cars = this.cars.filter(c => c.cop || c.rival || n++ < this.max); }
     this.draw();
   }
   clear() { if (this.crashes) for (const c of this.cars) this.crashes.forget(c); this.cars.length = 0; this.fresh = 60; this.draw(); }
@@ -10622,7 +10643,7 @@ class CityTraffic {
   /** Fill / recycle round the player, then drive: own pace, the car ahead (any route), crossing traffic, red lights, you. */
   update(dt, player, phase, active, cam) {
     this.time += dt;
-    let own = 0; for (const c of this.cars) if (!c.cop) own++;
+    let own = 0; for (const c of this.cars) if (!c.cop && !c.rival) own++;
     if (!active || (!this.max && this.cars.length === own)) { if (this.cars.length) this.clear(); return; }
     this.cam = cam; if (cam) { this._m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); this.frustum.setFromProjectionMatrix(this._m); }
     const ps = player.state, C = CONFIG.city.traffic, R = C.radius, o = this._o;
@@ -10677,6 +10698,7 @@ class CityTraffic {
         if (gap > -1 && gap < 34 && (light === 'r' || (light === 'a' && gap > 10) || (gap > 0 && gap < 20 && this.full(r, st, c)))) vT = Math.min(vT, Math.max(0, (gap - 1.5) * 0.45));
       }
       const dx = ps.x - c.x, dz = ps.z - c.z, ahead = dx * fx + dz * fz;
+      if (!c.rival) for (const b of this.cars) if (b.rival) { const ex = b.x - c.x, ez = b.z - c.z, e = ex * fx + ez * fz; if (e > 0 && e < 15 + c.type.hl && Math.abs(-ex * fz + ez * fx) < 3.4 && Math.abs(b.y - c.y) < 4) vT = Math.min(vT, Math.max(0, (e - c.type.hl - 5) * 0.5)); }   // racers coming through: stop for them
       if (ahead > 0 && ahead < 16 + c.type.hl && Math.abs(-dx * fz + dz * fx) < 2.6 && Math.abs(ps.y - c.y) < 4) vT = Math.min(vT, Math.max(0, (ahead - c.type.hl - 4) * 0.5));
       // waited a while at a crossing (two cars giving way to each other): creep on; the overlap check below keeps it safe
       c.wait = yielded ? c.wait + dt : c.wait >= 2.5 ? (c.wait + dt > 5 ? 0 : c.wait + dt) : 0;
@@ -10708,6 +10730,7 @@ class CityTraffic {
     const C = this._c || (this._c = new THREE.Color());
     for (const m of this.meshes) m.count = 0;
     for (const c of this.cars) {
+      if (c.rival) continue;
       if (c.cop) { c.hid = this.cam ? this.inside(c, this.cam.position) : false; if (c.hid) continue; }   // (never a police car's inside in your face)
       const m = this.meshes[c.ti], i = m.count++; m.setMatrixAt(i, c.wreck !== undefined && c.m ? c.m : c.mode ? M(c.x, c.y, c.z, c.h, 1, 1, 1, c.rx || 0, c.rz || 0) : M(c.x, c.y, c.z, c.h)); m.setColorAt(i, C.setHex(c.col)); }
     for (const m of this.meshes) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; m.visible = m.count > 0; }
@@ -10755,8 +10778,8 @@ class CityTraffic {
       const vx0 = s.vx, vz0 = s.vz, j = Physics.resolveContact(car, nx, nz, best * share, ox, oz, share * 2, 0.15, tvx, tvz);
       if (c.wreck !== undefined) { if (j > 0) { this.crashes.shove(c, -nx * j / tm, -nz * j / tm); s.vx += (vx0 - s.vx) * 0.5; s.vz += (vz0 - s.vz) * 0.5; } continue; }
       const mine = j > 2 * tm && -(vx0 * nx + vz0 * nz) > Math.max(2.5, tvx * nx + tvz * nz), hard = j > (c.cop ? 8.5 : 6.5) * tm;   // mine: you drove into it, not it into you
-      if (hard && this.crashes && this.crashes.wreck(c, tvx, tvz, -nx * j / tm, -nz * j / tm)) { if (mine) this.hits.push({ c, wreck: true }); s.vx += (vx0 - s.vx) * 0.5; s.vz += (vz0 - s.vz) * 0.5; continue; }      // a real crash: it flies off, you keep half the speed you would have lost
-      if (mine) this.hits.push({ c, wreck: false });
+      if (hard && !c.rival && this.crashes && this.crashes.wreck(c, tvx, tvz, -nx * j / tm, -nz * j / tm)) { if (mine) this.hits.push({ c, wreck: true }); s.vx += (vx0 - s.vx) * 0.5; s.vz += (vz0 - s.vz) * 0.5; continue; }      // a real crash: it flies off, you keep half the speed you would have lost
+      if (mine && !c.rival) this.hits.push({ c, wreck: false });
       if (c.mode) { c.x -= nx * best * (1 - share); c.z -= nz * best * (1 - share); if (j > 0) { c.kvx -= nx * j / tm; c.kvz -= nz * j / tm; c.kw += (Math.random() - 0.5) * j / tm * 0.25; } continue; }
       c.kx -= nx * best * (1 - share); c.kz -= nz * best * (1 - share);
       if (j > 0) { c.kvx -= nx * j / tm; c.kvz -= nz * j / tm; c.kw += (Math.random() - 0.5) * j / tm * 0.6; c.v *= 0.3; c.hold = 2.5; }
@@ -11099,6 +11122,7 @@ class Police {
   /* ---- what you did ---- */
   crimes(s, dt) {
     const v = Math.hypot(s.vx, s.vz);
+    if (this.phase === 'calm' && this.g.jobs && this.g.jobs.job && this.g.jobs.job.L) { this.tr.hits.length = 0; this.crime = 0; return; }   // closed course: the police let races and sprints run
     for (const h of this.tr.hits) {
       if (h.c.cop) { if (h.wreck) { this.wrecked++; Bank.earn(PAY.takedown, 'Takedown'); this.g.hud.popup('TAKEDOWN', 'police car out', 'perfect'); } if (this.phase === 'calm') this.crime = 1; else this.heat += h.wreck ? 0.6 : 0.12; this.why = 'hit a police car'; }
       else { this.crime += h.wreck ? 1 : 0.35; this.why = h.wreck ? 'crash' : 'reckless driving'; if (this.phase === 'chase') this.heat += h.wreck ? 0.3 : 0.04; }
@@ -11594,6 +11618,7 @@ class CityMap {
     for (const t of C.traps) { chip(t.x, t.z, '#ff7a1a', '', 5); if (v.k > 0.5) text('Speed trap', t.x, t.z, 13, '#ffcf9f', 'left', 9); }
     for (const q of C.zones) { const [x, zz] = q.circle ? q.circle : [(q.rect.x0 + q.rect.x1) / 2, (q.rect.z0 + q.rect.z1) / 2]; chip(x, zz, '#ff5ad1', '', 5); if (v.k > 0.5) text('Drift zone', x, zz, 13, '#ffc4ee', 'left', 9); }
     for (const j of C.jumps.concat(C.bridge.leaves[0])) { chip(j.ax, j.az, '#f2c230', '', 5); if (v.k > 0.5) text(j.leaf ? 'Drawbridge' : 'Jump', j.ax, j.az, 13, '#ffe9a0', 'left', 9); }
+    if (this.game.jobs && this.game.jobs.marks) for (const m of this.game.jobs.marks) { chip(m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0'), JOBS.letter[m.kind], near ? 11 : 8); if (v.k > 0.5) text(m.name, m.x, m.z, 15, '#fff', 'left', 15); }
     if (this.pin) { const x = X(this.pin[0]), y = Z(this.pin[1]), d = dpr; g.fillStyle = '#c04dff'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * d; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x - 4 * d, y - 12 * d, x - 13 * d, y - 16 * d, x - 13 * d, y - 25 * d); g.arc(x, y - 25 * d, 13 * d, Math.PI, 0); g.bezierCurveTo(x + 13 * d, y - 16 * d, x + 4 * d, y - 12 * d, x, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y - 25 * d, 5 * d, 0, 6.283); g.fill(); }
     g.save(); g.translate(X(s.x), Z(s.z)); g.rotate(Math.atan2(Math.cos(s.h), Math.sin(s.h))); g.fillStyle = '#ff9a2e'; g.strokeStyle = '#fff'; g.lineWidth = 2.5 * dpr; g.beginPath(); g.moveTo(15 * dpr, 0); g.lineTo(-10 * dpr, 10 * dpr); g.lineTo(-5 * dpr, 0); g.lineTo(-10 * dpr, -10 * dpr); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
@@ -11632,6 +11657,324 @@ function resetAllRecords() {
   for (const k of ['islaRush.bests', 'islaRush.trial', 'islaRush.cityRecords']) { try { localStorage.removeItem(k); } catch (e) { /* blocked */ } }
   Bests.data = {}; TrialStore.data = {};
 }
+
+/* =====================================================================
+ * CITY JOBS
+ * Work and play in Free Drive: taxi fares, deliveries, street races against
+ * three rivals, sprints against the clock, golden shells, close passes.
+ * Stop in a glowing ring to start. Rivals are real car models on a smoothed
+ * line over the city's road graph with a speed profile from its curvature.
+ * ===================================================================== */
+const JOBS = {
+  start: { r: 6, kmh: 30 },                                          // m, km/h: how close and how slow starts one
+  colors: { taxi: 0xffc21f, drop: 0x3ddc84, race: 0xff3b4e, sprint: 0x35b6ff },
+  letter: { taxi: 'T', drop: 'D', race: 'R', sprint: 'S' },
+  title: { taxi: 'Taxi rank', drop: 'Delivery', race: 'Street race', sprint: 'Sprint' },
+  stops: [['the Hotel', -2730, -650], ['the Market', -2730, -590], ['the Hospital', -2730, -410], ['the School', -2730, -290], ['the Cathedral', -2760, -80], ['the Port gate', -2590, 640], ['the Malecón', -2300, -712], ['the sea view', -1500, -712], ['Downtown', -1760, -540], ['the big roundabout', -1830, -340], ['the offices', -1580, -60], ['the north side', -1850, 347], ['the villas', -2000, 680], ['the east road', -1236, 60], ['Old Town west', -3000, 40], ['the circuit', -690, -560]],
+  taxi: [[-2730, -560, 'Hotel rank'], [-2120, -440, 'Downtown rank'], [-2460, 120, 'Old Town rank'], [-1580, 100, 'East rank']],
+  drop: [[-2520, 640, 'Port freight'], [-1940, -620, 'Parcel office'], [-2640, -50, 'Old Town bakery']],
+  // ways: corner points joined over the road graph. loop: laps
+  races: [
+    { id: 'gp', name: 'Downtown Grand Prix', way: [[-2120, -500], [-2120, 200], [-1580, 200], [-1580, -540], [-2120, -540]], laps: 2, pay: 1 },
+    { id: 'malecon', name: 'Malecón Run', way: [[-2940, -712], [-1580, -712], [-1580, 20], [-1940, 180]], laps: 1, pay: 0.8 },
+    { id: 'ring', name: 'Ring Road', way: [[-1560, -712], [-1236, -300], [-1236, 300], [-1700, 1035], [-2405, 640], [-2390, 0], [-2390, -600], [-2120, -703]], laps: 1, pay: 1.4 },
+    { id: 'express', name: 'Island Express', way: [[-2120, -380], [-1760, -560], [-1700, -712], [-1000, -700], [-450, -690], [420, -680], [820, -100], [840, 550], [640, 880]], laps: 1, pay: 1.3 },
+  ],
+  sprints: [
+    { id: 'alley', name: 'Old Town Alleys', way: [[-2940, -640], [-2940, -260], [-2880, -20], [-2580, 40], [-2520, 220]] },
+    { id: 'high', name: 'Highway Blast', way: [[-2380, 120], [-2392, -160], [-1800, -160], [-1236, -160], [-1236, 200]] },
+    { id: 'hill', name: 'Through the Hill', way: [[-1236, 120], [-1420, 680], [-1700, 1035], [-2060, 1030]] },
+    { id: 'port', name: 'Port Run', way: [[-2580, -440], [-2460, 100], [-2600, 640]] },
+    { id: 'coast', name: 'Coast to Coast', way: [[-1900, -712], [-1000, -700], [-450, -690], [420, -680]] },
+  ],
+  racePay: [3600, 1800, 900, 0], medal: { gold: [1.06, 4000], silver: [1.2, 2200], bronze: [1.42, 1000] },   // × the sim's time, first-time prize
+  pass: { kmh: 85, gap: 1.35, window: 5, max: 10 },
+  shells: [[-3000, -690], [-2940, 130], [-2460, -690], [-2670, 217], [-2730, -144], [-2860, -560], [-2402, -230], [-2944, 486], [-2640, 800], [-2960, 800], [-2405, 560], [-2060, 940], [-1958, 420], [-1790, 560], [-1420, 690], [-1260, 980], [-1860, -158], [-1350, -540], [-1290, 196], [-2260, 110], [-1670.5, -60], [-2210, -698], [-960, -692], [-2120, -180], [-1236, -690]],
+  shellPay: 500, shellAll: 25000,
+};
+
+/** A driving line: points every 3 m with heading, curvature, height and the speed a good driver carries there. */
+class JobLine {
+  constructor(game, way, laps) {
+    this.g = game; const M = game.cityMap, raw = [];
+    for (let i = 0; i < way.length - 1; i++) { const p = M.find(way[i][0], way[i][1], way[i + 1][0], way[i + 1][1]); for (const q of i ? p.slice(1) : p) raw.push(q); }
+    this.loop = laps > 1; if (this.loop) { const p = M.find(...way[way.length - 1], ...way[0]); raw.push(...p.slice(1, -1)); }
+    const P = raw.filter((p, i) => !i || Math.hypot(p[0] - raw[i - 1][0], p[1] - raw[i - 1][1]) > 0.5), loop = this.loop; if (loop) P.push(P[0]);
+    // the graph joins roads near their crossing, a few metres out of line: even steps, then a rolling mean rounds it all off
+    const E = [[...P[0]]]; let acc = 0; const ST = 3;
+    for (let i = 1; i < P.length; i++) { const [ax, az] = P[i - 1], [bx, bz] = P[i], l = Math.hypot(bx - ax, bz - az); let t = ST - acc; while (t <= l) { E.push([ax + (bx - ax) * t / l, az + (bz - az) * t / l]); t += ST; } acc = l - (t - ST); }
+    const n = E.length, at = (A, i) => (loop ? A[((i % n) + n) % n] : A[clamp(i, 0, n - 1)]); let A = E;
+    for (const w of [4, 3]) A = A.map((_, i) => { const k = loop ? w : Math.min(w, i, n - 1 - i); let x = 0, z = 0; for (let j = -k; j <= k; j++) { const q = at(A, i + j); x += q[0]; z += q[1]; } return [x / (2 * k + 1), z / (2 * k + 1)]; });
+    this.n = n; this.P = A; this.D = new Float64Array(n + 1); for (let i = 1; i <= n; i++) { const a = A[i - 1], b = at(A, i); this.D[i] = this.D[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1]); }
+    this.lap = loop ? this.D[n] : this.D[n - 1]; this.laps = laps; this.len = this.lap * laps;
+    this.H = new Float32Array(n); this.K = new Float32Array(n); this.Y = new Float32Array(n); this.W = new Float32Array(n);
+    for (let i = 0; i < n; i++) { const a = at(A, i - 1), b = at(A, i + 1); this.H[i] = Math.atan2(b[0] - a[0], b[1] - a[1]); }
+    for (let i = 0; i < n; i++) { const a = loop ? (i + n - 2) % n : Math.max(0, i - 2), b = loop ? (i + 2) % n : Math.min(n - 1, i + 2); this.K[i] = wrapAngle(this.H[b] - this.H[a]) / 12; }
+    let y = 60; for (let i = 0; i < n; i++) { y = game.jobs.groundY(A[i][0], A[i][1], y + 1); this.Y[i] = y; const r = game.city.inRegion(A[i][0], A[i][1]) ? game.city.nearestRoad(A[i][0], A[i][1], y) : null; this.W[i] = r && r.r ? r.r.hw : 7; }
+  }
+  /** Speed (m/s) along the line for a car of this pace, and how long it takes. */
+  profile(k) {
+    const n = this.n, lat = 11.5 * k, acc = 5.6 * k, brk = 10.5 * k, vm = 53 * Math.sqrt(k), V = new Float32Array(n), N = this.loop ? n * 2 : n;
+    for (let i = 0; i < n; i++) V[i] = Math.min(vm, Math.sqrt(lat / Math.max(Math.abs(this.K[i]), 0.0005)));
+    if (!this.loop) V[0] = Math.min(V[0], 6);
+    for (let q = N - 2; q >= 0; q--) { const i = q % n, j = (q + 1) % n; V[i] = Math.min(V[i], Math.sqrt(V[j] * V[j] + 2 * brk * 3)); }
+    for (let q = 1; q < N; q++) { const i = q % n, j = (q - 1) % n; V[i] = Math.min(V[i], Math.sqrt(V[j] * V[j] + 2 * acc * Math.max(0.12, 1 - V[j] / (vm * 1.25)) * 3)); }
+    let t = 0; for (let i = 0; i < n - 1; i++) t += 3 / Math.max(3, (V[i] + V[i + 1]) / 2);
+    return { V, time: t * this.laps + 1.5 };
+  }
+  at(d, o = {}) {
+    const q = this.loop ? ((d % this.lap) + this.lap) % this.lap : clamp(d, 0, this.lap - 0.01); let i = Math.min(this.n - 1, Math.floor(q / this.lap * (this.loop ? this.n : this.n - 1))); while (i > 0 && this.D[i] > q) i--; while (i < this.n - 1 && this.D[i + 1] <= q) i++;
+    const j = this.loop ? (i + 1) % this.n : Math.min(this.n - 1, i + 1), t = clamp((q - this.D[i]) / (this.D[i + 1] - this.D[i] || 1), 0, 1), a = this.P[i], b = this.P[j];
+    o.i = i; o.x = lerp(a[0], b[0], t); o.z = lerp(a[1], b[1], t); o.h = this.H[i] + wrapAngle(this.H[j] - this.H[i]) * t; o.k = lerp(this.K[i], this.K[j], t); o.w = this.W[i]; o.y = lerp(this.Y[i], this.Y[j], t); return o;
+  }
+  /** Distance along the line of the point nearest (x, z), looked for round d. */
+  near(x, z, d, back = 60, fwd = 90) {
+    let b = d, bd = Infinity; const o = {}; for (let q = d - back; q <= d + fwd; q += 3) { if (!this.loop && (q < 0 || q > this.lap)) continue; this.at(q, o); const e = (o.x - x) ** 2 + (o.z - z) ** 2; if (e < bd) { bd = e; b = q; } } return [clamp(b, 0, this.len), Math.sqrt(bd)];
+  }
+}
+
+class CityJobs {
+  constructor(game) {
+    this.g = game; this.city = game.city; this.job = null; this.t = 0; this.combo = 0; this.comboT = 0; this.seen = new Map(); this.cool = 0; this._g = {};
+    const got = Bank.data.got; if (!got.n || typeof got.n !== 'object') got.n = {}; if (!got.sprint || typeof got.sprint !== 'object') got.sprint = {}; if (!got.race || typeof got.race !== 'object') got.race = {}; if (!Array.isArray(got.shells)) got.shells = [];
+    this.got = got; this.el = { box: document.getElementById('job'), t: document.querySelector('#job small'), b: document.querySelector('#job b'), s: document.querySelector('#job span'), bar: document.querySelector('#job u') };
+    this.el.box.addEventListener('click', () => this.askQuit());
+  }
+  /** Count something done (fares, drops, wins…): goals and daily challenges read these. */
+  count(k, n = 1) { this.got.n[k] = (this.got.n[k] || 0) + n; Bank.save(); if (this.g.goals) this.g.goals.did(k, n); }
+  groundY(x, z, yRef) {
+    if (this.city.inRegion(x, z)) return this.city.groundAt(x, z, yRef, this._g).h;
+    const T = this.g.track, q = this._q || (this._q = T.makeQuery()); return T.queryGlobal(x, z, q).height;
+  }
+  /* ---------- markers ---------- */
+  build() {
+    if (this.marks) return; const g = this.g, sc = this.group = new THREE.Group(); g.scene.add(sc); this.marks = [];
+    const ringT = canvasTexture(128, 128, (c) => { const q = c.createRadialGradient(64, 64, 20, 64, 64, 62); q.addColorStop(0, 'rgba(255,255,255,0.10)'); q.addColorStop(0.72, 'rgba(255,255,255,0.18)'); q.addColorStop(0.84, 'rgba(255,255,255,1)'); q.addColorStop(0.93, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 128, 128); });
+    const colT = canvasTexture(8, 128, (c) => { const q = c.createLinearGradient(0, 0, 0, 128); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.6, 'rgba(255,255,255,0.22)'); q.addColorStop(1, 'rgba(255,255,255,0.85)'); c.fillStyle = q; c.fillRect(0, 0, 8, 128); });
+    this.ringG = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2); this.colG = new THREE.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0);
+    this.mat = (map, col, o = {}) => new THREE.MeshBasicMaterial({ map, color: col, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, ...o }); this.ringT = ringT; this.colT = colT;
+    for (const k of ['taxi', 'drop']) JOBS[k].forEach(([x, z, name], i) => this.marks.push(this.mark(k, x, z, name, { i })));
+    for (const r of JOBS.races) this.marks.push(this.mark('race', r.way[0][0], r.way[0][1], r.name, { def: r }));
+    for (const r of JOBS.sprints) this.marks.push(this.mark('sprint', r.way[0][0], r.way[0][1], r.name, { def: r }));
+    this.target = this.mark('goal', 0, 0, '', {}); this.target.root.visible = false;
+    // the arrow over your roof
+    const sh = new THREE.Shape(); sh.moveTo(0, 0.62); sh.lineTo(0.46, -0.12); sh.lineTo(0.17, -0.04); sh.lineTo(0.17, -0.5); sh.lineTo(-0.17, -0.5); sh.lineTo(-0.17, -0.04); sh.lineTo(-0.46, -0.12); sh.closePath();
+    const ag = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1 }); ag.rotateX(Math.PI / 2); this.arrow = new THREE.Mesh(ag, [new THREE.MeshBasicMaterial({ color: 0xd06bff, fog: false }), new THREE.MeshBasicMaterial({ color: 0x7a2bb0, fog: false })]); this.arrow.visible = false; sc.add(this.arrow);
+    // golden shells
+    const pts = [], S = 22; for (let i = 0; i <= S; i++) { const a = (i / S - 0.5) * 2.3, r = 0.55 * (0.93 + 0.07 * Math.cos(i * Math.PI)); pts.push([Math.sin(a) * r, Math.cos(a) * r, i % 2 ? 0.16 : 0.1]); }
+    const pos = []; for (const sd of [1, -1]) for (let i = 0; i < S; i++) { const [x0, y0, z0] = pts[i], [x1, y1, z1] = pts[i + 1], F = (a, b, c) => (sd > 0 ? pos.push(...a, ...b, ...c) : pos.push(...a, ...c, ...b)); F([0, -0.28, 0.03 * sd], [x1, y1, 0], [x0, y0, 0]); F([0, -0.28, 0.06 * sd], [x1 * 0.6, y1 * 0.6 - 0.1, z1 * sd], [x0 * 0.6, y0 * 0.6 - 0.1, z0 * sd]); F([x0 * 0.6, y0 * 0.6 - 0.1, z0 * sd], [x1 * 0.6, y1 * 0.6 - 0.1, z1 * sd], [x1, y1, 0]); F([x0 * 0.6, y0 * 0.6 - 0.1, z0 * sd], [x1, y1, 0], [x0, y0, 0]); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals(); geo.translate(0, 0.1, 0);
+    this.shellM = new THREE.MeshStandardMaterial({ color: 0xffc640, metalness: 0.85, roughness: 0.28, envMap: g.world.envMap, envMapIntensity: 1.3, emissive: 0x6a3a00, emissiveIntensity: 0.55, side: THREE.DoubleSide });
+    const glowT = canvasTexture(64, 64, (c) => { const q = c.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(255,214,110,0.85)'); q.addColorStop(0.4, 'rgba(255,180,60,0.28)'); q.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }), glowM = new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    this.shells = JOBS.shells.map(([x, z], i) => { const y = this.groundY(x, z, this.city.base(x, z) + 0.5), m = new THREE.Mesh(geo, this.shellM), s = new THREE.Sprite(glowM); s.scale.set(2.6, 2.6, 1); s.position.y = 0.2; m.add(s); m.position.set(x, y + 1.15, z); m.visible = false; sc.add(m); return { x, z, y, m, i }; });
+    if (g.postFx && g.postFx.mark) g.postFx.mark(sc);
+  }
+  mark(kind, x, z, name, extra) {
+    const col = kind === 'goal' ? 0xc65bff : JOBS.colors[kind]; let h = 0;
+    if (kind !== 'goal') { const r = this.city.nearestRoad(x, z), q = Math.min(3, r.r ? r.r.hw * 0.45 : 3); h = Math.atan2(r.dx, r.dz); x = r.x - r.dz * q; z = r.z + r.dx * q; }   // in the lane on the right
+    const y = kind === 'goal' ? 0 : this.groundY(x, z, this.city.base(x, z) + 0.5) + CITY_LIFT, root = new THREE.Group(), R = JOBS.start.r, ring = new THREE.Mesh(this.ringG, this.mat(this.ringT, col)), colm = new THREE.Mesh(this.colG, this.mat(this.colT, col, { blending: NIGHT ? THREE.AdditiveBlending : THREE.NormalBlending }));
+    ring.scale.set(R, 1, R); ring.position.y = 0.06; ring.renderOrder = 5; colm.scale.set(R * 0.9, kind === 'goal' ? 14 : 3.4, R * 0.9); colm.renderOrder = 6; root.add(ring, colm);
+    let icon = null; if (kind !== 'goal') { const tx = canvasTexture(96, 96, (c) => { c.fillStyle = '#' + new THREE.Color(col).getHexString(); c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.arc(48, 48, 42, 0, 7); c.fill(); c.stroke(); c.fillStyle = kind === 'taxi' ? '#20242b' : '#fff'; c.font = 'italic 900 62px "Barlow Condensed", "Arial Narrow", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(JOBS.letter[kind], 46, 52); });
+      icon = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false })); icon.scale.set(2.4, 2.4, 1); icon.position.y = 5.6; icon.renderOrder = 7; root.add(icon); }
+    root.position.set(x, y, z); root.visible = false; this.group.add(root); return { kind, x, z, y, h, name, root, ring, colm, icon, ...extra };
+  }
+  aim(x, z, yRef = null) { const T = this.target, y = this.groundY(x, z, yRef === null ? this.city.base(x, z) + 0.5 : yRef); T.x = x; T.z = z; T.y = y; T.root.position.set(x, y + (this.city.inRegion(x, z) ? CITY_LIFT : 0), z); T.root.visible = true; }
+  /* ---------- the box at the top ---------- */
+  hud(t, b, s, bar = null, warn = false) {
+    const E = this.el, k = t + '|' + b + '|' + s + '|' + (bar === null ? '' : Math.round(bar * 50)) + warn; if (k === this.hk) return; this.hk = k;
+    E.t.textContent = t; E.b.textContent = b; E.s.textContent = s; E.box.classList.toggle('bar', bar !== null); E.box.classList.toggle('warn', warn); if (bar !== null) E.bar.style.transform = `scaleX(${clamp(bar, 0, 1)})`; E.box.classList.add('on');
+  }
+  hide() { if (this.hk !== null) { this.hk = null; this.el.box.classList.remove('on'); } }
+  askQuit() { if (!this.job) return; if (this.quitT > 0) this.stop('JOB LEFT', ''); else { this.quitT = 3; this.g.hud.toast('Tap again to leave ' + (this.job.kind === 'race' ? 'the race' : 'the job'), 2.6); } }
+  /* ---------- running ---------- */
+  stop(title = null, sub = '', cls = 'lost') {
+    const j = this.job; if (!j) return; this.job = null; this.cool = 4; this.arrow.visible = false; this.target.root.visible = false; this.hide(); document.body.classList.remove('onjob'); this.g.cityMap.clearPin();
+    if (j.rivals) this.dropRivals(j); if (j.dens !== undefined) this.g.traffic.setDensity(Settings.data.traffic);
+    if (title) { this.g.hud.popup(title, sub, cls); this.g.sound.ui(cls === 'lost' ? 'lost' : 'tier2'); }
+  }
+  reset() { this.stop(); this.seen.clear(); this.combo = 0; this.hide(); if (this.marks) this.show(false); this.cool = 1; }
+  show(on) { if (this.group) this.group.visible = on; }
+  start(m) {
+    const k = m.kind; this.quitT = 0; document.body.classList.add('onjob'); this.g.sound.ui('select');
+    if (k === 'taxi') { this.job = { kind: k, streak: 0, sum: 0, fares: 0, phase: 'ride' }; this.ride(m.x, m.z); }
+    else if (k === 'drop') this.startDrop(m);
+    else this.startRun(m);
+  }
+  road(x0, z0, x1, z1) { const p = this.g.cityMap.find(x0, z0, x1, z1); let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
+  snap(x, z) { const M = this.g.cityMap, n = M.nearest(x, z), G = M.graph(); return [G.X[n], G.Z[n]]; }
+  kerb(x, z) { if (!this.city.inRegion(x, z)) return this.snap(x, z); const r = this.city.nearestRoad(x, z), q = r.r ? r.r.hw * 0.4 : 3, s = Math.sin(this.g.car.state.h) * r.dx + Math.cos(this.g.car.state.h) * r.dz >= 0 ? 1 : -1; return [r.x - r.dz * q * s, r.z + r.dx * q * s]; }
+  pick(x, z, lo, hi, not = []) { const C = JOBS.stops.filter(p => !not.includes(p[0]) && Math.hypot(p[1] - x, p[2] - z) > lo && Math.hypot(p[1] - x, p[2] - z) < hi), L = C.length ? C : JOBS.stops.filter(p => !not.includes(p[0]) && Math.hypot(p[1] - x, p[2] - z) > lo * 0.6); return L[Math.floor(Math.random() * L.length)]; }
+  // --- taxi
+  ride(x, z) {
+    const j = this.job, p = this.pick(x, z, 420, 1700, [j.last]), [tx, tz] = this.kerb(p[1], p[2]), L = this.road(x, z, tx, tz); j.phase = 'ride'; j.last = p[0]; j.to = p[0]; j.len = L; j.left = j.time = 14 + L / 15.5; j.calm = 1; j.fare = 120 + L * 0.62;
+    this.aim(tx, tz); this.g.cityMap.setPin(tx, tz, this.g.car); this.g.hud.showBanner('To ' + p[0], `${(L / 1000).toFixed(1)} km \u00b7 drive smoothly for a bigger tip`, 3); this.passenger(true);
+  }
+  passenger(on) { this.g.sound.tone && this.g.sound.running && this.g.sound.tone('triangle', on ? 240 : 190, on ? 120 : 90, 0.09, 0.16, this.g.sound.sfxBus); }      // (a door shutting)
+  taxi(dt, s, kmh) {
+    const j = this.job, T = this.target, d = Math.hypot(s.x - T.x, s.z - T.z);
+    if (j.phase === 'wait') {                                       // the next passenger is on the way
+      j.left -= dt; this.hud('Next passenger', Math.ceil(j.left) + ' s', 'pick them up at the ring, or drive away to stop', j.left / 45);
+      if (d < JOBS.start.r + 1 && kmh < 14) this.ride(s.x, s.z); else if (j.left <= 0) this.stop('SHIFT OVER', `${j.fares} fare${j.fares > 1 ? 's' : ''}  \u00b7  ${money(j.sum)}`, 'perfect'); return;
+    }
+    j.left -= dt; const lat = Math.abs(s.latAccel || 0), bad = Math.max(0, lat - 11) * 0.014 * dt + (s.impact > j.imp + 0.06 ? 0.12 + s.impact * 0.3 : 0) + (s.air ? 0.06 * dt : 0); j.imp = s.impact; if (bad) j.calm = Math.max(0, j.calm - bad); else j.calm = Math.min(1, j.calm + 0.006 * dt);
+    this.hud('To ' + j.to, clockText(j.left), `passenger ${j.calm > 0.8 ? 'relaxed' : j.calm > 0.5 ? 'holding on' : j.calm > 0.2 ? 'scared' : 'screaming'}`, j.calm, j.left < 10);
+    if (d < JOBS.start.r + 1.5 && kmh < 14) {
+      j.streak++; const late = j.left < 0, mult = Math.min(2, 1 + (j.streak - 1) * 0.25), tip = late ? 0 : j.fare * 0.6 * j.calm * clamp(j.left / j.time * 2.2 + 0.35, 0.35, 1), pay = Math.round((j.fare * (late ? 0.5 : 1) + tip) * mult / 10) * 10; j.sum += pay; j.fares++;
+      Bank.earn(pay, 'Taxi fare'); this.count('fares'); this.passenger(false); this.g.hud.popup(money(pay), (late ? 'late, half fare' : `tip ${money(Math.round(tip * mult))}`) + (mult > 1 ? `  \u00b7  fare ${j.streak} in a row x${mult}` : ''), late ? 't0' : 't2'); this.g.sound.ui(late ? 'bank' : 'tier1');
+      const p = this.pick(s.x, s.z, 120, 420, [j.to]), [tx, tz] = this.kerb(p[1], p[2]); j.phase = 'wait'; j.left = 45; this.aim(tx, tz); this.g.cityMap.setPin(tx, tz, this.g.car);
+    } else if (j.left < -20 || j.calm <= 0) this.stop(j.calm <= 0 ? 'PASSENGER JUMPED OUT' : 'TOO LATE', j.fares ? `${j.fares} fares  \u00b7  ${money(j.sum)}` : 'no fare this time');
+  }
+  // --- deliveries
+  startDrop(m) {
+    const j = this.job = { kind: 'drop', stops: [], i: 0, hurt: 0, imp: 0, name: m.name }; let x = m.x, z = m.z, L = 0; const not = ['the circuit'];
+    for (let k = 0; k < 3; k++) { const p = this.pick(x, z, 260, 1100, not); not.push(p[0]); const q = this.kerb(p[1], p[2]); L += this.road(x, z, ...q); j.stops.push([...q, p[0]]); [x, z] = q; }
+    j.len = L; j.left = j.time = 16 + L / 16.5; this.nextDrop(); this.g.hud.showBanner(m.name, `3 parcels \u00b7 ${(L / 1000).toFixed(1)} km \u00b7 don't crash, they are fragile`, 3.2);
+  }
+  nextDrop() { const j = this.job, [x, z] = j.stops[j.i]; this.aim(x, z); this.g.cityMap.setPin(x, z, this.g.car); }
+  drop(dt, s, kmh) {
+    const j = this.job, T = this.target, d = Math.hypot(s.x - T.x, s.z - T.z); j.left -= dt; if (s.impact > j.imp + 0.05) j.hurt = Math.min(1, j.hurt + 0.06 + s.impact * 0.35); j.imp = s.impact;
+    this.hud(`Parcel ${j.i + 1} of 3`, clockText(j.left), `to ${j.stops[j.i][2]}` + (d < 30 && kmh > 45 ? ' \u00b7 slow down' : ''), 1 - j.hurt, j.left < 10);
+    if (d < JOBS.start.r + 2 && kmh < 45) {
+      j.i++; this.count('drops'); this.g.sound.ui('tier0');
+      if (j.i < 3) { const p = Math.round((180 + j.len * 0.1) / 10) * 10; Bank.earn(p, 'Parcel delivered'); this.g.hud.popup('DELIVERED', `${3 - j.i} to go`, 't1'); this.nextDrop(); return; }
+      const pay = Math.round((500 + j.len * 0.55) * (1 - j.hurt * 0.7) * (1 + 0.5 * clamp(j.left / j.time * 2, 0, 1)) / 10) * 10; Bank.earn(pay, 'Delivery'); this.count('rounds'); this.stop('ALL DELIVERED', `${money(pay)}  \u00b7  ${Math.round((1 - j.hurt) * 100)}% intact`, 'perfect');
+    } else if (j.left < 0) this.stop('OUT OF TIME', `${j.i} of 3 delivered`);
+  }
+  // --- races and sprints
+  pace() { const c = this.g.car.cfg, hy = CONFIG.hyperCars.includes(this.g.carKey), ref = CONFIG.race.classPace[this.g.carKey] || 128; return { hy, k: Math.pow(128 / ref, 1.5) * (1 + Garage.worth(this.g.carKey) * 0.006) }; }
+  line(def) { return def._line || (def._line = new JobLine(this.g, def.way, def.laps || 1)); }
+  par(def) { return def._par || (def._par = this.line(def).profile(1).time); }
+  startRun(m) {
+    const g = this.g, def = m.def, L = this.line(def), race = m.kind === 'race', o = L.at(race ? 4 : 1), j = this.job = { kind: m.kind, def, L, d: race ? 4 : 1, t: 0, count: 3.6, cps: [], cp: 0, mark: m, off: 0 };
+    const gap = race ? 260 : 210, N = Math.max(2, Math.round(L.len / gap)); for (let k = 1; k <= N; k++) j.cps.push(L.len * k / N);
+    const side = race ? 2.4 : 0, x = o.x - -Math.cos(o.h) * -side, z = o.z + Math.sin(o.h) * side; g.police.clear(); g.crashes.clear();
+    j.dens = 1; g.traffic.setDensity(Settings.data.traffic); g.traffic.max = Math.min(g.traffic.max, race ? 14 : 22); { let n = 0; g.traffic.cars = g.traffic.cars.filter(c => (Math.hypot(c.x - o.x, c.z - o.z) > 90 && n++ < g.traffic.max) || (g.crashes.forget(c), false)); }
+    g.car.placeFree(x, this.groundY(x, z, L.Y[o.i] + 1), z, o.h, this.city.gap.index); g.free.yRef = L.Y[o.i] + 1; g.activities.prev = null; g.nitro.reset(); g.drift.reset(); g.input.steer = 0; g.car.updateVisual(1, 0); g.cameraRig.snap(g.car);
+    if (race) this.makeRivals(j);
+    this.setCp(); const b = race ? this.got.race[def.id] : this.got.sprint[def.id], p = this.par(def);
+    g.hud.showBanner(def.name, (race ? `${(L.len / 1000).toFixed(1)} km \u00b7 3 rivals` : `${(L.len / 1000).toFixed(1)} km \u00b7 gold ${clockText(p * JOBS.medal.gold[0], 1)}`) + (b ? ` \u00b7 your best ${clockText(b, 1)}` : ''), 3.2);
+  }
+  setCp() {
+    const j = this.job, o = j.L.at(j.cps[j.cp] - 0.5); this.aim(o.x, o.z, o.y + 1); this.target.root.scale.setScalar(1.5); const end = j.L.at(j.L.loop ? j.L.lap * j.def.laps - 0.5 : j.L.len);
+    const M = this.g.cityMap; M.pin = [end.x, end.z]; this.routeT = 0;
+  }
+  routeLine() { const j = this.job, M = this.g.cityMap, R = [], q = {}; for (let d = j.d + 4; d < Math.min(j.L.len, j.d + (j.L.loop ? Math.min(900, j.L.lap - 40) : 1e9)); d += 12) { j.L.at(d, q); R.push([q.x, q.z]); } if (!R.length) R.push(M.pin); M.route = R; M.left = Math.max(0, j.L.len - j.d); }
+  makeRivals(j) {
+    const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.k);
+    j.prof = prof.V; j.rivals = [[13, 2.4, 0.95], [13, -2.4, 0.915], [4, -2.4, 0.88]].map(([d, off, k], i) => {
+      k *= { easy: 0.88, normal: 1, hard: 1.09 }[Settings.data.difficulty] || 1;
+      const key = pool[i % pool.length], car = new Car(CONFIG.cars[key], g.scene, g.world.envMap, g.Q, cols[i]), c = CONFIG.cars[key];
+      const r = { car, name: names[i], d, off, offT: off, lane: off, k, v: 0, go: 0.15 + Math.random() * 0.4, kx: 0, kz: 0, done: 0, box: null };
+      r.box = { rival: r, mode: 'rival', type: { name: 'rival', hl: c.length / 2, hw: c.width / 2 }, x: 0, y: 0, z: 0, h: 0, v: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, kw: 0, ky: 0, hold: 0, still: 0, id: 1e6 + i, spd: 0, col: 0, ti: 0, r: this.city.routes[0], d: 0 };
+      g.traffic.cars.push(r.box); return r; });
+    for (const r of j.rivals) this.pose(r, j, 0); if (g.postFx && g.postFx.mark) for (const r of j.rivals) g.postFx.mark(r.car.model.root); if (NIGHT) for (const r of j.rivals) r.car.model.root.traverse(o => o.layers.enable(1));
+  }
+  dropRivals(j) { const tr = this.g.traffic; for (const r of j.rivals) tr.crashes.forget(r.box); tr.cars = tr.cars.filter(c => !c.rival); for (const r of j.rivals) { const R = r.car.model.root; this.g.scene.remove(R); R.traverse(o => { if (o.geometry) o.geometry.dispose(); }); for (const m of [r.car.model.paint, r.car.model.trim, r.car.model.tailMat]) if (m) m.dispose(); } j.rivals = null; }
+  pose(r, j, dt) {
+    const o = j.L.at(r.d, this._o || (this._o = {})), s = r.car.state, rx = -Math.cos(o.h), rz = Math.sin(o.h), x = o.x + rx * r.off + r.kx, z = o.z + rz * r.off + r.kz, px = s.x, pz = s.z;
+    const lim = dt > 0 ? s.y + 1 : o.y + 1, y = this.groundY(x, z, Math.max(lim, o.y + 0.6)); if (dt > 0 && y < s.y - 0.12) { r.vy = (r.vy || 0) - 16 * dt; s.y = Math.max(y, s.y + r.vy * dt); } else { s.y = dt > 0 ? damp(s.y, y, 22, dt) : y; r.vy = 0; if (s.y < y - 0.25) s.y = y; }
+    const a = j.L.at(r.d + 2.5, this._p || (this._p = {})), yaw = o.h + clamp((r.offV || 0) / Math.max(8, r.v), -0.3, 0.3) * -1; s.x = x; s.z = z; s.h = dt > 0 ? s.h + wrapAngle(yaw + (r.ky || 0) - s.h) * (1 - Math.exp(-12 * dt)) : yaw;
+    const gr = clamp((a.y - o.y) / 2.5, -0.3, 0.3); s.pitch = dt > 0 ? damp(s.pitch, Math.atan(gr), 10, dt) : 0; s.vF = r.v; s.latAccel = clamp(-o.k * r.v * r.v, -18, 18); s.steerAngle = clamp(-o.k * 2.7, -0.5, 0.5); const w = r.car.cfg.wheelRadius; s.spinF = s.spinR = (s.spinF + r.v / w * dt) % 6.2832;
+    r.car.savePrev(); r.car.lift = this.city.inRegion(x, z) ? CITY_LIFT : 0; r.car.updateVisual(1, dt); const b = r.box; b.x = x; b.y = s.y; b.z = z; b.h = s.h; b.v = r.v;
+  }
+  rivals(dt, j, run) {
+    const cars = this.g.traffic.cars, me = this.g.car.state, pd = j.d, q = this._q2 || (this._q2 = {});
+    for (const r of j.rivals) {
+      const b = r.box; if (b.kvx || b.kvz) { r.kx += b.kvx * dt; r.kz += b.kvz * dt; r.ky = clamp((r.ky || 0) + b.kw * dt, -0.5, 0.5); const f = Math.exp(-4 * dt); b.kvx *= f; b.kvz *= f; b.kw *= f; if (Math.hypot(b.kvx, b.kvz) > 2) r.v *= Math.exp(-0.9 * dt); if (Math.abs(b.kvx) + Math.abs(b.kvz) < 0.1) b.kvx = b.kvz = b.kw = 0; }
+      { const f = Math.exp(-1.6 * dt), l = Math.hypot(r.kx, r.kz); r.kx *= f; r.kz *= f; r.ky = (r.ky || 0) * f; if (l > 3.2) { r.kx *= 3.2 / l; r.kz *= 3.2 / l; } }
+      if (run && j.t > r.go) {
+        const o = j.L.at(r.d, q), fx = Math.sin(o.h), fz = Math.cos(o.h), rx = -fz, rz = fx, ahead = r.d - pd, lim = clamp(o.w - 1.9, 1.2, 4.4), hard = Math.abs(o.k) > 0.02;
+        let rub = ahead > 30 ? 1 - clamp((ahead - 30) / 260, 0, 0.17) : ahead < -25 ? 1 + clamp((-25 - ahead) / 260, 0, 0.13) : 1, vT = j.prof[o.i] * r.k * rub * (Math.abs(r.off) > 3 && hard ? 0.95 : 1);
+        // pick the clearest lane: traffic, the other rivals and you
+        let bestC = Infinity, best = r.offT; const look = 14 + r.v * 1.5;
+        for (const L of [-3.9, -2.2, -0.6, 1.0, 2.4, 3.9]) { const l = clamp(L, -lim, lim); let c = Math.abs(l - r.lane * lim / 4.4) * 0.35 + Math.abs(l - r.off) * 0.5; for (const k of cars) { if (k === b || k.dead) continue; const ax = k.x - o.x, az = k.z - o.z, f = ax * fx + az * fz; if (f < -5 || f > look || Math.abs(k.y - r.car.state.y) > 3) continue; const t = ax * rx + az * rz - o.k * 0.5 * f * f * -1; if (Math.abs(t - l) < k.type.hw + b.type.hw + 0.55) c += (k.rival ? 3 : 9) * (1.15 - f / look); } { const ax = me.x - o.x, az = me.z - o.z, f = ax * fx + az * fz; if (f > -4 && f < 22 && Math.abs(ax * rx + az * rz - l) < 2.3) c += 4 * (1.1 - Math.max(0, f) / 22); } if (c < bestC) { bestC = c; best = l; } }
+        r.offT = best;
+        r.jam = r.v < 3 ? (r.jam || 0) + dt : Math.max(0, (r.jam || 0) - dt * 2);
+        for (const k of cars) { if (k === b || k.dead) continue; const ax = k.x - r.car.state.x, az = k.z - r.car.state.z, f = ax * fx + az * fz; if (r.jam > 1.2 && (k.rival || Math.hypot(ax, az) < 9)) { if (!k.rival && !k.cop && Math.hypot(k.x - me.x, k.z - me.z) > 45) k.dead = true; if (k.rival ? b.id > k.id : 1) continue; } if (f < 1 || f > 9 + r.v * 0.55 || Math.abs(k.y - r.car.state.y) > 3) continue; if (Math.abs(ax * rx + az * rz) < k.type.hw + b.type.hw + 0.1) { const kv = Math.max(0, k.v * (Math.sin(k.h) * fx + Math.cos(k.h) * fz)); vT = Math.min(vT, kv + Math.max(0, f - k.type.hl - b.type.hl - 1.5) * 1.6); } }
+        { const ax = me.x - r.car.state.x, az = me.z - r.car.state.z, f = ax * fx + az * fz; if (f > 1 && f < 6 + r.v * 0.3 && Math.abs(ax * rx + az * rz) < 2.05) vT = Math.min(vT, Math.max(0, me.vx * fx + me.vz * fz) + Math.max(0, f - 5) * 1.5 + 0.5); }
+        const fin = r.d >= j.L.len; if (fin && !r.done) r.done = j.t; if (fin) vT = Math.min(vT, 16); const acc = (7.5 * (1 - r.v / 85)) * Math.sqrt(this._pk || 1); r.car.state.braking = vT < r.v - 1.5; r.v = vT > r.v ? Math.min(vT, r.v + acc * dt) : Math.max(vT, r.v - 15 * dt); if (!j.L.loop && r.d > j.L.len - 1) r.v = 0;
+        const v0 = r.off; r.off += clamp(r.offT - r.off, -1, 1) * Math.min(1, r.v / 10) * 4.4 * dt; r.offV = (r.off - v0) / Math.max(dt, 1e-3); r.d += r.v * dt;
+      }
+      this.pose(r, j, dt);
+    }
+  }
+  run(dt, s, kmh) {
+    const j = this.job, g = this.g, race = j.kind === 'race';
+    if (j.count > 0) {
+      const a = Math.ceil(j.count); j.count -= dt; const n = Math.ceil(j.count); if (n !== a && n <= 2 && n >= 0) { g.sound.ui(n ? 'beep' : 'go'); g.hud.showBanner(n ? String(n) : 'GO!', '', n ? 1 : 0.9, true); } else if (a === 4 && n === 3) { g.sound.ui('beep'); g.hud.showBanner('3', '', 1, true); }
+      this.hud(j.def.name, '', race ? 'get ready' : 'from a standing start'); if (race) this.rivals(dt, j, false); this.routeLine(); return;
+    }
+    j.t += dt; const L = j.L, [d, off] = L.near(s.x, s.z, j.d, 45, 75); if (off < 40) { j.d = d; j.off = 0; } else j.off += dt;
+    if (race) this.rivals(dt, j, true);
+    const T = this.target, dist = Math.hypot(s.x - T.x, s.z - T.z); if (dist < 15 && Math.abs(s.y - T.y) < 6) { j.cp++; if (j.cp < j.cps.length) { g.sound.ui('mult'); this.setCp(); } }
+    if ((this.routeT -= dt) <= 0) { this.routeT = 0.3; this.routeLine(); }
+    const prog = Math.min(j.d, j.cp < j.cps.length ? j.cps[j.cp] + 8 : Infinity); let rank = 1; if (race) for (const r of j.rivals) if (r.done || r.d > prog) rank++; j.rank = rank;
+    const pg = `${Math.min(j.cp + 1, j.cps.length)}/${j.cps.length}`, par = race ? 0 : this.par(j.def), M = JOBS.medal;
+    if (race) this.hud(j.def.name, rank + (['st', 'nd', 'rd'][rank - 1] || 'th'), clockText(j.t, 1) + (L.loop ? `  \u00b7  lap ${Math.min(j.def.laps, Math.floor(j.d / L.lap) + 1)}/${j.def.laps}` : `  \u00b7  gate ${pg}`), null, false);
+    else { const m = j.t < par * M.gold[0] ? 'gold' : j.t < par * M.silver[0] ? 'silver' : j.t < par * M.bronze[0] ? 'bronze' : ''; this.hud(j.def.name, clockText(j.t, 1), m ? `${m} until ${clockText(par * M[m][0], 1)}` : 'no medal left', m ? 1 - j.t / (par * M[m][0]) : 0, !m); }
+    if (j.cp >= j.cps.length) return race ? this.raceEnd(rank) : this.sprintEnd();
+    if (j.off > 12 || j.t > 600) this.stop('LEFT THE COURSE', 'go back to the ring to try again');
+  }
+  raceEnd(rank) {
+    const j = this.job, P = this.pace(), pay = Math.round(JOBS.racePay[rank - 1] * j.def.pay * (P.hy ? 1.25 : 1) / 50) * 50, old = this.got.race[j.def.id], best = !old || j.t < old; if (best) this.got.race[j.def.id] = Math.round(j.t * 100) / 100; if (pay) Bank.earn(pay, 'Street race'); this.count('streetraces'); if (rank === 1) this.count('wins');
+    const t = j.t; this.stop(); this.g.hud.showBanner(['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'][rank - 1], `${pay ? money(pay) + '  \u00b7  ' : ''}${clockText(t, 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(rank === 1 ? 'tier2' : rank < 4 ? 'tier0' : 'lost');
+  }
+  sprintEnd() {
+    const j = this.job, M = JOBS.medal, par = this.par(j.def), t = j.t, m = ['gold', 'silver', 'bronze'].find(k => t < par * M[k][0]), old = this.got.sprint[j.def.id], rank = (x) => (x ? ['gold', 'silver', 'bronze'].findIndex(k => x < par * M[k][0]) + 1 || 4 : 4), was = rank(old), now = rank(t); let pay = 0;
+    if (m) { pay = now < was ? M[m][1] - (was < 4 ? M[['gold', 'silver', 'bronze'][was - 1]][1] : 0) + (was < 4 ? 300 : 0) : Math.round(M[m][1] * 0.25 / 50) * 50; Bank.earn(pay, 'Sprint'); this.count('medals'); if (m === 'gold' && was > 1) this.count('golds'); }
+    const best = !old || t < old; if (best) { this.got.sprint[j.def.id] = Math.round(t * 100) / 100; Bank.save(); } this.stop(); this.g.hud.showBanner(m ? m.toUpperCase() : 'FINISHED', `${clockText(t, 1)}${pay ? '  \u00b7  ' + money(pay) : '  \u00b7  bronze is ' + clockText(par * M.bronze[0], 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(m ? 'tier2' : 'lost');
+  }
+  /* ---------- close passes ---------- */
+  passes(dt, s, kmh) {
+    const C = JOBS.pass, g = this.g, fx = Math.sin(s.h), fz = Math.cos(s.h), me = g.car.cfg; if ((this.comboT -= dt) <= 0) this.combo = 0;
+    if (s.impact > (this.imp0 || 0) + 0.04) { this.seen.clear(); this.combo = 0; this.hurtT = 1; } this.imp0 = s.impact; if ((this.hurtT = (this.hurtT || 0) - dt) > 0) return;
+    for (const c of g.traffic.cars) {
+      if (c.wreck !== undefined || c.dead) continue; const dx = c.x - s.x, dz = c.z - s.z; if (Math.abs(dx) + Math.abs(dz) > 30) { this.seen.delete(c); continue; }
+      const f = dx * fx + dz * fz, l = Math.abs(dx * fz - dz * fx) - c.type.hw - me.width / 2, was = this.seen.get(c); this.seen.set(c, f); if (was === undefined || !(was > 0 && f <= 0) || Math.abs(c.y - s.y) > 2.5) continue;
+      const rel = kmh / 3.6 - c.v * (Math.sin(c.h) * fx + Math.cos(c.h) * fz); if (kmh < C.kmh || rel < 8 || l > C.gap || l < 0) continue;
+      this.pend = { t: 0.3, l, face: Math.sin(c.h) * fx + Math.cos(c.h) * fz < -0.3 };
+    }
+    if (this.pend && (this.pend.t -= dt) <= 0) { const p = this.pend; this.pend = null; this.combo = Math.min(C.max, this.combo + 1); this.comboT = C.window; const pay = Math.round(PAY.near * this.combo * (p.face ? 1.5 : 1) / 5) * 5; Bank.earn(pay, 'Close pass'); g.nitro.add(0.05); this.count('passes'); if (this.combo > (this.got.n.combo || 0)) { this.got.n.combo = this.combo; } g.hud.popup(this.combo > 1 ? `CLOSE PASS x${this.combo}` : 'CLOSE PASS', Math.max(0.1, p.l).toFixed(1) + ' m' + (p.face ? '  \u00b7  oncoming' : ''), this.combo > 4 ? 't3' : this.combo > 2 ? 't2' : 't0'); g.sound.ui('mult'); }
+  }
+  /* ---------- per frame ---------- */
+  held() { return !!(this.job && this.job.count > 0); }
+  update(dt) {
+    this.build(); const g = this.g, s = g.car.state, kmh = Math.hypot(s.vx, s.vz) * 3.6, cop = g.police.phase, lively = this.city.inRegion(s.x, s.z); this.show(true); this.t += dt; this.cool -= dt; this.quitT = (this.quitT || 0) - dt; this._pk = this.pace().k;
+    if (this.job && cop === 'busted') this.stop('JOB LOST', 'the police stopped you');
+    if (lively) this.passes(dt, s, kmh);
+    const j = this.job; if (j) { if (j.kind === 'taxi') this.taxi(dt, s, kmh); else if (j.kind === 'drop') this.drop(dt, s, kmh); else this.run(dt, s, kmh); }
+    if (this.job && this.job.kind !== 'race' && this.job.kind !== 'sprint') this.target.root.scale.setScalar(1);
+    if (this.job && this.job.phase && !g.cityMap.pin && Math.hypot(s.x - this.target.x, s.z - this.target.z) > 30) g.cityMap.setPin(this.target.x, this.target.z, g.car);
+    // markers near you, and the one you are standing at
+    let at = null, close = null, cd = 45; const puls = 0.5 + 0.5 * Math.sin(this.t * 3);
+    for (const m of this.marks) { const d = Math.hypot(m.x - s.x, m.z - s.z), on = !this.job && d < 420; m.root.visible = on; if (!on) continue; m.ring.material.opacity = 0.75 + 0.25 * puls; m.colm.material.opacity = clamp((d - 4) / 30, 0.1, 0.5) * (NIGHT ? 0.6 : 1); if (m.icon) { const k = clamp(d / 26, 1, 3.6); m.icon.scale.set(2.2 * k, 2.2 * k, 1); m.icon.position.y = 4.6 + k * 1.3 + puls * 0.2; } if (Math.abs(m.y - s.y) < 4 && d < cd) { close = m; cd = d; if (d < JOBS.start.r) at = m; } }
+    if (this.target.root.visible) { this.target.ring.material.opacity = 0.8 + 0.2 * puls; this.target.colm.material.opacity = clamp((Math.hypot(this.target.x - s.x, this.target.z - s.z) - 5) / 40, 0.12, 0.6) * (NIGHT ? 0.65 : 1); }
+    if (!this.job) {
+      if (close && this.cool <= 0) {
+        const k = close.kind, dd = close.def, x = k === 'taxi' ? 'fares and tips' : k === 'drop' ? '3 parcels, against the clock' : k === 'race' ? `3 rivals \u00b7 win ${money(JOBS.racePay[0] * dd.pay)}` + (this.got.race[dd.id] ? ` \u00b7 best ${clockText(this.got.race[dd.id], 1)}` : '') : this.got.sprint[dd.id] ? `best ${clockText(this.got.sprint[dd.id], 1)} \u00b7 gold ${clockText(this.par(dd) * JOBS.medal.gold[0], 1)}` : 'beat the clock for a medal';
+        if (cop === 'chase' || cop === 'search') this.hud(close.name, 'Lose the police first', x); else this.hud(JOBS.title[k] + (close.name ? ' \u00b7 ' + close.name : ''), at ? (kmh > JOBS.start.kmh ? 'Slow down' : 'Starting\u2026') : 'Stop in the ring', x);
+        if (at && kmh < JOBS.start.kmh && cop !== 'chase' && cop !== 'search') { if ((this.holdT = (this.holdT || 0) + dt) > 0.45) { this.holdT = 0; this.start(at); } } else this.holdT = 0;
+      } else this.hide();
+    }
+    // arrow over the roof, along the way
+    const A = this.arrow; if (this.job && this.target.root.visible) {
+      let tx = this.target.x, tz = this.target.z; if (this.job.L) { const o = this.job.L.at(Math.min(this.job.d + 22 + kmh * 0.16, this.job.L.len), this._a || (this._a = {})); tx = o.x; tz = o.z; } else if (g.cityMap.route) { let L = 0, px = s.x, pz = s.z; for (const [a, b] of g.cityMap.route) { L += Math.hypot(a - px, b - pz); px = a; pz = b; tx = a; tz = b; if (L > 30 + kmh * 0.16) break; } }
+      const h = Math.atan2(tx - s.x, tz - s.z); this.ah = this.ah === undefined ? h : this.ah + wrapAngle(h - this.ah) * (1 - Math.exp(-9 * dt)); A.visible = g.cameraRig.mode === 'chase' && !this.held(); A.position.set(g.car.renderPos.x, g.car.renderPos.y + (g.car.cfg.model.offroad ? 2.95 : 2.15), g.car.renderPos.z); A.rotation.set(0, this.ah, 0); A.rotation.order = 'YXZ'; A.rotation.x = -0.62; A.scale.setScalar(0.8);
+    } else { A.visible = false; this.ah = undefined; }
+    // golden shells
+    const have = this.got.shells; for (const q of this.shells) { const d = Math.abs(q.x - s.x) + Math.abs(q.z - s.z), on = d < 260 && !have.includes(q.i); q.m.visible = on; if (!on) continue; q.m.rotation.y = this.t * 1.9 + q.i; q.m.position.y = q.y + 1.15 + Math.sin(this.t * 2.2 + q.i) * 0.12; if (d < 9 && Math.hypot(q.x - s.x, q.z - s.z) < 3.4 && Math.abs(q.y - s.y) < 3.5) { have.push(q.i); q.m.visible = false; const n = have.length, all = n === this.shells.length; Bank.earn(JOBS.shellPay + (all ? JOBS.shellAll : 0), all ? 'All shells found' : 'Golden shell'); this.count('shells'); g.hud.popup(all ? 'ALL SHELLS FOUND' : 'GOLDEN SHELL', `${n} of ${this.shells.length}`, all ? 't3' : 'perfect'); g.sound.ui('tier2'); } }
+  }
+  blips() {
+    const o = [], s = this.g.car.state; if (this.job) { if (this.job.rivals) for (const r of this.job.rivals) o.push([r.car.state.x, r.car.state.z, '#ff5a4a']); return o; } if (!this.marks) return o;
+    for (const m of this.marks) if (Math.hypot(m.x - s.x, m.z - s.z) < 250) o.push([m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0')]); for (const q of this.shells) if (q.m.visible && Math.hypot(q.x - s.x, q.z - s.z) < 110) o.push([q.x, q.z, '#ffd75e']); return o;
+  }
+  summary() {
+    const o = [], n = this.got.n, par = (d) => this.par(d), M = JOBS.medal; for (const d of JOBS.races) o.push(['\u2691 ' + d.name, this.got.race[d.id] ? clockText(this.got.race[d.id], 1) : '\u2014']);
+    for (const d of JOBS.sprints) { const t = this.got.sprint[d.id], m = t && ['gold', 'silver', 'bronze'].find(k => t < par(d) * M[k][0]); o.push(['\u23F1 ' + d.name, t ? clockText(t, 1) + (m ? ' ' + m : '') : '\u2014']); }
+    o.push(['Taxi fares', String(n.fares || 0)], ['Parcels delivered', String(n.drops || 0)], ['Golden shells', `${this.got.shells.length} of ${JOBS.shells.length}`]); return o;
+  }
+}
+const clockText = (t, dec = 0) => { const s = Math.max(0, t), m = Math.floor(s / 60), r = s - m * 60; return dec ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${m}:${String(Math.floor(r)).padStart(2, '0')}`; };
 
 class TimeTrial {
   constructor(game) {
@@ -12167,7 +12510,7 @@ class Game {
     this.crashes = this.traffic.crashes = this.cityView.crashes = new Crashes(this);
     this.activities = new CityActivities(this.city, this);
     this.cityMap = new CityMap(this.city, this.track); this.cityMap.bind(document.getElementById('mapcv'), this);
-    this.police = new Police(this);
+    this.police = new Police(this); this.jobs = new CityJobs(this);
     document.getElementById('minimap').addEventListener('click', () => this.openMap());
     Look.dress(this.cityView.group);
     if (this.Q.extreme) {                                            // Extreme: the city's materials too, its lamps, its parks
@@ -12209,7 +12552,7 @@ class Game {
     if (this.crashes) this.crashes.clear();
     if (this.traffic) { this.traffic.clear(); this.traffic.setDensity(on ? Settings.data.traffic : 'off'); }
     if (this.free) { this.free.inCity = false; this.free.events.length = 0; }
-    if (this.activities) this.activities.reset();
+    if (this.activities) this.activities.reset(); if (this.jobs) { this.jobs.reset(); this.jobs.show(on); }
     this.cameraRig.track = on ? this.free : this.track;
     document.body.classList.toggle('freeroam', on);
     document.body.classList.remove('incity', 'inzone');
@@ -12226,7 +12569,7 @@ class Game {
     }
     this.laps.reset(); this.laps.sync(car.state.s);
     this.free.inCity = false; this.free.events.length = 0; this.wasCity = false; this.district = null;
-    this.activities.reset(); this.police.clear(); this.traffic.clear(); this.crashes.clear();
+    this.activities.reset(); this.jobs.reset(); this.police.clear(); this.traffic.clear(); this.crashes.clear();
     this.countdown = 0; this.intro = 0; this.acc = 0; this.input.steer = 0;
     this.cityView.update(car.state.x, car.state.z, true);
     car.updateVisual(1, 0);
@@ -12240,7 +12583,7 @@ class Game {
     this.setPaused(true); this.menu.stack = []; this.menu.show('map', false); this.sound.ui('select');
   }
   /** A spot picked on the map: a route there over the roads. */
-  pickRoute(x, z) { this.cityMap.setPin(x, z, this.car); this.sound.ui('select'); this.routeNote(); }
+  pickRoute(x, z) { const J = this.jobs, r = 24 / (this.cityMap.v ? this.cityMap.v.k : 1); if (J.job && J.job.L) { this.hud.toast('Finish the race first', 2); return; } if (J.marks) { let b = null, bd = r; for (const m of J.marks) { const d = Math.hypot(m.x - x, m.z - z); if (d < bd) { bd = d; b = m; } } if (b) { x = b.x; z = b.z; } } this.cityMap.setPin(x, z, this.car); this.sound.ui('select'); this.routeNote(); }
   routeNote() {
     const M = this.cityMap, L = M.left || 0; document.getElementById('mapnote').textContent = M.pin ? `Route set: ${L >= 1000 ? (L / 1000).toFixed(1) + ' km' : Math.round(L) + ' m'}. Follow the purple line on the minimap.` : 'Tap anywhere to get a route. Drag to move, pinch to zoom.';
     document.getElementById('mapclear').style.display = M.pin ? '' : 'none'; document.getElementById('mapback').textContent = this.menu.stack.length ? 'Back' : 'Drive';
@@ -12252,7 +12595,7 @@ class Game {
     for (const k in C) sp.push({ name: C[k].name, x: C[k].at[0], z: C[k].at[1] });
     requestAnimationFrame(() => this.cityMap.openFull(this.car, sp)); this.routeNote();
     const box = document.getElementById('maprec'); box.innerHTML = '<p class="note" style="margin:0 0 6px">Records</p>';
-    for (const [a, b] of this.activities.summary()) { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b; d.append(x, y); box.append(d); }
+    for (const [a, b] of this.jobs.summary().concat(this.activities.summary())) { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b; d.append(x, y); box.append(d); }
   }
 
   resetCar() {
@@ -12615,7 +12958,7 @@ class Game {
     if (this.intro > 0) { this.intro -= dt; Physics.engineRpm(this.car, ctrl.throttle, 0, dt, true); if (this.intro <= 0) this.startCountdown(); ctrl.nitro = false; return; }
     if (this.intro > 0 || this.countdown > 0) Physics.engineRpm(this.car, ctrl.throttle, 0, dt, true);   // held on the grid: free revs
     if (this.updateCountdown(dt, ctrl)) { ctrl.nitro = false; return; }
-    if (this.freeOn && this.police && this.police.phase === 'busted') ctrl = Object.assign({}, ctrl, { throttle: 0, brake: 0, steer: 0, handbrake: true, nitroWant: false });   // caught: standing still
+    if (this.freeOn && this.police && (this.police.phase === 'busted' || this.jobs.held())) ctrl = Object.assign({}, ctrl, { throttle: 0, brake: 0, steer: 0, handbrake: true, nitroWant: false });   // caught: standing still
     const race = this.race;
     if (race && race.playerDone) ctrl = this.finishDriver.update(dt, race.time, 1);   // the AI brings your car home
     else {
@@ -12771,8 +13114,9 @@ class Game {
         if (live > 0) this.crashes.update(live);
         if (live > 0) { v.bridge.update(live, this); this.police.update(live, this.camera); }
         if (live > 0) this.traffic.update(live, this.car, Object.assign(this.city.lightPhase(this.cityClock), { bridge: v.bridge.shut ? 'g' : 'r' }), true, this.camera);
-        if (live > 0 && this.cityMap.follow(this.car, live)) { this.hud.popup('YOU ARRIVED', '', 'perfect'); this.sound.ui('select'); }
-        this.cityMap.drawMini(this.minimap.cv, this.car.renderPos.x, this.car.renderPos.z, this.car.renderH, 260, this.police.blips());
+        if (live > 0) this.jobs.update(live);
+        if (live > 0 && !(this.jobs.job && this.jobs.job.L) && this.cityMap.follow(this.car, live) && !this.jobs.job) { this.hud.popup('YOU ARRIVED', '', 'perfect'); this.sound.ui('select'); }
+        this.cityMap.drawMini(this.minimap.cv, this.car.renderPos.x, this.car.renderPos.z, this.car.renderH, 260, this.jobs.blips().concat(this.police.blips()));
       }
       this.world.update(live, this.camera); if (this.night) this.night.frame(live, this.camera);
       this.scenery.update(live, this.car);
