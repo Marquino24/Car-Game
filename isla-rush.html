@@ -6090,6 +6090,7 @@ class Sound {
   flutter(k) { if (!this.running) return; for (let i = 0; i < 9; i++) this.burst(0.05, 'bandpass', 900 + Math.random() * 900, 500, 1.3, 0.11 * k * (1 - i / 12), this.sfxBus, i * 0.055 + Math.random() * 0.02); }
   pop(a) { this.burst(0.03 + Math.random() * 0.04, 'bandpass', 700 + Math.random() * 1800, 400, 1.1, a, this.engineMix); }
   whoosh() { this.burst(0.75, 'bandpass', 300, 3400, 1.4, 0.55, this.raceBus); this.tone('sine', 140, 60, 0.35, 0.25, this.raceBus); }
+  crack() { for (let i = 0; i < 5; i++) { const d = i * 0.035 + Math.random() * 0.03; this.burst(0.07, 'bandpass', 900 + Math.random() * 1500, 500, 1.4, 0.5 - i * 0.07, this.raceBus, d); } }
   clang(k) { for (const [f, d, a] of [[620, 0.5, 0.20], [1130, 0.35, 0.14], [1870, 0.22, 0.10], [2950, 0.14, 0.06]]) this.tone('triangle', f * (0.97 + Math.random() * 0.06), f * 0.96, d, a * k, this.raceBus); this.burst(0.08, 'highpass', 3000, 1800, 0.6, 0.3 * k, this.raceBus); }
   thud(k) { this.tone('sine', 120, 38, 0.32, 0.85 * k, this.raceBus); this.burst(0.2, 'lowpass', 1100, 180, 0.7, 0.55 * k, this.raceBus); }
   chirp(a) {
@@ -11180,7 +11181,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
         if (f.th > lim) { f.th = lim; if (f.w > 1 && !f.hit++) { const x = f.x + f.dx * f.L * 0.7, z = f.z + f.dz * f.L * 0.7; if (g && g.driveFx) for (let i = 0; i < 10; i++) g.driveFx.emit(x + (Math.random() - 0.5) * 3, f.y + 0.2, z + (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, 0.6 + Math.random(), (Math.random() - 0.5) * 3, 0.4, 2, 1.1, 0.26, 0.55, 0.5, 0.42, 0, -0.1, 1.2); if (g && g.sound && g.sound.running) g.sound.thud(0.35); } f.w *= -0.24; if (Math.abs(f.w) < 0.3 && Math.hypot(f.vx, f.vz) < 0.3) f.rest = true; } }
       if (live || F.dirty) this.layFallen(); F.dirty = live; }
     const J = this.jets; if (!J || !J.length || !g || !g.driveFx) return; const s = g.car.state, fx = g.driveFx, R = Math.random;
-    for (let i = J.length - 1; i >= 0; i--) { const j = J[i]; j.t += dt; if (j.t > 14) { J.splice(i, 1); continue; } const d = Math.hypot(j.x - s.x, j.z - s.z); if (d > 160) continue; const pw = smoothstep(14, 11, j.t) * (0.9 + 0.1 * Math.sin(j.t * 23)), lit = NIGHT ? 0.45 : 1;
+    for (let i = J.length - 1; i >= 0; i--) { const j = J[i]; j.t += dt; if (j.t > 14) { J.splice(i, 1); continue; } const d = Math.hypot(j.x - s.x, j.z - s.z); if (d > 160) continue; const pw = smoothstep(14, 11, j.t) * (0.9 + 0.1 * Math.sin(j.t * 23)), lit = NIGHT ? 0.75 : 1;
       j.n = (j.n || 0) + dt * 260; while (j.n > 1) { j.n--; const a = R() * 6.28, q = R(); fx.emit(j.x, j.y + 0.1, j.z, Math.cos(a) * q * 1.9, (9 + R() * 2.6) * pw, Math.sin(a) * q * 1.9, 0.07, 0.19, 1.9, 0.8, 0.92 * lit, 1.02 * lit, 1.1 * lit, 0, 9.8, 0.12, j.y); }
       if (R() < dt * 22) { const a = R() * 6.28, e = R() * 1.8; fx.emit(j.x + Math.cos(a) * e, j.y + 0.1, j.z + Math.sin(a) * e, Math.cos(a) * 1.4, 0.7, Math.sin(a) * 1.4, 0.3, 1.5, 0.7, 0.22, 0.8 * lit, 0.88 * lit, 0.95 * lit, 0, -0.1, 1); }
       if (d < 2.6 && g.car.model.grime) { const G = g.car.model.grime, k = Math.exp(-dt * 3.5); if (G.x + G.y + G.z > 0.25 && !j.washed) { j.washed = true; g.hud.toast('Free car wash', 2); } G.multiplyScalar(k); } }
@@ -12698,6 +12699,7 @@ const JOBS = {
   pass: { kmh: 85, gap: 1.35, window: 5, max: 10 },
   shells: [[-3000, -690], [-2940, 130], [-2460, -690], [-2670, 217], [-2730, -144], [-2860, -560], [-2402, -230], [-2944, 486], [-2640, 800], [-2960, 800], [-2405, 560], [-2060, 940], [-1958, 420], [-1790, 560], [-1420, 690], [-1260, 980], [-1860, -158], [-1350, -540], [-1290, 196], [-2260, 110], [-1670.5, -60], [-2210, -698], [-960, -692], [-2120, -180], [-1236, -690]],
   shellPay: 500, shellAll: 25000,
+  boards: [[-2148,1058,2.09], [-2386,651,1.57], [-1882,1056,1.57], [-2382,-481,0], [-1199,154,2.88], [-2141,2000,0.79], [-1953,1782,0], [-1349,368,2.36], [-1198,-421,0], [-2036,361,1.83], [-1699,-360,1.57], [-3024,-430,2.36], [-2385,81,0], [-2702,490,0], [-3032,-177,1.57], [-2773,-117,2.88], [-2516,233,1.57], [-1793,265,1.57], [-2295,-198,1.57], [-2629,-695,1.05], [-1590,1728,1.05], [-1969,1291,2.36], [-1746,1457,1.83], [-2082,-692,1.57], [-2426,910,0.52]], boardPay: 750, boardAll: 20000,   // billboards to drive through: x, z, heading
 };
 
 /** A driving line: points every 3 m with heading, curvature, height and the speed a good driver carries there. */
@@ -12756,6 +12758,7 @@ const GOALS = {
     { id: 'taxi1', k: 'fares', n: 10, pay: 3000, name: 'Regulars', t: '10 taxi fares' }, { id: 'taxi2', k: 'fares', n: 50, pay: 15000, name: 'Knows every street', t: '50 taxi fares' },
     { id: 'drop1', k: 'rounds', n: 5, pay: 4000, name: 'Same-day delivery', t: '5 delivery rounds' }, { id: 'drop2', k: 'rounds', n: 20, pay: 14000, name: 'Nothing broken', t: '20 delivery rounds' },
     { id: 'race1', k: 'wins', n: 1, pay: 2500, name: 'First blood', t: 'Win a street race' }, { id: 'race2', k: 'raceAll', n: 4, pay: 20000, name: 'King of the streets', t: 'Win all 4 street races' },
+    { id: 'board1', k: 'boardsAll', n: 5, pay: 2500, name: 'Bad for advertising', t: 'Smash 5 billboards' }, { id: 'board2', k: 'boardsAll', n: 25, pay: 15000, name: 'No more ads', t: 'Smash all 25 billboards' },
     { id: 'gold1', k: 'goldAll', n: 7, pay: 15000, name: 'All that glitters', t: 'Gold in all 7 sprints' }, { id: 'shell1', k: 'shellsAll', n: 10, pay: 3000, name: 'Beachcomber', t: 'Find 10 golden shells' }, { id: 'shell2', k: 'shellsAll', n: 25, pay: 15000, name: 'The whole beach', t: 'Find all 25 golden shells' },
     { id: 'pass1', k: 'passes', n: 50, pay: 2500, name: 'Too close', t: '50 close passes' }, { id: 'pass2', k: 'passes', n: 500, pay: 15000, name: 'Paint thief', t: '500 close passes' },
     { id: 'cop1', k: 'escapes', n: 1, pay: 2000, name: 'Gone', t: 'Escape the police' }, { id: 'cop2', k: 'escapes', n: 10, pay: 15000, name: 'They know the car', t: 'Escape the police 10 times' }, { id: 'cop3', k: 'takedowns', n: 10, pay: 6000, name: 'Paperwork', t: 'Put 10 police cars out' },
@@ -12778,7 +12781,7 @@ class Goals {
   /** How far along a one-off goal is. */
   have(k) {
     const o = this.got; switch (k) {
-      case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'shellsAll': return (o.shells || []).length;
+      case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'boardsAll': return (o.boards || []).length; case 'shellsAll': return (o.shells || []).length;
       case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
   }
   /** Count something that has no counter of its own yet, then look at the goals. */
@@ -12871,10 +12874,60 @@ class Career {
   leave() { this.active = false; this.wait = 0; document.body.classList.remove('cup'); }
 }
 
+/* Billboards made to be driven through: each one is gone for good, pays, and counts up. One picture sheet, one mesh per
+   board near you, and a handful of loose panels that fly off the one you hit. */
+class Boards {
+  constructor(jobs, parent) {
+    const J = this.J = jobs, g = this.g = jobs.g, W = this.W = 6.4, H = this.H = 3.3, Y = this.Y = 0.35; this.group = new THREE.Group(); parent.add(this.group); this.fly = [];
+    const tex = canvasTexture(1024, 1024, (c) => {
+      const ads = [['COCO LOCO', 'The drink with the shell on', '#0f8f86', '#ffe9b8', 0], ['RADIO BRISA', '98.5 on every beach', '#d8422f', '#ffe2a0', 1], ['HOTEL MIRADOR', 'Wake up above the clouds', '#25508f', '#ffd35c', 2], ['LLANTAS RUEDA', 'They go round. Guaranteed.', '#c48a12', '#1c1d20', 3], ['FERIA DEL MAR', 'Rides, lights, fried fish', '#7a2f8f', '#ffd86b', 4], ['DO NOT CRASH', 'into this billboard', '#1d1f24', '#ffcf2b', 5]];
+      ads.forEach(([a, b, bg, fg, k], i) => { const x = (i % 2) * 512, y = Math.floor(i / 2) * 264; c.save(); c.beginPath(); c.rect(x, y, 512, 264); c.clip(); c.translate(x, y); c.fillStyle = '#16171a'; c.fillRect(0, 0, 512, 264);
+        for (let q = -6; q < 14; q++) { c.fillStyle = '#c98c0c'; c.beginPath(); c.moveTo(q * 56, 264); c.lineTo(q * 56 + 28, 264); c.lineTo(q * 56 + 28 + 264, 0); c.lineTo(q * 56 + 264, 0); c.fill(); }   // (the striped edge says: this one breaks)
+        c.fillStyle = bg; c.fillRect(20, 20, 472, 224); const G = c.createLinearGradient(0, 20, 0, 244); G.addColorStop(0, 'rgba(255,255,255,0.10)'); G.addColorStop(1, 'rgba(0,0,0,0.22)'); c.fillStyle = G; c.fillRect(20, 20, 472, 224); c.beginPath(); c.rect(20, 20, 472, 224); c.clip(); c.globalAlpha = 0.9;
+        if (k === 0) { c.fillStyle = '#8a5a2c'; c.beginPath(); c.arc(405, 178, 62, 0, 7); c.fill(); c.fillStyle = '#f6efe0'; c.beginPath(); c.ellipse(405, 138, 50, 17, 0, 0, 7); c.fill(); c.strokeStyle = '#ff6b4a'; c.lineWidth = 9; c.beginPath(); c.moveTo(408, 138); c.lineTo(440, 52); c.stroke(); }
+        if (k === 1) { c.strokeStyle = '#ffe2a0'; c.lineWidth = 7; for (let q = 1; q < 5; q++) { c.globalAlpha = 1 - q * 0.17; c.beginPath(); c.arc(420, 196, q * 32, -2.5, -0.64); c.stroke(); } c.globalAlpha = 1; c.fillStyle = '#ffe2a0'; c.beginPath(); c.arc(420, 196, 12, 0, 7); c.fill(); }
+        if (k === 2) { c.fillStyle = '#e8eef5'; c.beginPath(); c.moveTo(300, 250); c.lineTo(400, 96); c.lineTo(440, 150); c.lineTo(460, 126); c.lineTo(530, 250); c.fill(); c.fillStyle = '#ffd35c'; c.beginPath(); c.arc(330, 76, 24, 0, 7); c.fill(); }
+        if (k === 3) { c.fillStyle = '#1c1d20'; c.beginPath(); c.arc(416, 160, 74, 0, 7); c.fill(); c.fillStyle = '#b9bec6'; c.beginPath(); c.arc(416, 160, 42, 0, 7); c.fill(); c.strokeStyle = '#3a3d44'; c.lineWidth = 9; for (let q = 0; q < 5; q++) { c.beginPath(); c.moveTo(416, 160); c.lineTo(416 + Math.cos(q * 1.257) * 40, 160 + Math.sin(q * 1.257) * 40); c.stroke(); } }
+        if (k === 4) { c.strokeStyle = '#ffd86b'; c.lineWidth = 5; c.beginPath(); c.arc(410, 142, 76, 0, 7); c.stroke(); for (let q = 0; q < 10; q++) { const e = q * 0.6283, px = 410 + Math.cos(e) * 76, py = 142 + Math.sin(e) * 76; c.beginPath(); c.moveTo(410, 142); c.lineTo(px, py); c.stroke(); c.fillStyle = ['#ff6b6b', '#5ce0d0', '#ffffff'][q % 3]; c.beginPath(); c.arc(px, py, 10, 0, 7); c.fill(); } }
+        if (k === 5) { c.fillStyle = '#ffcf2b'; c.beginPath(); c.moveTo(420, 66); c.lineTo(486, 186); c.lineTo(354, 186); c.fill(); c.fillStyle = '#1d1f24'; c.fillRect(413, 104, 14, 44); c.beginPath(); c.arc(420, 166, 8, 0, 7); c.fill(); }
+        c.globalAlpha = 1; c.fillStyle = fg; c.textBaseline = 'alphabetic'; const w = a.split(' '); let fs = 78; c.font = `italic 800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (Math.max(...w.map(v => c.measureText(v).width)) > 290) { fs -= 4; c.font = `italic 800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; } if (k === 5) { c.fillText('DO NOT', 40, 110); c.fillText('CRASH', 40, 110 + fs); } else w.length > 2 ? (c.fillText(w.slice(0, 1).join(' '), 40, 104), c.fillText(w.slice(1).join(' '), 40, 104 + fs)) : w.forEach((v, q) => c.fillText(v, 40, 108 + q * fs)); c.font = '600 27px "Barlow Condensed", "Arial Narrow", sans-serif'; c.fillText(b, 42, 222); c.restore(); });
+      c.fillStyle = '#8f7448'; c.fillRect(0, 800, 1024, 224); for (let q = 0; q < 8; q++) { c.fillStyle = q % 2 ? '#846a40' : '#9a7e50'; c.fillRect(0, 800 + q * 28, 1024, 26); c.fillStyle = 'rgba(40,26,10,0.5)'; c.fillRect(0, 826 + q * 28, 1024, 2); }   // plywood: the back of the loose panels, posts
+    }); tex.anisotropy = 4;
+    this.mat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: NIGHT ? 0.55 : 0.05 }); this.mat.userData.noXt = true;
+    this.geos = Array.from({ length: 6 }, (_, k) => this.whole(k)); const wood = Look.dress ? new THREE.MeshLambertMaterial({ color: NIGHT ? 0x4a3a24 : 0x77603c }) : null; wood.userData.noXt = true;
+    const post = mergeGeos([-1, 1].flatMap(sx => [[new THREE.BoxGeometry(0.16, 2.7, 0.1), 0xffffff, M(sx * W * 0.34, 1.35, 0)]]));
+    this.list = JOBS.boards.map(([x, z, h], i) => { const y = Math.min(...[-1, 0, 1].map(u => J.groundY(x + Math.cos(h) * u * 2.6, z - Math.sin(h) * u * 2.6, J.city.base(x, z) + 0.5))), m = new THREE.Mesh(this.geos[i % 6], this.mat), q = new THREE.Mesh(post, wood); m.add(q); m.position.set(x, y, z); m.rotation.y = h; m.visible = false; m.castShadow = q.castShadow = g.Q.shadows; this.group.add(m); return { x, z, y, h, i, m, s: Math.sin(h), c: Math.cos(h) }; });
+  }
+  uv(k, u, v) { return [((k % 2) + u * 0.996 + 0.002) * 0.5, 1 - (Math.floor(k / 2) * 264 + (1 - v) * 262 + 1) / 1024]; }
+  /** The board in one piece: the same picture on both sides. */
+  whole(k) {
+    const W = this.W / 2, H = this.H, Y = this.Y, P = [], U = [], N = [], D = 0.06; for (const sd of [1, -1]) { const q = [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]]; for (const [a, b] of q) { P.push(a * W * sd, Y + b * H, D * sd); U.push(...this.uv(k, (a + 1) / 2, b)); N.push(0, 0, sd); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); return g;
+  }
+  smash(b, s) {
+    const g = this.g, R = Math.random, nx = 8, ny = 4, n = nx * ny, k = b.i % 6, U = new Float32Array(n * 12), geo = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(n * 18), 3), nor = new THREE.BufferAttribute(new Float32Array(n * 18), 3), dw = this.W / nx, dh = this.H / ny, side = (s.vx * b.s + s.vz * b.c) >= 0 ? 1 : -1; b.m.visible = false;
+    const lat = (s.x - b.x) * b.c - (s.z - b.z) * b.s, q = []; let o = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const u0 = i / nx, u1 = (i + 1) / nx, v0 = j / ny, v1 = (j + 1) / ny; for (const [u, v] of [[u0, v0], [u1, v0], [u1, v1], [u0, v0], [u1, v1], [u0, v1]]) { const t = this.uv(k, u, v); U[o++] = t[0]; U[o++] = t[1]; }
+      const lx = ((i + 0.5) / nx - 0.5) * this.W, ly = this.Y + (j + 0.5) * dh, near = Math.exp(-((lx - lat) ** 2 + (ly - 0.8) ** 2) / 3), f = 0.25 + 0.95 * near; q.push({ x: b.x + b.c * lx, y: b.y + ly, z: b.z - b.s * lx, vx: s.vx * f + b.c * (lx - lat) * 1.6 + (R() - 0.5) * 4, vy: 1.5 + near * 6 + R() * 3.5, vz: s.vz * f - b.s * (lx - lat) * 1.6 + (R() - 0.5) * 4, a: 0, b: 0, ya: b.h, wa: (R() - 0.5) * 16 + side * 5, wb: (R() - 0.5) * 8 }); }
+    geo.setAttribute('position', pos); geo.setAttribute('normal', nor); geo.setAttribute('uv', new THREE.BufferAttribute(U, 2)); const m = new THREE.Mesh(geo, this.mat); m.frustumCulled = false; m.castShadow = g.Q.shadows; this.group.add(m); this.fly.push({ m, q, t: 0, dw: dw / 2, dh: dh / 2, y: b.y }); if (this.fly.length > 3) this.drop(0);
+    for (let i = 0; i < 26; i++) g.driveFx.emit(b.x + b.c * (R() - 0.5) * 6, b.y + 0.3 + R() * 3, b.z - b.s * (R() - 0.5) * 6, s.vx * 0.4 * R() + (R() - 0.5) * 6, 1 + R() * 4, s.vz * 0.4 * R() + (R() - 0.5) * 6, 0.05, 0.05, 1 + R(), 1, 0.5, 0.36, 0.18, 0, 9.8, 0.9, b.y + 0.05);
+    g.crashes.burst(b.x, b.y + 1, b.z, s.vx, s.vz, 0x8f7448, 12); s.vx *= 0.95; s.vz *= 0.95; s.impact = Math.max(s.impact || 0, 0.45); if (g.sound.running) { g.sound.thud(0.9); g.sound.crack(); }
+  }
+  drop(i) { const f = this.fly.splice(i, 1)[0]; this.group.remove(f.m); f.m.geometry.dispose(); }
+  update(dt) {
+    const g = this.g, s = g.car.state, have = this.J.got.boards, v = Math.hypot(s.vx, s.vz);
+    for (const b of this.list) { const dx = s.x - b.x, dz = s.z - b.z, on = Math.abs(dx) + Math.abs(dz) < 520 && !have.includes(b.i); b.m.visible = on; if (!on || Math.abs(dx) + Math.abs(dz) > 14 || v < 1.5) continue;
+      const a = dx * b.s + dz * b.c, l = dx * b.c - dz * b.s, hf = g.car.cfg.length ? g.car.cfg.length / 2 : 2.2; if (Math.abs(a) < hf + 0.3 && Math.abs(l) < this.W / 2 + 0.7 && Math.abs(s.y - b.y) < 3) { have.push(b.i); this.smash(b, s); const n = have.length, all = n === this.list.length; Bank.earn(JOBS.boardPay + (all ? JOBS.boardAll : 0), all ? 'All billboards smashed' : 'Billboard smashed'); this.J.count('boards'); g.hud.popup(all ? 'ALL BILLBOARDS' : 'BILLBOARD SMASHED', `${n} of ${this.list.length}`, all ? 't3' : 'perfect'); g.sound.ui('tier1'); } }
+    for (let i = this.fly.length - 1; i >= 0; i--) { const f = this.fly[i]; f.t += dt; if (f.t > 9) { this.drop(i); continue; } const P = f.m.geometry.attributes.position, N = f.m.geometry.attributes.normal, sink = smoothstep(7.5, 9, f.t) * 0.4; let o = 0, live = false;
+      for (const q of f.q) { if (!q.rest) { live = true; q.vy -= 9.8 * dt; const k = Math.exp(-0.9 * dt); q.vx *= k; q.vz *= k; q.vy *= Math.exp(-0.5 * dt); q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.a += q.wa * dt; q.b += q.wb * dt; const gy = f.y + 0.04 + Math.abs(Math.cos(q.a)) * f.dh; if (q.y < gy && q.vy < 0) { q.y = gy; q.vy *= -0.28; q.vx *= 0.55; q.vz *= 0.55; q.wa *= 0.55; q.wb *= 0.4; const flat = Math.round((q.a - 1.57) / Math.PI) * Math.PI + 1.57; q.a += (flat - q.a) * 0.35; if (Math.abs(q.vy) < 0.5 && Math.hypot(q.vx, q.vz) < 0.7) { q.rest = true; q.a = flat; q.y = f.y + 0.05 + Math.random() * 0.03; } } }
+        const ca = Math.cos(q.a), sa = Math.sin(q.a), cb = Math.cos(q.b + q.ya), sb = Math.sin(q.b + q.ya), y = q.y - sink, nx = sb * ca, ny = -sa, nz = cb * ca; for (const [u, w] of Boards.Q) { const lx = u * f.dw, ly = w * f.dh, lz = ly * sa; P.setXYZ(o, q.x + cb * lx + sb * lz, y + ly * ca, q.z - sb * lx + cb * lz); N.setXYZ(o++, nx, ny, nz); } }
+      if (live || sink > 0) { P.needsUpdate = N.needsUpdate = true; } }
+  }
+}
+Boards.Q = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]];
 class CityJobs {
   constructor(game) {
     this.g = game; this.city = game.city; this.job = null; this.t = 0; this.combo = 0; this.comboT = 0; this.seen = new Map(); this.cool = 0; this._g = {};
-    const got = Bank.data.got; if (!got.n || typeof got.n !== 'object') got.n = {}; if (!got.sprint || typeof got.sprint !== 'object') got.sprint = {}; if (!got.race || typeof got.race !== 'object') got.race = {}; if (!Array.isArray(got.shells)) got.shells = [];
+    const got = Bank.data.got; if (!got.n || typeof got.n !== 'object') got.n = {}; if (!got.sprint || typeof got.sprint !== 'object') got.sprint = {}; if (!got.race || typeof got.race !== 'object') got.race = {}; if (!Array.isArray(got.shells)) got.shells = []; if (!Array.isArray(got.boards)) got.boards = [];
     this.got = got; this.el = { box: document.getElementById('job'), t: document.querySelector('#job small'), b: document.querySelector('#job b'), s: document.querySelector('#job span'), bar: document.querySelector('#job u') };
     this.el.box.addEventListener('click', () => this.askQuit());
   }
@@ -12906,6 +12959,7 @@ class CityJobs {
     const glowT = canvasTexture(64, 64, (c) => { const q = c.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(255,214,110,0.85)'); q.addColorStop(0.4, 'rgba(255,180,60,0.28)'); q.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }), glowM = new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.shells = JOBS.shells.map(([x, z], i) => { const y = this.groundY(x, z, this.city.base(x, z) + 0.5), m = new THREE.Mesh(geo, this.shellM), s = new THREE.Sprite(glowM); s.scale.set(2.6, 2.6, 1); s.position.y = 0.2; m.add(s); m.position.set(x, y + 1.15, z); m.visible = false; sc.add(m); return { x, z, y, m, i }; });
     if (g.postFx && g.postFx.mark) g.postFx.mark(sc);
+    this.boards = new Boards(this, sc);
   }
   mark(kind, x, z, name, extra) {
     const col = kind === 'goal' ? 0xc65bff : JOBS.colors[kind]; let h = 0;
@@ -13101,17 +13155,18 @@ class CityJobs {
       let tx = this.target.x, tz = this.target.z; if (this.job.L) { const o = this.job.L.at(Math.min(this.job.d + 22 + kmh * 0.16, this.job.L.len), this._a || (this._a = {})); tx = o.x; tz = o.z; } else if (g.cityMap.route) { let L = 0, px = s.x, pz = s.z; for (const [a, b] of g.cityMap.route) { L += Math.hypot(a - px, b - pz); px = a; pz = b; tx = a; tz = b; if (L > 30 + kmh * 0.16) break; } }
       const h = Math.atan2(tx - s.x, tz - s.z); this.ah = this.ah === undefined ? h : this.ah + wrapAngle(h - this.ah) * (1 - Math.exp(-9 * dt)); A.visible = g.cameraRig.mode === 'chase' && !this.held(); A.position.set(g.car.renderPos.x, g.car.renderPos.y + (g.car.cfg.model.offroad ? 2.95 : 2.15), g.car.renderPos.z); A.rotation.set(0, this.ah, 0); A.rotation.order = 'YXZ'; A.rotation.x = -0.62; A.scale.setScalar(0.8);
     } else { A.visible = false; this.ah = undefined; }
+    this.boards.update(dt);
     // golden shells
     const have = this.got.shells; for (const q of this.shells) { const d = Math.abs(q.x - s.x) + Math.abs(q.z - s.z), on = d < 260 && !have.includes(q.i); q.m.visible = on; if (!on) continue; q.m.rotation.y = this.t * 1.9 + q.i; q.m.position.y = q.y + 1.15 + Math.sin(this.t * 2.2 + q.i) * 0.12; if (d < 9 && Math.hypot(q.x - s.x, q.z - s.z) < 3.4 && Math.abs(q.y - s.y) < 3.5) { have.push(q.i); q.m.visible = false; const n = have.length, all = n === this.shells.length; Bank.earn(JOBS.shellPay + (all ? JOBS.shellAll : 0), all ? 'All shells found' : 'Golden shell'); this.count('shells'); g.hud.popup(all ? 'ALL SHELLS FOUND' : 'GOLDEN SHELL', `${n} of ${this.shells.length}`, all ? 't3' : 'perfect'); g.sound.ui('tier2'); } }
   }
   blips() {
     const o = [], s = this.g.car.state; if (this.job) { if (this.job.rivals) for (const r of this.job.rivals) o.push([r.car.state.x, r.car.state.z, '#ff5a4a']); return o; } if (!this.marks) return o;
-    for (const m of this.marks) if (Math.hypot(m.x - s.x, m.z - s.z) < 250) o.push([m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0')]); for (const q of this.shells) if (q.m.visible && Math.hypot(q.x - s.x, q.z - s.z) < 110) o.push([q.x, q.z, '#ffd75e']); return o;
+    for (const m of this.marks) if (Math.hypot(m.x - s.x, m.z - s.z) < 250) o.push([m.x, m.z, '#' + JOBS.colors[m.kind].toString(16).padStart(6, '0')]); for (const q of this.shells) if (q.m.visible && Math.hypot(q.x - s.x, q.z - s.z) < 110) o.push([q.x, q.z, '#ffd75e']); for (const b of this.boards.list) if (b.m.visible && Math.hypot(b.x - s.x, b.z - s.z) < 190) o.push([b.x, b.z, '#ff8a2e']); return o;
   }
   summary() {
     const o = [], n = this.got.n, par = (d) => this.par(d), M = JOBS.medal; for (const d of JOBS.races) o.push(['\u2691 ' + d.name, this.got.race[d.id] ? clockText(this.got.race[d.id], 1) : '\u2014']);
     for (const d of JOBS.sprints) { const t = this.got.sprint[d.id], m = t && ['gold', 'silver', 'bronze'].find(k => t < par(d) * M[k][0]); o.push(['\u23F1 ' + d.name, t ? clockText(t, 1) + (m ? ' ' + m : '') : '\u2014']); }
-    o.push(['Taxi fares', String(n.fares || 0)], ['Parcels delivered', String(n.drops || 0)], ['Golden shells', `${this.got.shells.length} of ${JOBS.shells.length}`]); return o;
+    o.push(['Taxi fares', String(n.fares || 0)], ['Parcels delivered', String(n.drops || 0)], ['Golden shells', `${this.got.shells.length} of ${JOBS.shells.length}`], ['Billboards smashed', `${this.got.boards.length} of ${JOBS.boards.length}`]); return o;
   }
 }
 const clockText = (t, dec = 0) => { const s = Math.max(0, t), m = Math.floor(s / 60), r = s - m * 60; return dec ? `${m}:${r.toFixed(1).padStart(4, '0')}` : `${m}:${String(Math.floor(r)).padStart(2, '0')}`; };
