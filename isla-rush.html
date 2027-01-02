@@ -288,6 +288,7 @@
   .panelx.cupbody { position: relative; width: min(1000px, 100%); display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 0 34px; } .cupbody h3 { margin-top: 2px; } .cupbody p { margin: 8px 12px 0; }
   .cupev { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-bottom: 1px solid rgba(255, 243, 223, .13); } .cupev > i { flex: none; width: 34px; height: 34px; border-radius: 50%; box-shadow: inset 0 0 0 2px #fff; font: italic 900 20px/33px var(--face); text-align: center; } .cupev > div { flex: 1; min-width: 0; } .cupev b { display: block; font: 700 20px/1.1 var(--face); } .cupev small { font: 600 16px/1.2 var(--face); opacity: .78; } .cupev span { font: italic 900 24px/1 var(--face); } .cupev.next { background: rgba(255, 243, 223, .13); } .cupev.past { opacity: .72; }
   .cupst td { padding: 7px 10px; } .cupst td:last-child { text-align: right; font-weight: 700; } .cupst small { font: 600 15px/1 var(--face); opacity: .75; margin-left: 8px; } .cupst tr.me td { background: var(--sun); color: var(--ink); font-weight: 700; }
+  #menu #scr-league { background: rgba(var(--ink-r), .88) !important; } .league h3 { display: flex; gap: 8px; } .cupbody.league .say { margin: 0 0 12px; font-size: 18px; opacity: 1; } .league .dv { padding: 5px 12px 6px; font: italic 900 20px/1 var(--face); color: var(--cream); opacity: .45; box-shadow: inset 0 0 0 2px var(--c); } .league .dv.on { opacity: 1; background: var(--c); color: var(--ink); } .league u { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 10px; box-shadow: 0 0 9px 1px currentColor; } .league tr.up td:first-child { color: #9cf0a8; font-weight: 700; } #lg-go { background: #ff3ab0; color: #1a0712; } #lg-go.focus { background: var(--sun); color: var(--ink); }
   .cupwin { text-align: center; } .cupwin svg { height: clamp(150px, 34vh, 300px); animation: cupin .7s cubic-bezier(.2, 1.5, .4, 1) both; } .cupwin b { display: block; font: italic 900 34px/1 var(--face); margin-top: 8px; } .cupwin em { display: block; font: italic 900 30px/1.2 var(--face); color: #9cf0a8; }
   @keyframes cupin { from { transform: scale(.2) rotate(-16deg); opacity: 0; } }
   .confetti { position: absolute; top: -30px; width: 9px; height: 15px; animation: confetti linear infinite; pointer-events: none; } @keyframes confetti { to { transform: translateY(110vh) rotate(900deg) rotateX(720deg); } }
@@ -715,6 +716,12 @@
     <div class="mbtns row"><button class="mbtn" data-nav data-act="cup-list">Back</button><button class="mbtn" data-nav data-act="cup-car" id="cup-car">Car</button><button class="mbtn" data-nav data-act="cup-new" id="cup-new">Start over</button><button class="mbtn" data-nav data-act="cup-go" id="cup-go">Start</button></div>
   </div>
 
+  <div class="screen shade" id="scr-league" data-back="lg-close">
+    <h2 class="mtitle" id="lg-title">Night League</h2>
+    <div class="panelx cupbody league scroll" id="lg-body"></div>
+    <div class="mbtns row"><button class="mbtn" data-nav data-act="lg-close">Back to the city</button><button class="mbtn" data-nav data-act="lg-go" id="lg-go">First race</button></div>
+  </div>
+
   <div class="screen shade" id="scr-goals" data-back="back">
     <h2 class="mtitle">Goals</h2>
     <div class="panelx goals scroll" id="goals-body"></div>
@@ -729,6 +736,7 @@
       <button class="mbtn" data-nav data-act="tr-circuit">Circuit start</button>
       <button class="mbtn" data-nav data-act="tr-oldtown">Old Town</button>
       <button class="mbtn" data-nav data-act="tr-downtown">Downtown</button>
+      <button class="mbtn" data-nav data-act="tr-league">Night League</button>
       <button class="mbtn" data-nav data-act="tr-port">Port</button>
       <button class="mbtn" data-nav data-act="tr-fair">Funfair</button>
       <button class="mbtn" data-nav data-act="tr-arena">Stadium</button>
@@ -1408,6 +1416,7 @@ const CONFIG = {
       port:     { name: 'Port',           at: [-2470, 640, -Math.PI / 2] },
       fair:     { name: 'Funfair',        at: [-2322, 680, Math.PI / 2] },
       arena:    { name: 'Stadium',        at: [-1842, 720, Math.PI / 2] },
+      league:   { name: 'Night League',   at: [-1584, -362, 0] },
       sierra:   { name: 'Sierra Blanca',  at: [-1930, 1262, 0] },
     },
   },
@@ -1664,7 +1673,7 @@ const GARAGE = {
   finish: [['gloss', 'Gloss', 0], ['metal', 'Metallic', 1500], ['matte', 'Matte', 2000], ['pearl', 'Pearl', 3500], ['chrome', 'Chrome', 6000]],
   rims: [['stock', 'Standard', 0], ['five', 'Five blade', 1200], ['mesh', 'Mesh', 1500], ['multi', 'Fifteen spoke', 1500], ['turbine', 'Turbine', 1800], ['disc', 'Aero disc', 2200]],
   rimCol: [['stock', 'Standard', 0, null], ['silver', 'Silver', 400, 0xdfe2e8], ['black', 'Black', 400, 0x17181b], ['gold', 'Gold', 800, 0xd9a441], ['bronze', 'Bronze', 800, 0x8a5a34], ['white', 'White', 400, 0xf4f4f2], ['red', 'Red', 600, 0xc4202a], ['blue', 'Blue', 600, 0x2468d8]],
-  glow: [['off', 'Off', 0, null], ['red', 'Red', 2000, 0xff1f2e], ['orange', 'Orange', 2000, 0xff7a10], ['green', 'Green', 2000, 0x22ff66], ['cyan', 'Cyan', 2000, 0x18d8ff], ['blue', 'Blue', 2000, 0x2a50ff], ['purple', 'Purple', 2000, 0xa030ff], ['pink', 'Pink', 2000, 0xff3ab0]],
+  glow: [['off', 'Off', 0, null], ['red', 'Red', 2000, 0xff1f2e], ['orange', 'Orange', 2000, 0xff7a10], ['green', 'Green', 2000, 0x22ff66], ['cyan', 'Cyan', 2000, 0x18d8ff], ['blue', 'Blue', 2000, 0x2a50ff], ['purple', 'Purple', 2000, 0xa030ff], ['pink', 'Pink', 2000, 0xff3ab0], ['champ', 'Champion', 1, 0xfffffe]],
   stripes: [['off', 'Factory', 0], ['twin', 'Twin stripes', 1500], ['wide', 'Centre stripe', 1500], ['offset', 'Offset stripe', 1800], ['side', 'Side stripes', 1800], ['two', 'Two-tone', 3000], ['rally', 'Rally checks', 3500], ['camo', 'City camo', 4000]],
   stripeCol: [['white', 'White', 0, 0xc2c3bf], ['black', 'Black', 0, 0x0e0e10], ['red', 'Red', 500, 0xc8101c], ['orange', 'Orange', 500, 0xe8590c], ['gold', 'Gold', 800, 0xc08a2c], ['green', 'Green', 500, 0x1b8a4a], ['blue', 'Blue', 500, 0x1746b8], ['cyan', 'Cyan', 500, 0x18b4d0], ['pink', 'Pink', 500, 0xe0428c]],
   // [blades, width at the hub, width at the rim, fork]
@@ -1681,8 +1690,8 @@ const Garage = {
   upgrade(key, part) { const p = this.partPrice(key, part); if (!p || !Bank.spend(p)) return false; this.of(key).up[part] = this.level(key, part) + 1; Bank.save(); return true; },
   /** Look options: chosen value, whether it is paid for, and choosing / buying one. */
   opt(key, kind) { const L = GARAGE[kind], v = this.of(key)[kind]; return L.find(o => o[0] === v) || L[0]; },
-  has(key, kind, v) { const o = GARAGE[kind].find(q => q[0] === v); return !o || !o[2] || this.of(key).has.includes(kind + ':' + v); },
-  put(key, kind, v) { const o = GARAGE[kind].find(q => q[0] === v), c = this.of(key); if (!this.has(key, kind, v)) { if (!Bank.spend(o[2])) return false; c.has.push(kind + ':' + v); } c[kind] = v; Bank.save(); return true; },
+  has(key, kind, v) { if (v === 'champ') return !!(Bank.data.got.league && Bank.data.got.league.champ); const o = GARAGE[kind].find(q => q[0] === v); return !o || !o[2] || this.of(key).has.includes(kind + ':' + v); },
+  put(key, kind, v) { const o = GARAGE[kind].find(q => q[0] === v), c = this.of(key); if (!this.has(key, kind, v)) { if (v === 'champ' || !Bank.spend(o[2])) return false; c.has.push(kind + ':' + v); } c[kind] = v; Bank.save(); return true; },
   plate(key) { const t = String(this.of(key).plate || Bank.data.got.plate || 'ISLA 01'); return t.toUpperCase().replace(/[^A-Z0-9 \-]/g, '').slice(0, 8).trim() || 'ISLA 01'; },
   /** The car as you have set it up; `over`: looks being tried on in the garage. */
   cfg(key, over = null) {
@@ -4335,9 +4344,9 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
   root.add(shadow);
 
   // Underglow: a pool of coloured light on the ground round the car
-  if (look.glow) {
+  let prism = null; if (look.glow) {
     const gw = cfg.width + 2.6, gl = cfg.length + 2.4, gm = new THREE.Mesh(new THREE.PlaneGeometry(gw, gl), new THREE.MeshBasicMaterial({ color: look.glow, map: underglowTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    gm.material.color.multiplyScalar(NIGHT ? 1.15 : GOLD ? 0.95 : 0.85); gm.rotation.x = -Math.PI / 2; gm.position.y = 0.075; gm.renderOrder = 4; root.add(gm);
+    gm.material.color.multiplyScalar(NIGHT ? 1.15 : GOLD ? 0.95 : 0.85); gm.rotation.x = -Math.PI / 2; gm.position.y = 0.075; gm.renderOrder = 4; root.add(gm); if (look.glow === 0xfffffe) prism = gm.material;
   }
 
   // Nitro exhaust flames: two additive blue cones out of the rear valance, hidden until boosting
@@ -4371,7 +4380,7 @@ function buildCarModel(cfg, env, quality, color = cfg.color) {
   }
   paint.userData.hex = new THREE.Color(color).getHexString();
   if (quality.extreme) ExtremeFX.flakes(paint);
-  return { root, body, wheels, tailMat, glow, paint, trim, glass, flames, barMat, grime: grime.value, shell, skin: parts[0], under: parts[1], floor: 36 + T[1][0].attributes.position.count, open };
+  return { prism, root, body, wheels, tailMat, glow, paint, trim, glass, flames, barMat, grime: grime.value, shell, skin: parts[0], under: parts[1], floor: 36 + T[1][0].attributes.position.count, open };
 }
 
 /* =====================================================================
@@ -4618,6 +4627,7 @@ class Car {
   }
 
   updateVisual(alpha, dt) {
+    if (this.model.prism) { this.hue = ((this.hue || 0) + dt * 0.16) % 1; this.model.prism.color.setHSL(this.hue, 1, 0.56); }
     const s = this.state, p = s.prev, cfg = this.cfg, m = this.model;
     this.renderPos.set(lerp(p.x, s.x, alpha), lerp(p.y, s.y, alpha), lerp(p.z, s.z, alpha));
     this.renderH = p.h + wrapAngle(s.h - p.h) * alpha;
@@ -7071,12 +7081,13 @@ class Menu {
     if (name === 'map') this.g.drawMap();
     if (name === 'records') this.refreshRecords();
     if (name === 'career') this.g.career.drawList(); if (name === 'cup') this.g.career.drawCup();
+    if (name === 'league') this.g.jobs.league.draw();
     if (name === 'goals') { const b = document.getElementById('goals-body'); b.innerHTML = this.g.goals.html(); b.scrollTop = 0; }
     if (name === 'photo') this.refreshPhoto();
     if (name === 'adv') { this.buildAdv(); this.advOpen = Object.fromEntries(XT_KEYS.map(([k]) => [k, Settings.data[k]])); }
     if (name === 'pause') this.refreshPause();
     const rows = this.rows();
-    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode' || name === 'cup') ? rows.length - 1 : name === 'career' ? Math.max(0, rows.findIndex(r => r.dataset.now)) : name === 'garage' ? 1 : 0);
+    this.setFocus(focus !== null ? focus : (name === 'select' || name === 'mode' || name === 'cup' || name === 'league') ? rows.length - 1 : name === 'career' ? Math.max(0, rows.findIndex(r => r.dataset.now)) : name === 'garage' ? 1 : 0);
   }
 
   close() {
@@ -7191,9 +7202,10 @@ class Menu {
       }
       case 'quit': g.toMainMenu(); break;
       case 'hid': this.enableHid(gesture); break;
+      case 'lg-go': g.jobs.league.go(); break; case 'lg-close': g.setPaused(false); break;
       case 'map': this.show('map'); break;
       case 'mapclear': g.cityMap.clearPin(); g.routeNote(); g.cityMap.drawFull(); this.setFocus(0); break;
-      case 'tr-circuit': case 'tr-oldtown': case 'tr-downtown': case 'tr-port': case 'tr-fair': case 'tr-arena': case 'tr-sierra': g.setPaused(false); g.spawnFree(act.slice(3)); break;
+      case 'tr-circuit': case 'tr-oldtown': case 'tr-downtown': case 'tr-port': case 'tr-fair': case 'tr-arena': case 'tr-sierra': case 'tr-league': g.setPaused(false); g.spawnFree(act.slice(3)); break;
       case 'adv': this.show('adv'); break;
       case 'photo': g.enterPhoto(); break;
       case 'photoExit': g.exitPhoto(); break;
@@ -7298,7 +7310,7 @@ class Menu {
   tryLook(kind, d) { const L = GARAGE[kind], cur = this.trying[kind] || Garage.opt(this.selCar, kind)[0], v = L[(L.findIndex(o => o[0] === cur) + d + L.length) % L.length][0]; if (Garage.has(this.selCar, kind, v)) { Garage.put(this.selCar, kind, v); delete this.trying[kind]; } else this.trying[kind] = v; this.refreshGarage(); }
   fitLook(kind) {
     const v = this.trying[kind]; if (!v) { this.tryLook(kind, 1); return; } const o = GARAGE[kind].find(q => q[0] === v);
-    if (!Garage.put(this.selCar, kind, v)) { this.g.hud.toast('You need ' + money(o[2] - Bank.data.cash) + ' more', 2.5); this.g.sound.ui('lost'); return; }
+    if (!Garage.put(this.selCar, kind, v)) { this.g.hud.toast(v === 'champ' ? 'Win a Midnight season in the Night League' : 'You need ' + money(o[2] - Bank.data.cash) + ' more', 2.5); this.g.sound.ui('lost'); return; }
     delete this.trying[kind]; this.g.sound.ui('tier0'); this.refreshGarage();
   }
   refreshGarage() {
@@ -7306,7 +7318,7 @@ class Menu {
     if (!box.childElementCount) for (const p of GARAGE.parts) { const r = document.createElement('div'); r.className = 'opt'; r.dataset.nav = ''; r.dataset.kind = 'part'; r.dataset.part = p.k; r.innerHTML = `<span class="lbl">${p.name}<br><span class="note">${p.note}</span></span><span class="ctl"><span class="pips"><i></i><i></i><i></i></span><span class="buy"></span></span>`; box.append(r); }
     scr.querySelector('.gcar .name').textContent = cfg.name; scr.querySelector('.wallet').textContent = money(Bank.data.cash);
     for (const r of box.children) { const l = Garage.level(key, r.dataset.part), p = Garage.partPrice(key, r.dataset.part), b = r.querySelector('.buy'); [...r.querySelectorAll('.pips i')].forEach((e, i) => e.classList.toggle('on', i < l)); b.textContent = p ? money(p) : 'Max'; b.className = 'buy' + (!p ? ' max' : p > Bank.data.cash ? ' no' : ''); }
-    for (const r of scr.querySelectorAll('[data-look]')) { const k = r.dataset.look, v = T[k] || Garage.opt(key, k)[0], o = GARAGE[k].find(q => q[0] === v), b = r.querySelector('.buy'); r.querySelector('.val').textContent = o[1]; b.textContent = T[k] ? money(o[2]) : ''; b.className = 'buy' + (o[2] > Bank.data.cash ? ' no' : ''); }
+    for (const r of scr.querySelectorAll('[data-look]')) { const k = r.dataset.look, v = T[k] || Garage.opt(key, k)[0], o = GARAGE[k].find(q => q[0] === v), b = r.querySelector('.buy'); r.querySelector('.val').textContent = o[1]; b.textContent = T[k] ? (v === 'champ' ? 'Night League prize' : money(o[2])) : ''; b.className = 'buy' + (o[2] > Bank.data.cash ? ' no' : ''); }
     const sw = document.getElementById('g-colors'); sw.innerHTML = ''; cfg.colors.forEach((c, i) => { const d = document.createElement('div'); d.className = 'sw' + (i === ci ? ' sel' : ''); d.dataset.i = i; d.style.background = '#' + c.toString(16).padStart(6, '0'); sw.append(d); });
     const pl = document.getElementById('g-plate'); if (document.activeElement !== pl) pl.value = Garage.plate(key);
     if (!pl.dataset.ok) { pl.dataset.ok = 1; const done = () => { Garage.of(this.selCar).plate = Bank.data.got.plate = pl.value; Bank.save(); pl.value = Garage.plate(this.selCar); this.refreshGarage(); }; pl.addEventListener('change', done); for (const ev of ['keydown', 'keyup']) pl.addEventListener(ev, (e) => { e.stopPropagation(); if (e.code === 'Enter' || e.code === 'Escape') pl.blur(); }); }
@@ -9302,7 +9314,7 @@ class City {
     // ---- street furniture, activities, traffic routes ----
     this.activities();
     this.furniture();
-    this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens(); this.marks.funfair(); this.marks.stadium(); this.marks.woods(); this.marks.driftPark();
+    this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens(); this.marks.funfair(); this.marks.stadium(); this.marks.woods(); this.marks.driftPark(); this.marks.meet();
     this.trafficRoutes();
     this.sierraThings(); this.metroPiers();
   }
@@ -10029,6 +10041,8 @@ class Landmarks {
   /** People: walkers go back and forth between two points, others stand facing something. */
   walk(x0, z0, x1, z1, n = 1) { const [ax, az] = this.world(x0, z0), [bx, bz] = this.world(x1, z1); for (let k = 0; k < n; k++) this.people.push({ a: [ax, this.city.base(ax, az) + 0.2, az], b: [bx, this.city.base(bx, bz) + 0.2, bz], v: 1.0 + this.r() * 0.7, o: (this.r() - 0.5) * 1.4 }); }
   stand(x, z, fx, fz) { const [ax, az] = this.world(x, z), [bx, bz] = this.world(fx, fz), y = this.city.base(ax, az) + 0.12; this.people.push({ a: [ax, y, az], b: [bx, y, bz], v: 0, o: 0 }); }
+  /** Night League: people along both pavements by the arch. */
+  meet() { const [X, Z] = JOBS.league.at, r = this.r; for (let k = 0; k < 26; k++) { const s = k % 2 ? 1 : -1, x = X + s * (9.3 + r() * 2.1), z = Z - 14 + (k >> 1) * 2.7 + r() * 1.2, y = this.city.base(x, z) + 0.2; this.people.push({ a: [x, y, z], b: [X + (r() - 0.5) * 6, y, z + (r() - 0.5) * 10], v: 0, o: 0 }); } }
   lotWalk() { this.patch(-23.5, -71.5, 23.5, 0, 0xc9bfae, 0.05); this.walk(-22, 2.2, 22, 2.2, 2); }
 
   /* ---- the seven lots: 47 m of street front (x −23.5 … 23.5), 71 m deep (z 0 … −71) ---- */
@@ -13269,9 +13283,9 @@ function resetAllRecords() {
  * ===================================================================== */
 const JOBS = {
   start: { r: 6, kmh: 30 },                                          // m, km/h: how close and how slow starts one
-  colors: { taxi: 0xffc21f, drop: 0x3ddc84, race: 0xff3b4e, sprint: 0x35b6ff, ride: 0xff5fa8, drift: 0xb45cff, rush: 0xff8a1f, drag: 0x19b8b0 },
-  letter: { taxi: 'T', drop: 'D', race: 'R', sprint: 'S', ride: '\u2605', drift: '\u221e', rush: '!', drag: '\u00bc' },
-  title: { taxi: 'Taxi rank', drop: 'Delivery', race: 'Street race', sprint: 'Sprint', ride: 'Ride', drift: 'Drift show', rush: 'Rush hour', drag: 'Drag strip' },
+  colors: { taxi: 0xffc21f, drop: 0x3ddc84, race: 0xff3b4e, sprint: 0x35b6ff, ride: 0xff5fa8, drift: 0xb45cff, rush: 0xff8a1f, drag: 0x19b8b0, league: 0xff3ab0 },
+  letter: { taxi: 'T', drop: 'D', race: 'R', sprint: 'S', ride: '\u2605', drift: '\u221e', rush: '!', drag: '\u00bc', league: 'N' },
+  title: { taxi: 'Taxi rank', drop: 'Delivery', race: 'Street race', sprint: 'Sprint', ride: 'Ride', drift: 'Drift show', rush: 'Rush hour', drag: 'Drag strip', league: 'Night League' },
   stops: [['the Hotel', -2730, -650], ['the Market', -2730, -590], ['the Hospital', -2730, -410], ['the School', -2730, -290], ['the Cathedral', -2760, -80], ['the Port gate', -2590, 640], ['the Malecón', -2300, -712], ['the sea view', -1500, -712], ['Downtown', -1760, -540], ['the big roundabout', -1830, -340], ['the offices', -1580, -60], ['the north side', -1850, 347], ['the villas', -2000, 680], ['the Funfair', -2352, 680], ['the Stadium', -1912, 720], ['the east road', -1236, 60], ['Old Town west', -3000, 40], ['the circuit', -690, -560]],
   taxi: [[-2730, -560, 'Hotel rank'], [-2120, -440, 'Downtown rank'], [-2460, 120, 'Old Town rank'], [-1580, 100, 'East rank']],
   rides: [[-2235, 674, 'La Serpiente', 'coaster'], [-2101, 680, 'Big wheel', 'wheel'], [-2240, 711, 'The swinging ship', 'ship'], [-2184, 711, 'Chair swings', 'swings'], [-2127, 711, 'Drop tower', 'tower']],
@@ -13288,6 +13302,21 @@ const JOBS = {
     { id: 'viktor', name: 'Viktor Hale', car: 'ciclonR', col: 0x1d6fd1, k: 0.965, stake: 6000, say: 'You are wasting my time' }, { id: 'carmen', name: 'Do\u00f1a Carmen', car: 'habana66', col: 0xb3122a, k: 0.99, stake: 10000, say: 'I was doing this before you were born', boss: true },
   ],
   cruise: [[[-2120, -500], [-2120, 200], [-1580, 200], [-1580, -540]], [[-1560, -712], [-1236, -300], [-1236, 300], [-1700, 1035], [-2405, 640], [-2390, 0], [-2390, -600], [-2120, -703]], [[-2730, -650], [-2730, -60], [-2460, 100], [-2390, 0], [-2390, -600], [-2460, -712]]],
+  // night league: three divisions of four races after dark against the same five drivers; the best two of the season move up
+  league: {
+    at: [-1580, -330], pts: [10, 7, 5, 3, 2, 1], race: [1200, 700, 400, 200, 100, 0],
+    ways: {
+      dash: { name: 'Seafront Dash', way: [[-1236, 300], [-1236, -300], [-1560, -712], [-2940, -712], [-2940, -260]] }, north: { name: 'Dockside Run', way: [[-1850, 347], [-1580, 200], [-1420, 680], [-1700, 1035], [-2405, 640], [-2590, 640]] },
+      cross: { name: 'Crosstown', way: [[-2940, -640], [-2390, -600], [-2392, -160], [-1236, -160], [-1236, 200], [-1420, 680]] }, neon: { name: 'Avenue Nights', laps: 2, way: [[-1580, -300], [-1580, 200], [-2120, 200], [-2120, -500], [-1580, -540]] },
+      cause: { name: 'Over the Water', way: [[-1580, -60], [-1580, -540], [-1560, -712], [-1000, -700], [-450, -690], [420, -680]] }, loop: { name: 'High Road', way: [[-1236, 120], [-1236, -160], [-1800, -160], [-2392, -160], [-2390, -600], [-2120, -703], [-1580, -712], [-1580, -60]] },
+      old: { name: 'Lantern Streets', laps: 2, way: [[-2730, -650], [-2730, -60], [-2460, 100], [-2390, 0], [-2390, -600], [-2460, -712]] }, ring: { name: 'The Full Ring', way: [[-2120, -703], [-2390, -600], [-2390, 0], [-2405, 640], [-1700, 1035], [-1236, 300], [-1236, -300], [-1560, -712]] },
+    },
+    div: [
+      { name: 'Neon', col: '#ff3ab0', k: 0, mult: 1, prize: [6000, 3500, 1500], ev: ['dash', 'north', 'cross', 'neon'], who: [['Kiko Luna', 'kazeRS', 0x18d8ff, 0xf2f2ee], ['Rosa Vidal', 'brisaGT', 0xff3ab0, 0x2b2d42], ['Pavel Orlov', 'toroV8', 0xff7a10, 0x16171b], ['Jade Lin', 'montanaX', 0x22ff66, 0x3a506b], ['Tito Bravo', 'bucanero', 0xa030ff, 0xffd166]] },
+      { name: 'Chrome', col: '#35b6ff', k: 0.045, mult: 1.6, prize: [14000, 8000, 3000], ev: ['cause', 'loop', 'north', 'old'], who: [['Mara Stone', 'toroV8', 0x18d8ff, 0xc0c6cc], ['Ravi Anand', 'ciclonR', 0xff1f2e, 0x16171b], ['Elsa Brandt', 'kazeRS', 0x2a50ff, 0xe9ecef], ['Chuy Mora', 'habana66', 0x22ff66, 0x1b4332], ['Nina Petrova', 'brisaGT', 0xff3ab0, 0x6d597a]] },
+      { name: 'Midnight', col: '#ffcf4a', k: 0.09, mult: 2.5, prize: [30000, 16000, 6000], ev: ['dash', 'loop', 'ring', 'neon'], who: [['Sombra', 'vendavalV12', 0xa030ff, 0x0c0d10], ['Idris Cole', 'ciclonR', 0x18d8ff, 0xf2f2ee], ['Lola Montes', 'habana66', 0xff3ab0, 0x7a0f2b], ['Kenji Mori', 'kazeRS', 0xff7a10, 0x1d1f24], ['The Baker', 'toroV8', 0x22ff66, 0xd9c7a7]] },
+    ],
+  },
   drop: [[-2520, 640, 'Port freight'], [-1940, -620, 'Parcel office'], [-2640, -50, 'Old Town bakery']],
   // ways: corner points joined over the road graph. loop: laps
   races: [
@@ -13370,6 +13399,7 @@ const GOALS = {
     { id: 'drop1', k: 'rounds', n: 5, pay: 4000, name: 'Same-day delivery', t: '5 delivery rounds' }, { id: 'drop2', k: 'rounds', n: 20, pay: 14000, name: 'Nothing broken', t: '20 delivery rounds' },
     { id: 'get1', k: 'getaways', n: 1, pay: 2000, name: 'Citizen\u2019s arrest', t: 'Stop a getaway car' }, { id: 'get2', k: 'getaways', n: 10, pay: 15000, name: 'Better than the police', t: 'Stop 10 getaway cars' },
     { id: 'duel1', k: 'duels', n: 1, pay: 2000, name: 'Honk if you race', t: 'Beat a street rival' }, { id: 'duel2', k: 'duelAll', n: 6, pay: 20000, name: 'Nobody left to honk at', t: 'Beat all 6 street rivals' }, { id: 'drag1', k: 'dragLv', n: 6, pay: 12000, name: 'Ten seconds of work', t: 'Beat everyone at the drag strip' }, { id: 'rush1', k: 'rushGold', n: 1, pay: 6000, name: 'Late for work', t: 'Gold in rush hour' },
+    { id: 'lg1', k: 'nights', n: 1, pay: 1500, name: 'After dark', t: 'Finish a Night League race' }, { id: 'lg2', k: 'promos', n: 1, pay: 5000, name: 'Moving up', t: 'Top two in a Night League season' }, { id: 'lg3', k: 'champ', n: 1, pay: 30000, name: 'King of the night', t: 'Win a season in the Midnight division' },
     { id: 'race1', k: 'wins', n: 1, pay: 2500, name: 'First blood', t: 'Win a street race' }, { id: 'race2', k: 'raceAll', n: 4, pay: 20000, name: 'King of the streets', t: 'Win all 4 street races' },
     { id: 'board1', k: 'boardsAll', n: 5, pay: 2500, name: 'Bad for advertising', t: 'Smash 5 billboards' }, { id: 'board2', k: 'boardsAll', n: 25, pay: 15000, name: 'No more ads', t: 'Smash all 25 billboards' },
     { id: 'gold1', k: 'goldAll', n: 7, pay: 15000, name: 'All that glitters', t: 'Gold in all 7 sprints' }, { id: 'shell1', k: 'shellsAll', n: 10, pay: 3000, name: 'Beachcomber', t: 'Find 10 golden shells' }, { id: 'shell2', k: 'shellsAll', n: 25, pay: 15000, name: 'The whole beach', t: 'Find all 25 golden shells' },
@@ -13395,7 +13425,7 @@ class Goals {
   /** How far along a one-off goal is. */
   have(k) {
     const o = this.got; switch (k) {
-      case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'duelAll': return Object.keys(o.duel || {}).length; case 'dragLv': return (o.drag || {}).lv || 0; case 'goldAll': return Object.keys(o.gold || {}).length; case 'boardsAll': return (o.boards || []).length; case 'shellsAll': return (o.shells || []).length;
+      case 'champ': return (o.league || {}).champ ? 1 : 0; case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'duelAll': return Object.keys(o.duel || {}).length; case 'dragLv': return (o.drag || {}).lv || 0; case 'goldAll': return Object.keys(o.gold || {}).length; case 'boardsAll': return (o.boards || []).length; case 'shellsAll': return (o.shells || []).length;
       case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'bought': return CONFIG.carOrder.filter(q => CONFIG.cars[q].price && Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
   }
   /** Count something that has no counter of its own yet, then look at the goals. */
@@ -13413,7 +13443,7 @@ class Goals {
     // the first drive through the city: what there is to do, once
     if (this.tips === undefined) { let seen = false; try { seen = !!localStorage.getItem('islaRush.tips'); } catch (e) { /* storage blocked */ } this.tips = seen || Object.keys(this.got.n).some(k => k !== 'km' && k !== 'drift') ? null : 0; this.tipT = 4; }
     if (this.tips !== null && !this.g.jobs.job && this.g.city.inRegion(this.g.car.state.x, this.g.car.state.z) && (this.tipT -= dt) <= 0) {
-      const L = ['Stop in a glowing ring to start a job or a race', (this.g.input.touchEnabled ? 'Tap the round map' : 'Pause, then Map') + ' for places and fast travel', 'See a car with a name over it? Honk beside it to race', 'Spend what you earn in the garage'];
+      const L = ['Stop in a glowing ring to start a job or a race', (this.g.input.touchEnabled ? 'Tap the round map' : 'Pause, then Map') + ' for places and fast travel', 'See a car with a name over it? Honk beside it to race', 'Spend what you earn in the garage', 'The neon arch Downtown is the Night League: four races a season'];
       this.g.hud.toast(L[this.tips++], 5); this.tipT = 9; if (this.tips >= L.length) { this.tips = null; try { localStorage.setItem('islaRush.tips', '1'); } catch (e) { /* storage blocked */ } }
     }
     const s = this.g.car.state, v = Math.hypot(s.vx, s.vz); this.odo += v * dt; if (this.odo > 250) { this.tally('km', this.odo / 1000); this.odo = 0; } if ((this.chk -= dt) <= 0) { this.chk = 2; this.check(); }
@@ -13654,6 +13684,52 @@ class DragStrip {
   }
   frame(s) { this.root.visible = Math.abs(s.z - this.z0) < 300 && s.x > this.x0 - 500 && s.x < this.x0 + 900; }
 }
+/* The Night League: a season of four street races after dark, points, two places up. The neon arch on the avenue is the
+   way in; during a race it stands over the finish. */
+class NightLeague {
+  constructor(jobs, parent) {
+    this.J = jobs; this.g = jobs.g; this.wait = 0; this.note = ''; const o = jobs.got; if (!o.league || typeof o.league !== 'object') o.league = {}; const D = this.data = o.league; D.div = clamp(D.div | 0, 0, 2); if (!Array.isArray(D.res) || D.res.length > 4 || !D.res.every(r => Array.isArray(r) && r.length === 6)) D.res = [];
+    const root = this.root = new THREE.Group(), B = (a, b, c) => new THREE.BoxGeometry(a, b, c), ink = 0x171a22, P = [], w = 9.3; parent.add(root);
+    for (const x of [-w, w]) P.push([B(0.5, 7.4, 0.5), ink, M(x, 3.7, 0)], [B(1.3, 0.35, 1.3), ink, M(x, 0.17, 0)]); P.push([B(w * 2 + 0.5, 0.3, 0.5), ink, M(0, 7.4, 0)], [B(w * 2, 0.16, 0.3), ink, M(0, 5.35, 0)]);
+    const f = new THREE.Mesh(mergeGeos(P), new THREE.MeshLambertMaterial({ vertexColors: true })); f.castShadow = this.g.Q.shadows; root.add(f); const L = [], pk = 0xff2fa8, cy = 0x19d3ff;
+    for (const z of [-0.29, 0.29]) { for (const x of [-w, w]) L.push([B(0.09, 6.6, 0.06), pk, M(x - 0.13, 3.7, z)], [B(0.09, 6.6, 0.06), cy, M(x + 0.13, 3.7, z)]); L.push([B(w * 2, 0.09, 0.06), pk, M(0, 7.44, z)], [B(w * 2, 0.07, 0.06), cy, M(0, 5.35, z * 0.62)]); }
+    root.add(new THREE.Mesh(mergeGeos(L), new THREE.MeshBasicMaterial({ vertexColors: true })));
+    const t = canvasTexture(1024, 112, (c) => { c.fillStyle = '#0b0d14'; c.fillRect(0, 0, 1024, 112); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'italic 900 92px "Barlow Condensed", "Arial Narrow", sans-serif'; for (const [b, col, n] of [[26, '#ff2fa8', 2], [8, '#ff7cc8', 1], [0, '#fff0fa', 1]]) { c.shadowColor = '#ff2fa8'; c.shadowBlur = b; c.fillStyle = col; for (let i = 0; i < n; i++) c.fillText('LIGA  NOCTURNA', 512, 60); } c.shadowBlur = 0; c.fillStyle = '#19d3ff'; for (const x of [90, 120, 150]) { for (const s of [1, -1]) { const X = s > 0 ? x : 1024 - x; c.beginPath(); c.moveTo(X - 9 * s, 30); c.lineTo(X + 12 * s, 56); c.lineTo(X - 9 * s, 82); c.lineTo(X - 1 * s, 82); c.lineTo(X + 20 * s, 56); c.lineTo(X - 1 * s, 30); c.fill(); } } });
+    t.anisotropy = 4; const sm = new THREE.MeshBasicMaterial({ map: t }); for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 2 - 0.6, 1.72), sm); q.position.set(0, 6.38, 0.1 * s); q.rotation.y = s > 0 ? 0 : Math.PI; root.add(q); }
+    this.home();
+  }
+  /** Over the road at this spot. */
+  put(x, z, h, y, w = 8) { this.root.position.set(x, y, z); this.root.rotation.y = h; this.root.scale.set((w + 1.1) / 9.3, 1, 1); this.px = x; this.pz = z; }
+  home() { const a = JOBS.league.at, r = this.J.city.nearestRoad(a[0], a[1]); this.put(r.x, r.z + 12, Math.atan2(r.dx, r.dz), this.J.groundY(r.x, r.z, this.J.city.base(r.x, r.z) + 0.5) + CITY_LIFT, r.r ? r.r.hw : 8); }
+  get div() { return JOBS.league.div[this.data.div]; }
+  table() { const P = { You: [0, 9] }, pts = JOBS.league.pts; for (const w of this.div.who) P[w[0]] = [0, 9]; for (const r of this.data.res) r.forEach((n, i) => { if (P[n]) { P[n][0] += pts[i]; P[n][1] = Math.min(P[n][1], i); } }); return Object.entries(P).sort((a, b) => b[1][0] - a[1][0] || a[1][1] - b[1][1] || (a[0] === 'You' ? -1 : b[0] === 'You' ? 1 : 0)); }
+  place() { return this.table().findIndex(q => q[0] === 'You') + 1; }
+  line() { const n = this.data.res.length; return `${this.div.name} division \u00b7 ` + (!NIGHT ? 'races start after dark' : n >= 4 ? 'the season is over' : `race ${n + 1} of 4${n ? ', you are ' + PLACE(this.place()).toLowerCase() : ''}`); }
+  open() { const g = this.g; this.wait = 0; if (g.paused || g.photoOn || g.state !== 'race') return; g.setPaused(true); g.menu.stack = []; g.menu.show('league', false); g.sound.ui('select'); }
+  draw() {
+    const D = this.data, V = this.div, n = D.res.length, T = this.table(), over = n >= 4, me = this.place(), $ = (k) => document.getElementById(k), last = n ? D.res[n - 1] : null, top = D.div === 2, up = over && me <= 2 && !top;
+    $('lg-title').textContent = over ? (me === 1 && top ? 'King of the night' : up ? 'Promoted!' : PLACE(me) + ' overall') : 'Night League'; $('lg-body').style.setProperty('--dc', V.col);
+    const ev = V.ev.map((k, i) => { const q = JOBS.league.ways[k], L = this.J.line(this.def(k)), p = i < n ? D.res[i].indexOf('You') + 1 : 0; return `<div class="cupev${i < n ? ' past' : i === n ? ' next' : ''}"><i style="background:${V.col}">${i + 1}</i><div><b>${q.name}</b><small>${(L.len / 1000).toFixed(1)} km${q.laps > 1 ? ' \u00b7 ' + q.laps + ' laps' : ''}</small></div><span>${p ? PLACE(p) : i === n ? 'Next' : ''}</span></div>`; }).join('');
+    const st = T.map(([k, v], i) => { const a = last ? last.indexOf(k) : -1, w = V.who.find(q => q[0] === k); return `<tr class="${k === 'You' ? 'me' : i < 2 ? 'up' : ''}"><td>${i + 1}</td><td><u style="background:#${(w ? w[2] : 0x17202c).toString(16).padStart(6, '0')}"></u>${k}${a >= 0 ? `<small>+${JOBS.league.pts[a]}</small>` : ''}</td><td>${v[0]}</td></tr>`; }).join('');
+    const say = over ? (me <= 3 ? `${money(this.prize || V.prize[me - 1])} for ${PLACE(me).toLowerCase()} place. ` : 'No prize this time. ') + (up ? `Next season you race in the ${JOBS.league.div[D.div + 1].name} division.` : top && me === 1 ? 'The Champion underglow is waiting in the garage, on all your cars.' : top ? 'Win the season to take the crown.' : 'The first two move up. Try another season.') : !NIGHT ? 'The league only races after dark. It takes a few seconds to load the night.' : top ? `The season winner gets ${money(V.prize[0])} and the Champion underglow.` : `The first two after four races move up to ${JOBS.league.div[D.div + 1].name}. First place wins ${money(V.prize[0])}.`;
+    $('lg-body').innerHTML = `<div><p class="note say">${say}</p><h3>${JOBS.league.div.map((q, i) => `<span class="dv${i === D.div ? ' on' : ''}" style="--c:${q.col}">${q.name}</span>`).join('')}</h3>${ev}</div><div><h3>Standings</h3><table class="cupst">${st}</table></div>`; $('lg-body').scrollTop = 0;
+    $('lg-go').textContent = !NIGHT ? 'Wait until dark' : over ? (up ? `Start the ${JOBS.league.div[D.div + 1].name} season` : 'New season') : n ? 'Next race' : 'First race';
+  }
+  def(k) { const q = JOBS.league.ways[k]; if (!q.id) Object.assign(q, { id: 'lg_' + k, laps: q.laps || 1, pay: 1, league: true }); return q; }
+  go() {
+    const g = this.g, D = this.data; if (!NIGHT) { Settings.data.sky = 'rain'; Settings.data.mode = 'free'; g.reloadWithSky(g.carKey, 'league'); return; }
+    if (D.res.length >= 4) { if (this.place() <= 2 && D.div < 2) D.div++; D.res = []; this.prize = 0; Bank.save(); this.draw(); return; }
+    const V = this.div, d = this.def(V.ev[D.res.length]); d.field = V.who.map(([name, car, glow, col], i) => ({ name, car, glow, col, k: 0.9 - i * 0.022 + V.k + (Math.random() - 0.5) * 0.045 })).sort((a, b) => b.k - a.k); g.setPaused(false); this.J.stop(); this.J.start({ kind: 'race', name: d.name, def: d });
+  }
+  /** The line is crossed: points, money, and after the fourth race the season. */
+  done(j, rank) {
+    const J = this.J, D = this.data, V = this.div, g = this.g, t = j.t, L = j.rivals.slice().sort((a, b) => (a.done || 1e9) - (b.done || 1e9) || b.d - a.d).map(r => r.name); L.splice(rank - 1, 0, 'You'); D.res.push(L);
+    const pay = Math.round(JOBS.league.race[rank - 1] * V.mult / 50) * 50; if (pay) Bank.earn(pay, 'Night League'); J.count('streetraces'); J.count('nights'); if (rank === 1) J.count('wins');
+    if (D.res.length >= 4) { const me = this.place(); this.prize = V.prize[me - 1] || 0; if (this.prize) Bank.earn(this.prize, `${V.name} season`); if (me <= 2) J.count('promos'); if (me === 1) { J.count('seasons'); if (D.div === 2) D.champ = 1; } } Bank.save();
+    J.stop(); this.wait = 4; g.hud.showBanner(rank === 1 ? 'WINNER' : PLACE(rank) + ' place', `${JOBS.league.pts[rank - 1]} points${pay ? '  \u00b7  ' + money(pay) : ''}  \u00b7  ${clockText(t, 1)}`, 3.6, true); g.sound.ui(rank === 1 ? 'tier2' : rank < 4 ? 'tier0' : 'lost');
+  }
+  frame(dt, s) { const j = this.J.job; if (this.wait > 0 && !j && (this.wait -= dt) <= 0) this.open(); this.root.visible = Math.abs(this.px - s.x) + Math.abs(this.pz - s.z) < 420; }
+}
 class CityJobs {
   constructor(game) {
     this.g = game; this.city = game.city; this.job = null; this.t = 0; this.combo = 0; this.comboT = 0; this.seen = new Map(); this.cool = 0; this._g = {};
@@ -13680,6 +13756,7 @@ class CityJobs {
     for (const [x, z, n] of JOBS.rush.at) this.marks.push(this.mark('rush', x, z, n, {})); this.marks.push(this.mark('drag', JOBS.drag.at[0], JOBS.drag.at[1], 'Malec\u00f3n', {}));
     for (const r of JOBS.races) this.marks.push(this.mark('race', r.way[0][0], r.way[0][1], r.name, { def: r }));
     for (const r of JOBS.sprints) this.marks.push(this.mark('sprint', r.way[0][0], r.way[0][1], r.name, { def: r }));
+    this.marks.push(this.mark('league', JOBS.league.at[0], JOBS.league.at[1], 'the Avenue', {}));
     this.target = this.mark('goal', 0, 0, '', {}); this.target.root.visible = false;
     // the arrow over your roof
     const sh = new THREE.Shape(); sh.moveTo(0, 0.62); sh.lineTo(0.46, -0.12); sh.lineTo(0.17, -0.04); sh.lineTo(0.17, -0.5); sh.lineTo(-0.17, -0.5); sh.lineTo(-0.17, -0.04); sh.lineTo(-0.46, -0.12); sh.closePath();
@@ -13692,7 +13769,7 @@ class CityJobs {
     const glowT = canvasTexture(64, 64, (c) => { const q = c.createRadialGradient(32, 32, 2, 32, 32, 31); q.addColorStop(0, 'rgba(255,214,110,0.85)'); q.addColorStop(0.4, 'rgba(255,180,60,0.28)'); q.addColorStop(1, 'rgba(255,160,40,0)'); c.fillStyle = q; c.fillRect(0, 0, 64, 64); }), glowM = new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
     this.shells = JOBS.shells.map(([x, z], i) => { const y = this.groundY(x, z, this.city.base(x, z) + 0.5), m = new THREE.Mesh(geo, this.shellM), s = new THREE.Sprite(glowM); s.scale.set(2.6, 2.6, 1); s.position.y = 0.2; m.add(s); m.position.set(x, y + 1.15, z); m.visible = false; sc.add(m); return { x, z, y, m, i }; });
     if (g.postFx && g.postFx.mark) g.postFx.mark(sc);
-    this.boards = new Boards(this, sc); this.cruiser = new StreetRivals(this); this.strip = new DragStrip(this, sc);
+    this.boards = new Boards(this, sc); this.cruiser = new StreetRivals(this); this.strip = new DragStrip(this, sc); this.league = new NightLeague(this, sc);
   }
   mark(kind, x, z, name, extra) {
     const col = kind === 'goal' ? 0xc65bff : JOBS.colors[kind]; let h = 0;
@@ -13715,13 +13792,13 @@ class CityJobs {
   stop(title = null, sub = '', cls = 'lost') {
     const j = this.job; if (!j) return; if (title && j.def && j.def.duel && !j.settled) sub = this.cruiser.forfeit(j); this.job = null; this.cool = 4; this.arrow.visible = false; this.target.root.visible = false; this.hide(); document.body.classList.remove('onjob', 'onride'); this.g.cityMap.clearPin();
     if (j.kind === 'ride') { this.rode = true; this.g.cameraRig.snap(this.g.car); this.g.camera.up.set(0, 1, 0); }
-    if (j.kind === 'getaway') this.cruiser.free(); if (j.rivals) this.dropRivals(j); this.g.traffic.axis = null; if (j.dens !== undefined) this.g.traffic.setDensity(Settings.data.traffic);
+    if (j.kind === 'getaway') this.cruiser.free(); if (j.rivals) this.dropRivals(j); if (j.def && j.def.league) this.league.home(); this.g.traffic.axis = null; if (j.dens !== undefined) this.g.traffic.setDensity(Settings.data.traffic);
     if (title) { this.g.hud.popup(title, sub, cls); this.g.sound.ui(cls === 'lost' ? 'lost' : 'tier2'); }
   }
-  reset() { if (this.cruiser) this.cruiser.leave(); if (this.strip) this.strip.off(); this.stop(); this.seen.clear(); this.combo = 0; this.hide(); if (this.marks) this.show(false); this.cool = 1; }
+  reset() { if (this.cruiser) this.cruiser.leave(); if (this.strip) this.strip.off(); if (this.league) this.league.wait = 0; this.stop(); this.seen.clear(); this.combo = 0; this.hide(); if (this.marks) this.show(false); this.cool = 1; }
   show(on) { if (this.group) this.group.visible = on; }
   start(m) {
-    const k = m.kind; this.quitT = 0; this.cruiser.leave(); document.body.classList.add('onjob'); this.g.sound.ui('select');
+    const k = m.kind; if (k === 'league') { this.rode = true; this.league.open(); return; } this.quitT = 0; this.league.wait = 0; this.cruiser.leave(); document.body.classList.add('onjob'); this.g.sound.ui('select');
     if (k === 'ride') { document.body.classList.add('onride'); const f = this.g.cityView.fields; this.job = { kind: k, id: m.id, name: m.name, t: 0, fields: f }; f.board(this.job); }
     else if (k === 'taxi') { this.job = { kind: k, streak: 0, sum: 0, fares: 0, phase: 'ride' }; this.ride(m.x, m.z); }
     else if (k === 'drop') this.startDrop(m);
@@ -13781,9 +13858,9 @@ class CityJobs {
     const side = race ? 2.4 : 0, x = o.x - -Math.cos(o.h) * -side, z = o.z + Math.sin(o.h) * side; g.police.clear(); g.crashes.clear();
     j.dens = 1; g.traffic.setDensity(Settings.data.traffic); g.traffic.max = Math.min(g.traffic.max, race ? 14 : 22); { let n = 0; g.traffic.cars = g.traffic.cars.filter(c => (Math.hypot(c.x - o.x, c.z - o.z) > 90 && n++ < g.traffic.max) || (g.crashes.forget(c), false)); }
     g.car.placeFree(x, this.groundY(x, z, L.Y[o.i] + 1), z, o.h, this.city.gap.index); g.free.yRef = L.Y[o.i] + 1; g.activities.prev = null; g.nitro.reset(); g.drift.reset(); g.input.steer = 0; g.car.updateVisual(1, 0); g.cameraRig.snap(g.car);
-    if (race) this.makeRivals(j);
+    if (race) this.makeRivals(j); if (def.league) { const e = L.at(L.loop ? 0 : L.len - 1); this.league.put(e.x, e.z, e.h, e.y + (this.city.inRegion(e.x, e.z) ? CITY_LIFT : 0), e.w); g.traffic.max = Math.min(g.traffic.max, 10); }
     this.setCp(); const b = race ? this.got.race[def.id] : this.got.sprint[def.id], p = this.par(def);
-    g.hud.showBanner(def.name, (def.duel ? `to ${def.to} \u00b7 ${(L.len / 1000).toFixed(1)} km \u00b7 ${money(def.duel.stake)} to the winner` : race ? `${(L.len / 1000).toFixed(1)} km \u00b7 3 rivals` : `${(L.len / 1000).toFixed(1)} km \u00b7 gold ${clockText(p * JOBS.medal.gold[0], 1)}`) + (b ? ` \u00b7 your best ${clockText(b, 1)}` : ''), 3.2);
+    g.hud.showBanner(def.name, (def.duel ? `to ${def.to} \u00b7 ${(L.len / 1000).toFixed(1)} km \u00b7 ${money(def.duel.stake)} to the winner` : race ? `${(L.len / 1000).toFixed(1)} km \u00b7 ${def.league ? 'race ' + (this.league.data.res.length + 1) + ' of 4' : '3 rivals'}` : `${(L.len / 1000).toFixed(1)} km \u00b7 gold ${clockText(p * JOBS.medal.gold[0], 1)}`) + (b ? ` \u00b7 your best ${clockText(b, 1)}` : ''), 3.2);
   }
   /* ---------- the drift show: sixty seconds, only what you slide on the course counts ---------- */
   startDrift() {
@@ -13837,10 +13914,10 @@ class CityJobs {
   routeLine() { const j = this.job, M = this.g.cityMap, R = [], q = {}; for (let d = j.d + 4; d < Math.min(j.L.len, j.d + (j.L.loop ? Math.min(900, j.L.lap - 40) : 1e9)); d += 12) { j.L.at(d, q); R.push([q.x, q.z]); } if (!R.length) R.push(M.pin); M.route = R; M.left = Math.max(0, j.L.len - j.d); }
   makeRivals(j) {
     const g = this.g, P = this.pace(), pool = (P.hy ? CONFIG.hyperCars : CONFIG.rivalCars).slice().sort(() => Math.random() - 0.5), cols = AI_PAINTS.filter(c => c !== g.carColor).sort(() => Math.random() - 0.5), names = g.career.names(3) || DRIVER_NAMES.slice().sort(() => Math.random() - 0.5), prof = j.L.profile(P.k);
-    const duel = j.def.duel; if (duel) { pool[0] = duel.car; cols[0] = duel.col; names[0] = duel.name; }
-    j.prof = prof.V; j.rivals = (duel ? [[j.d, -2.4, duel.k]] : [[13, 2.4, 0.95], [13, -2.4, 0.915], [4, -2.4, 0.88]]).map(([d, off, k], i) => {
+    const duel = j.def.duel, F = j.def.league ? j.def.field : null; if (F) F.forEach((q, i) => { pool[i] = q.car; cols[i] = q.col; names[i] = q.name; }); if (duel) { pool[0] = duel.car; cols[0] = duel.col; names[0] = duel.name; }
+    j.prof = prof.V; j.rivals = (duel ? [[j.d, -2.4, duel.k]] : F ? F.map((q, i) => [[22, 2.4], [22, -2.4], [13, 2.4], [13, -2.4], [4, -2.4]][i].concat(q.k)) : [[13, 2.4, 0.95], [13, -2.4, 0.915], [4, -2.4, 0.88]]).map(([d, off, k], i) => {
       k *= { easy: 0.88, normal: 1, hard: 1.09 }[g.career.active ? g.career.cup.diff : Settings.data.difficulty] || 1;
-      const key = pool[i % pool.length], car = new Car(CONFIG.cars[key], g.scene, g.world.envMap, g.Q, cols[i]), c = CONFIG.cars[key];
+      const key = pool[i % pool.length], c = CONFIG.cars[key], car = new Car(F ? Object.assign({}, c, { look: { finish: 'gloss', glow: F[i].glow, stripe: 0, plate: 'NOCHE' } }) : c, g.scene, g.world.envMap, g.Q, cols[i]);
       const r = { car, name: names[i], d, off, offT: off, lane: off, k, v: 0, go: 0.15 + Math.random() * 0.4, kx: 0, kz: 0, done: 0, box: null };
       r.box = { rival: r, mode: 'rival', type: { name: 'rival', hl: c.length / 2, hw: c.width / 2 }, x: 0, y: 0, z: 0, h: 0, v: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, kw: 0, ky: 0, hold: 0, still: 0, id: 1e6 + i, spd: 0, col: 0, ti: 0, r: this.city.routes[0], d: 0 };
       g.traffic.cars.push(r.box); return r; });
@@ -13893,7 +13970,7 @@ class CityJobs {
     if (j.off > 12 || j.t > 600) this.stop('LEFT THE COURSE', 'go back to the ring to try again');
   }
   raceEnd(rank) {
-    if (this.job.def.duel) return this.cruiser.settle(this.job, rank);
+    if (this.job.def.duel) return this.cruiser.settle(this.job, rank); if (this.job.def.league) return this.league.done(this.job, rank);
     const j = this.job, P = this.pace(), pay = Math.round(JOBS.racePay[rank - 1] * j.def.pay * (P.hy ? 1.25 : 1) / 50) * 50, old = this.got.race[j.def.id], best = !old || j.t < old; if (best) this.got.race[j.def.id] = Math.round(j.t * 100) / 100; if (pay) Bank.earn(pay, 'Street race'); this.count('streetraces'); if (rank === 1) { (this.got.won = this.got.won || {})[j.def.id] = 1; this.count('wins'); }
     this.g.career.raced(j.rivals, rank);
     const t = j.t; this.stop(); this.g.hud.showBanner(['WINNER', '2ND PLACE', '3RD PLACE', '4TH PLACE'][rank - 1], `${pay ? money(pay) + '  \u00b7  ' : ''}${clockText(t, 1)}${best && old ? '  \u00b7  new best' : ''}`, 4, true); this.g.sound.ui(rank === 1 ? 'tier2' : rank < 4 ? 'tier0' : 'lost');
@@ -13927,12 +14004,12 @@ class CityJobs {
     if (this.job && this.job.phase && !g.cityMap.pin && Math.hypot(s.x - this.target.x, s.z - this.target.z) > 30) g.cityMap.setPin(this.target.x, this.target.z, g.car);
     // markers near you, and the one you are standing at
     let at = null, close = null, cd = 45; const puls = 0.5 + 0.5 * Math.sin(this.t * 3);
-    for (const m of this.marks) { const d = Math.hypot(m.x - s.x, m.z - s.z), on = !this.job && d < 420; m.root.visible = on; if (!on) continue; m.ring.material.opacity = 0.75 + 0.25 * puls; m.colm.material.opacity = clamp((d - 4) / 30, 0.1, 0.5) * (NIGHT ? 0.6 : 1); if (m.icon) { const k = clamp(d / 26, 1, 3.6); m.icon.scale.set(2.2 * k, 2.2 * k, 1); m.icon.position.y = 4.6 + k * 1.3 + puls * 0.2; } if (Math.abs(m.y - s.y) < 4 && d < cd) { close = m; cd = d; if (d < JOBS.start.r) at = m; } }
+    for (const m of this.marks) { const d = Math.hypot(m.x - s.x, m.z - s.z), on = !this.job && d < 420; m.root.visible = on; if (!on) continue; m.ring.material.opacity = 0.75 + 0.25 * puls; m.colm.material.opacity = clamp((d - 4) / 30, 0.1, 0.5) * (NIGHT ? 0.6 : 1); if (m.icon) { m.icon.visible = m.kind !== 'league' || d > 90; const k = clamp(d / 26, 1, 3.6); m.icon.scale.set(2.2 * k, 2.2 * k, 1); m.icon.position.y = 4.6 + k * 1.3 + puls * 0.2; } if (Math.abs(m.y - s.y) < 4 && d < cd) { close = m; cd = d; if (d < JOBS.start.r) at = m; } }
     if (this.target.root.visible) { this.target.ring.material.opacity = 0.8 + 0.2 * puls; this.target.colm.material.opacity = clamp((Math.hypot(this.target.x - s.x, this.target.z - s.z) - 5) / 40, 0.12, 0.6) * (NIGHT ? 0.65 : 1); }
     if (!at) this.rode = false;
     if (!this.job) {
       if (close && this.cool <= 0 && (at || !this.cruiser.talking)) {
-        const k = close.kind, dd = close.def, x = k === 'ride' ? 'free, all day' : k === 'rush' ? (this.got.rush ? `best ${fmtPts(this.got.rush)} \u00b7 gold ${fmtPts(JOBS.rush.medal.gold[0])}` : 'close passes keep the clock running') : k === 'drag' ? this.strip.note() : k === 'drift' ? (this.got.drift ? `best ${fmtPts(this.got.drift)} \u00b7 gold ${fmtPts(JOBS.drift.medal.gold[0])}` : `${JOBS.drift.secs} seconds of sliding for a medal`) : k === 'taxi' ? 'fares and tips' : k === 'drop' ? '3 parcels, against the clock' : k === 'race' ? `3 rivals \u00b7 win ${money(JOBS.racePay[0] * dd.pay)}` + (this.got.race[dd.id] ? ` \u00b7 best ${clockText(this.got.race[dd.id], 1)}` : '') : this.got.sprint[dd.id] ? `best ${clockText(this.got.sprint[dd.id], 1)} \u00b7 gold ${clockText(this.par(dd) * JOBS.medal.gold[0], 1)}` : 'beat the clock for a medal';
+        const k = close.kind, dd = close.def, x = k === 'ride' ? 'free, all day' : k === 'rush' ? (this.got.rush ? `best ${fmtPts(this.got.rush)} \u00b7 gold ${fmtPts(JOBS.rush.medal.gold[0])}` : 'close passes keep the clock running') : k === 'league' ? this.league.line() : k === 'drag' ? this.strip.note() : k === 'drift' ? (this.got.drift ? `best ${fmtPts(this.got.drift)} \u00b7 gold ${fmtPts(JOBS.drift.medal.gold[0])}` : `${JOBS.drift.secs} seconds of sliding for a medal`) : k === 'taxi' ? 'fares and tips' : k === 'drop' ? '3 parcels, against the clock' : k === 'race' ? `3 rivals \u00b7 win ${money(JOBS.racePay[0] * dd.pay)}` + (this.got.race[dd.id] ? ` \u00b7 best ${clockText(this.got.race[dd.id], 1)}` : '') : this.got.sprint[dd.id] ? `best ${clockText(this.got.sprint[dd.id], 1)} \u00b7 gold ${clockText(this.par(dd) * JOBS.medal.gold[0], 1)}` : 'beat the clock for a medal';
         if (cop === 'chase' || cop === 'search') this.hud(close.name, 'Lose the police first', x); else this.hud(JOBS.title[k] + (close.name ? ' \u00b7 ' + close.name : ''), at ? (this.rode ? 'Drive out and back in' : kmh > JOBS.start.kmh ? 'Slow down' : 'Starting\u2026') : 'Stop in the ring', x);
         if (at && !this.rode && kmh < JOBS.start.kmh && cop !== 'chase' && cop !== 'search') { if ((this.holdT = (this.holdT || 0) + dt) > 0.45) { this.holdT = 0; this.start(at); } } else this.holdT = 0;
       } else if (!this.cruiser.talking) this.hide();
@@ -13942,7 +14019,7 @@ class CityJobs {
       let tx = this.target.x, tz = this.target.z; if (run) { tx = run.x; tz = run.z; } else if (this.job.L) { const o = this.job.L.at(Math.min(this.job.d + 22 + kmh * 0.16, this.job.L.len), this._a || (this._a = {})); tx = o.x; tz = o.z; } else if (g.cityMap.route) { let L = 0, px = s.x, pz = s.z; for (const [a, b] of g.cityMap.route) { L += Math.hypot(a - px, b - pz); px = a; pz = b; tx = a; tz = b; if (L > 30 + kmh * 0.16) break; } }
       const h = Math.atan2(tx - s.x, tz - s.z); this.ah = this.ah === undefined ? h : this.ah + wrapAngle(h - this.ah) * (1 - Math.exp(-9 * dt)); A.visible = g.cameraRig.mode === 'chase' && !this.held(); A.position.set(g.car.renderPos.x, g.car.renderPos.y + (g.car.cfg.model.offroad ? 2.95 : 2.15), g.car.renderPos.z); A.rotation.set(0, this.ah, 0); A.rotation.order = 'YXZ'; A.rotation.x = -0.62; A.scale.setScalar(0.8);
     } else { A.visible = false; this.ah = undefined; }
-    this.boards.update(dt); this.cruiser.update(dt, s, kmh, at); this.strip.frame(s);
+    this.boards.update(dt); this.cruiser.update(dt, s, kmh, at); this.strip.frame(s); this.league.frame(dt, s);
     // golden shells
     const have = this.got.shells; for (const q of this.shells) { const d = Math.abs(q.x - s.x) + Math.abs(q.z - s.z), on = d < 260 && !have.includes(q.i); q.m.visible = on; if (!on) continue; q.m.rotation.y = this.t * 1.9 + q.i; q.m.position.y = q.y + 1.15 + Math.sin(this.t * 2.2 + q.i) * 0.12; if (d < 9 && Math.hypot(q.x - s.x, q.z - s.z) < 3.4 && Math.abs(q.y - s.y) < 3.5) { have.push(q.i); q.m.visible = false; const n = have.length, all = n === this.shells.length; Bank.earn(JOBS.shellPay + (all ? JOBS.shellAll : 0), all ? 'All shells found' : 'Golden shell'); this.count('shells'); g.hud.popup(all ? 'ALL SHELLS FOUND' : 'GOLDEN SHELL', `${n} of ${this.shells.length}`, all ? 't3' : 'perfect'); g.sound.ui('tier2'); } }
   }
@@ -13953,6 +14030,7 @@ class CityJobs {
   summary() {
     const o = [], n = this.got.n, par = (d) => this.par(d), M = JOBS.medal; for (const d of JOBS.races) o.push(['\u2691 ' + d.name, this.got.race[d.id] ? clockText(this.got.race[d.id], 1) : '\u2014']);
     for (const d of JOBS.sprints) { const t = this.got.sprint[d.id], m = t && ['gold', 'silver', 'bronze'].find(k => t < par(d) * M[k][0]); o.push(['\u23F1 ' + d.name, t ? clockText(t, 1) + (m ? ' ' + m : '') : '\u2014']); }
+    { const D = this.got.league || {}; o.push(['N Night League', D.champ ? 'Champion' : JOBS.league.div[D.div | 0].name + ' division']); }
     o.push(['\u221e Drift show', this.got.drift ? fmtPts(this.got.drift) + ' pts' : '\u2014']);
     o.push(['! Rush hour', this.got.rush ? fmtPts(this.got.rush) + ' pts' : '\u2014'], ['\u00bc Drag strip', (this.got.drag || {}).best ? this.got.drag.best.toFixed(2) + ' s' : '\u2014'], ['Street rivals beaten', `${Object.keys(this.got.duel || {}).length} of ${JOBS.rivals.length}`]);
     o.push(['Taxi fares', String(n.fares || 0)], ['Parcels delivered', String(n.drops || 0)], ['Golden shells', `${this.got.shells.length} of ${JOBS.shells.length}`], ['Billboards smashed', `${this.got.boards.length} of ${JOBS.boards.length}`]); return o;
@@ -14793,7 +14871,7 @@ class Game {
     const C = CONFIG.city.spawns, sp = [{ name: 'Circuit start', x: this.track.X[0], z: this.track.Z[0] }];
     for (const k in C) sp.push({ name: C[k].name, x: C[k].at[0], z: C[k].at[1] });
     requestAnimationFrame(() => this.cityMap.openFull(this.car, sp)); this.routeNote();
-    const box = document.getElementById('maprec'); box.innerHTML = '<p class="maplegend">' + ['race', 'sprint', 'drag', 'rush', 'drift', 'taxi', 'drop', 'ride'].map(k => `<span><i style="background:#${JOBS.colors[k].toString(16).padStart(6, '0')}">${JOBS.letter[k]}</i>${{ race: 'Race', sprint: 'Sprint', taxi: 'Taxi', drop: 'Delivery', ride: 'Ride', drift: 'Drift show', rush: 'Rush hour', drag: 'Drag strip' }[k]}</span>`).join('') + '<span><i style="background:#1b2230">\u265b</i>Street rival</span>' + '</p><p class="note" style="margin:0 0 6px">Records</p>';
+    const box = document.getElementById('maprec'); box.innerHTML = '<p class="maplegend">' + ['race', 'league', 'sprint', 'drag', 'rush', 'drift', 'taxi', 'drop', 'ride'].map(k => `<span><i style="background:#${JOBS.colors[k].toString(16).padStart(6, '0')}">${JOBS.letter[k]}</i>${{ race: 'Race', sprint: 'Sprint', taxi: 'Taxi', drop: 'Delivery', ride: 'Ride', drift: 'Drift show', rush: 'Rush hour', drag: 'Drag strip', league: 'Night League' }[k]}</span>`).join('') + '<span><i style="background:#1b2230">\u265b</i>Street rival</span>' + '</p><p class="note" style="margin:0 0 6px">Records</p>';
     for (const [a, b] of this.jobs.summary().concat(this.activities.summary())) { const d = document.createElement('div'), x = document.createElement('span'), y = document.createElement('b'); x.textContent = a; y.textContent = b; d.append(x, y); box.append(d); }
   }
 
@@ -15138,8 +15216,8 @@ class Game {
   }
 
   /** Time and weather live in the shaders: load again with the other sky and go straight to the race that was set up. */
-  reloadWithSky(car) {
-    const d = Settings.data, o = { car, color: Settings.colorIndex(car) }; for (const k of ['mode', 'laps', 'difficulty', 'spawn', 'traffic', 'ghost']) o[k] = d[k];
+  reloadWithSky(car, to = null) {
+    const d = Settings.data, o = { car, color: Settings.colorIndex(car) }; for (const k of ['mode', 'laps', 'difficulty', 'spawn', 'traffic', 'ghost']) o[k] = d[k]; if (to) o.to = to;
     Settings.save(); const url = new URL(location.href); url.searchParams.set('sky', d.sky); url.hash = 'go=' + encodeURIComponent(JSON.stringify(o)); location.href = url.toString();
   }
   resumeSetup() {
@@ -15149,6 +15227,7 @@ class Game {
     for (const k in ok) if (ok[k].includes(o[k])) d[k] = o[k];
     d.car = this.menu.selCar = o.car; d.colors[o.car] = clamp(o.color | 0, 0, CONFIG.cars[o.car].colors.length - 1); Settings.save(); this.applySettings();
     this.menu.close(); this.startRace(o.car, d.colors[o.car], { mode: d.mode, laps: d.laps, difficulty: d.difficulty });
+    if (o.to === 'league') { this.spawnFree('league'); this.jobs.build(); this.jobs.league.wait = 1.2; }
   }
 
   /** Advance the simulation by dt seconds (fixed steps). */
