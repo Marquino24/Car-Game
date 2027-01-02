@@ -3788,7 +3788,7 @@ class CarShell {
         .replace('#include <color_fragment>', `#include <color_fragment>
         float fin = smoothstep(0.03, 0.12, max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b))) * 0.9; vec3 burn = vec3(0.0);
         ${kind ? `{ vec4 k = texture2D(skinT, vSk); diffuseColor.rgb = diffuseColor.rgb * (1.0 - k.a) + k.rgb; if (k.a > 0.02) { vec3 kc = k.rgb / k.a; float glass = smoothstep(0.015, 0.04, kc.b - kc.r), matte = 1.0 - glass; fin = mix(fin, mix(0.06, 1.6, glass), k.a);
-            float red = smoothstep(0.38, 0.55, kc.r) * smoothstep(0.20, 0.08, kc.g), hd = smoothstep(0.90, 0.97, kc.r) * smoothstep(0.82, 0.90, kc.b); burn = (vec3(${NIGHT ? '1.7, 0.10, 0.07' : '0.22, 0.01, 0.01'}) * red + vec3(${NIGHT ? '1.9, 1.75, 1.4' : '0.16, 0.16, 0.15'}) * hd) * k.a; fin = mix(fin, 1.0, max(red, hd) * k.a); } }` : ''}`)
+            float red = smoothstep(0.38, 0.55, kc.r) * smoothstep(0.20, 0.08, kc.g), hd = smoothstep(0.90, 0.97, kc.r) * smoothstep(0.82, 0.90, kc.b); burn = (vec3(${NIGHT ? '1.7, 0.10, 0.07' : '0.22, 0.01, 0.01'}) * red + vec3(${NIGHT ? '1.9, 1.75, 1.4' : '0.16, 0.16, 0.15'}) * hd) * k.a; fin = mix(fin, 1.0, max(red, hd) * k.a); } }` : 'if (max(diffuseColor.r, diffuseColor.b) < 0.14 && diffuseColor.b - diffuseColor.r > 0.035) fin = 1.5; else if (diffuseColor.r > 0.95 && diffuseColor.g < 0.75 && diffuseColor.b < 0.25) burn = vec3(' + (NIGHT ? '1.3, 0.75, 0.18' : '0.5, 0.25, 0.03') + ');'}`)
         .replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );', `{ vec3 n = normalize(vSn), e = normalize(vSp - cameraPosition), r = reflect(e, n); float f = pow(1.0 - clamp(-dot(e, n), 0.0, 1.0), 4.0), lit = clamp(dot(reflectedLight.directDiffuse, vec3(1.0)) / (dot(diffuseColor.rgb, vec3(1.0)) + 0.03) * 1.2, 0.0, 1.0);
           outgoingLight = outgoingLight * (1.0 - 0.3 * f * min(fin, 1.0)) + streetEnv(r) * fin * (0.10 + 0.62 * f); ${NIGHT ? '' : `outgoingLight += vec3(${GOLD ? '1.6, 0.95, 0.5' : '1.5, 1.25, 0.95'}) * pow(max(dot(r, ${v(sun)}), 0.0), 260.0) * lit * min(fin, 1.0);`} outgoingLight += burn; }
         gl_FragColor = vec4( outgoingLight, diffuseColor.a );`); };
@@ -6202,7 +6202,7 @@ class Sound {
     const c = this.ctx, now = c.currentTime, car = g.car, s = car.state, cfg = car.cfg, E = cfg.sound;
     const set = (param, v, tau) => param.setTargetAtTime(v, now, tau);
     this.t += dt;
-    this.radio.frame(g, now); if ((this.chipAt = (this.chipAt || 0) - dt) <= 0) { this.chipAt = 0.5; g.chipT = (g.chipT || 0) - 0.5; g.radioChip(); }
+    this.radio.frame(g, now);
     const racing = g.state === 'race' && !g.paused;
     set(this.raceBus.gain, racing ? 1 : 0, 0.06);
     set(this.engineMix.gain, racing ? 1 : 0, 0.06); this.horn(racing && !!g.input.ctrl.horn && !g.replay.on, now, g.carKey || Settings.data.car);
@@ -11674,6 +11674,29 @@ class Horn {
   }
 }
 class CityTraffic {
+  /** City bus: a rounded shell, one long band of glass, folding doors on the kerb side, a route number in lights, air-conditioning on the roof. */
+  static bus() {
+    const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), lite = QUALITY_NAME === 'low', L = [], put = (g, c, m = M(0, 0, 0)) => L.push([g, c, m]), glass = 0x10161d, rub = 0x1b1d20;
+    const ring = (w, y0, y1, r0, r1, n = lite ? 2 : 4) => { const P = []; for (const [cx, cy, r, a0] of [[w - r0, y0 + r0, r0, -Math.PI / 2], [w - r1, y1 - r1, r1, 0], [r1 - w, y1 - r1, r1, Math.PI / 2], [r0 - w, y0 + r0, r0, Math.PI]]) for (let k = 0; k <= n; k++) { const a = a0 + k / n * Math.PI / 2; P.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); } return P; };
+    const loft = (R) => { const pos = [], idx = [], n = R[0][1].length; R.forEach(([z, P]) => P.forEach(([x, y]) => pos.push(x, y, z))); for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < n; i++) { const a = k * n + i, b = k * n + (i + 1) % n; idx.push(a, b, b + n, a, b + n, a + n); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); return g; };
+    const cap = (P, z, f) => { const pos = [], n = P.length; for (let i = 1; i < n - 1; i++) { const t = f > 0 ? [0, i, i + 1] : [0, i + 1, i]; for (const q of t) pos.push(P[q][0], P[q][1], z); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); return g; };
+    const q = (i) => ring(1.25 - i, 0.42 + i, 3.08 - i, 0.10, 0.30); put(loft([[-5.8, q(0.14)], [-5.72, q(0.05)], [-5.58, q(0)], [5.5, q(0)], [5.7, q(0.05)], [5.8, q(0.15)]]), 0xffffff); put(cap(q(0.15), 5.8, 1), 0xffffff); put(cap(q(0.14), -5.8, -1), 0xffffff);
+    for (const x of [-1, 1]) {                                            // sides: glass, pillars behind it, a light stripe, wheel arches
+      const X = x * 1.25, flat = (w, h, c, y, z, d = 0.02) => put(B(d, h, w), c, M(X + x * d * 0.3, y, z));
+      flat(10.9, 1.06, glass, 2.24, -0.05, 0.03); flat(10.9, 0.05, 0x30353b, 1.70, -0.05, 0.04); for (let k = 0; k < 7; k++) flat(0.055, 1.06, 0x2b3036, 2.24, -4.5 + k * 1.42, 0.045); for (let k = 0; k < 6; k++) flat(1.25, 0.03, 0x39404a, 2.55, -3.79 + k * 1.42, 0.045);
+      flat(11.0, 0.13, 0xe6e1d6, 1.36, -0.05, 0.03); flat(11.0, 0.05, 0xd9a93a, 1.24, -0.05, 0.032); flat(11.1, 0.16, rub, 0.50, 0, 0.04);
+      for (const z of [3.75, -3.35]) { put(new THREE.CylinderGeometry(0.66, 0.66, 0.05, lite ? 12 : 22, 1, false, 0, Math.PI), 0x0d0e10, M(X * 1.0, 0.52, z, 0, 1, 1, 1, Math.PI, Math.PI / 2)); put(new THREE.CylinderGeometry(0.5, 0.5, 0.32, lite ? 12 : 20), 0x161618, M(x * 1.13, 0.5, z, 0, 1, 1, 1, 0, Math.PI / 2)); put(new THREE.CylinderGeometry(0.29, 0.29, 0.34, 12), 0x8f949a, M(x * 1.13, 0.5, z, 0, 1, 1, 1, 0, Math.PI / 2)); put(new THREE.CylinderGeometry(0.12, 0.12, 0.38, 8), 0x3b3f45, M(x * 1.13, 0.5, z, 0, 1, 1, 1, 0, Math.PI / 2)); }
+      put(B(0.05, 0.42, 0.24), rub, M(x * 1.47, 2.35, 5.86, x * 0.25)); put(B(0.3, 0.05, 0.06), rub, M(x * 1.33, 2.72, 5.78)); flat(0.24, 0.10, 0xe08a20, 1.05, 5.1, 0.03);
+      put(B(0.42, 0.17, 0.05), 0xfff6e2, M(x * 0.86, 0.68, 5.85)); put(B(0.16, 0.10, 0.05), 0xe08a20, M(x * 0.56, 0.68, 5.85)); put(B(0.15, 0.62, 0.05), 0xc8201a, M(x * 1.0, 1.35, -5.80)); put(B(0.15, 0.14, 0.05), 0xe08a20, M(x * 1.0, 1.76, -5.80));
+    }
+    for (const z of [4.72, 0.18]) { put(B(0.05, 2.12, 1.24), 0x23282e, M(-1.252, 1.62, z)); for (const s of [-1, 1]) put(B(0.06, 1.86, 0.52), glass, M(-1.258, 1.66, z + s * 0.29)); }          // doors, on the kerb side
+    put(B(2.12, 1.42, 0.05), glass, M(0, 1.98, 5.795)); put(B(2.12, 0.34, 0.05), 0x0b0c0e, M(0, 2.76, 5.795)); put(B(2.2, 0.28, 0.1), rub, M(0, 0.56, 5.78)); put(B(0.62, 0.16, 0.05), 0xdad6cc, M(0, 0.84, 5.80)); put(B(1.9, 0.72, 0.05), glass, M(0, 2.36, -5.79)); put(B(2.2, 0.28, 0.1), rub, M(0, 0.56, -5.78)); put(B(1.5, 0.5, 0.05), 0x30343a, M(0, 1.28, -5.79)); for (let k = 0; k < 4; k++) put(B(1.4, 0.03, 0.06), 0x15171a, M(0, 1.12 + k * 0.1, -5.795)); put(B(0.5, 0.14, 0.05), 0xdad6cc, M(0, 0.84, -5.80));
+    for (const s of [-1, 1]) put(B(0.75, 0.025, 0.03), rub, M(s * 0.45, 1.36, 5.84, 0, 1, 1, 1, 0, s * 0.12));
+    const seg = { 2: 'abged', 4: 'fgbc', 7: 'abc', 1: 'bc' }, on = { a: [0, 1, 1], d: [0, -1, 1], g: [0, 0, 1], b: [1, 0.5, 0], c: [1, -0.5, 0], e: [-1, -0.5, 0], f: [-1, 0.5, 0] }; [...'24'].forEach((n, i) => { for (const k of seg[n]) { const [x, y, h] = on[k]; put(h ? B(0.11, 0.028, 0.02) : B(0.028, 0.10, 0.02), 0xffb43a, M(-0.86 + i * 0.2 + x * 0.055, 2.76 + y * 0.10, 5.825)); } });
+    { const r = mulberry32(24); for (let k = 0; k < 9; k++) for (const y of [0.075, 0.0, -0.075]) if (r() < 0.8) put(B(0.07 + 0.03 * r(), 0.026, 0.02), 0xffb43a, M(-0.42 + k * 0.14, 2.76 + y, 5.825)); for (let k = 0; k < 9; k++) put(B(0.024, 0.17, 0.02), 0xffb43a, M(-0.46 + k * 0.14, 2.76, 5.825)); }
+    const roof = (z, l, h) => put(loft([[z - l / 2, ring(0.86, 3.04, 3.04 + h, 0.02, 0.12)], [z + l / 2, ring(0.86, 3.04, 3.04 + h, 0.02, 0.12)]]), 0xd4d3ce); roof(-1.6, 2.7, 0.26); put(cap(ring(0.86, 3.04, 3.30, 0.02, 0.12), -0.25, 1), 0xd4d3ce); put(cap(ring(0.86, 3.04, 3.30, 0.02, 0.12), -2.95, -1), 0xd4d3ce); put(B(1.2, 0.07, 1.1), 0xd4d3ce, M(0, 3.1, 2.6)); for (const s of [-0.38, 0.38]) put(new THREE.CylinderGeometry(0.28, 0.28, 0.05, 14), 0x3a3e44, M(s, 3.31, -1.6));
+    return mergeGeos(L);
+  }
   constructor(city, scene, quality) {
     this.city = city; this.cars = []; this.max = 0; this.time = 0; this.nextId = 1;
     this.stats = { respawns: 0, unstuck: 0 }; this.hits = [];         // hits: what you ran into (read by Police)
@@ -11682,10 +11705,7 @@ class CityTraffic {
     const T = this.types = [
       { name: 'hatchback', hl: 1.95, hw: 0.86, weight: 4 }, { name: 'sedan', hl: 2.3, hw: 0.9, weight: 5 }, { name: 'taxi', hl: 2.3, hw: 0.9, weight: 2, color: 0xe3ad26 },
       { name: 'pickup', hl: 2.65, hw: 0.95, weight: 2 }, { name: 'van', hl: 2.5, hw: 0.98, weight: 2 },
-      { name: 'bus', hl: 5.8, hw: 1.27, weight: 1, big: true, geo: (() => {
-        const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), L = [[B(2.5, 2.45, 11.5), 0xffffff, M(0, 1.72, 0)], [B(2.3, 0.22, 11.2), 0xe9e6de, M(0, 3.05, 0)], [B(2.54, 0.42, 11.56), 0x26282c, M(0, 0.62, 0)], [B(2.36, 1.35, 0.06), 0x131a21, M(0, 2.05, 5.76)], [B(1.7, 0.3, 0.05), 0xffc24a, M(0, 2.9, 5.77)], [B(2.2, 0.8, 0.06), 0x131a21, M(0, 2.3, -5.76)], [B(1.5, 0.35, 2.6), 0xb9bcc0, M(0, 3.3, -1.5)]];
-        for (const x of [-1, 1]) { L.push([B(0.04, 0.95, 10.6), 0x131a21, M(x * 1.255, 2.3, -0.1)]); for (let k = 0; k < 8; k++) L.push([B(0.05, 1.0, 0.09), 0xffffff, M(x * 1.26, 2.3, -4.9 + k * 1.38)]); L.push([B(0.34, 0.2, 0.06), 0xfff2c8, M(x * 0.95, 0.95, 5.77)], [B(0.16, 0.5, 0.06), 0xc0201a, M(x * 1.1, 1.3, -5.77)], [B(0.05, 2.0, 1.1), 0x1c242c, M(x * 1.262, 1.65, 4.6)]); for (const z of [4.0, -3.6]) L.push(wheel(x * 1.12, z, 0.5, 0.3), [new THREE.CylinderGeometry(0.27, 0.27, 0.32, 12), 0x9a9ea4, M(x * 1.12, 0.5, z, 0, 1, 1, 1, 0, Math.PI / 2)]); }
-        return mergeGeos(L); })() },
+      { name: 'bus', hl: 5.8, hw: 1.27, weight: 1, big: true, geo: CityTraffic.bus() },
       { name: 'police', hl: 2.3, hw: 0.9, weight: 0, color: 0xffffff, geo: Police.geo() },
     ];
     this.meshes = T.map(t => {
@@ -12908,11 +12928,11 @@ const GOALS = {
     { id: 'dr1', k: 'drift', n: 50000, pay: 5000, name: 'Sideways', t: '50,000 drift points' }, { id: 'dr2', k: 'drift', n: 500000, pay: 25000, name: 'Smoke signals', t: '500,000 drift points' }, { id: 'jmp', k: 'jumps', n: 15, pay: 4000, name: 'Hang time', t: '15 jumps' },
     { id: 'km1', k: 'km', n: 50, pay: 3000, name: 'Round the island', t: 'Drive 50 km' }, { id: 'km2', k: 'km', n: 500, pay: 20000, name: 'Needs an oil change', t: 'Drive 500 km' },
     { id: 'cup1', k: 'cups', n: 1, pay: 3000, name: 'Silverware', t: 'Win a trophy in the career' }, { id: 'cup2', k: 'cups', n: 5, pay: 30000, name: 'Full cabinet', t: 'A trophy in all 5 cups' },
-    { id: 'car1', k: 'cars', n: 2, pay: 3000, name: 'New toy', t: 'Buy your first car' }, { id: 'car2', k: 'cars', n: 5, pay: 25000, name: 'Collector', t: 'Own 8 cars' }, { id: 'max', k: 'maxed', n: 1, pay: 10000, name: 'Nothing left to bolt on', t: 'Upgrade one car to the maximum' },
+    { id: 'car1', k: 'bought', n: 1, pay: 3000, name: 'New toy', t: 'Buy your first car' }, { id: 'car2', k: 'cars', n: 5, pay: 25000, name: 'Collector', t: 'Own 8 cars' }, { id: 'max', k: 'maxed', n: 1, pay: 10000, name: 'Nothing left to bolt on', t: 'Upgrade one car to the maximum' },
   ],
 };
 class Goals {
-  constructor(g) { this.g = g; this.odo = 0; this.queue = []; this.wait = 0; this.chk = 0; GOALS.once.find(q => q.id === 'car2').n = CONFIG.carOrder.length; GOALS.once.find(q => q.id === 'car2').t = `Own all ${CONFIG.carOrder.length} cars`; const free = CONFIG.carOrder.filter(k => !CONFIG.cars[k].price).length; GOALS.once.find(q => q.id === 'car1').n = free + 1; this.today(); }
+  constructor(g) { this.g = g; this.odo = 0; this.queue = []; this.wait = 0; this.chk = 0; GOALS.once.find(q => q.id === 'car2').n = CONFIG.carOrder.length; GOALS.once.find(q => q.id === 'car2').t = `Own all ${CONFIG.carOrder.length} cars`; this.today(); }
   get got() { const o = Bank.data.got; if (!o.n || typeof o.n !== 'object') o.n = {}; if (!Array.isArray(o.goals)) o.goals = []; return o; }
   static date() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
   /** Today's three: one city job, one race, one for the way you drive. */
@@ -12924,7 +12944,7 @@ class Goals {
   have(k) {
     const o = this.got; switch (k) {
       case 'cups': return this.g.career.count(); case 'raceAll': return Object.keys(o.won || {}).length; case 'goldAll': return Object.keys(o.gold || {}).length; case 'boardsAll': return (o.boards || []).length; case 'shellsAll': return (o.shells || []).length;
-      case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
+      case 'cars': return CONFIG.carOrder.filter(q => Garage.owns(q)).length; case 'bought': return CONFIG.carOrder.filter(q => CONFIG.cars[q].price && Garage.owns(q)).length; case 'maxed': return CONFIG.carOrder.some(q => GARAGE.parts.every(p => Garage.level(q, p.k) >= 3)) ? 1 : 0; default: return o.n[k] || 0; }
   }
   /** Count something that has no counter of its own yet, then look at the goals. */
   tally(k, n = 1) { const N = this.got.n; N[k] = Math.round(((N[k] || 0) + n) * 100) / 100; this.did(k, n); Bank.save(); }
@@ -14645,6 +14665,7 @@ class Game {
       this.hud.toast('Press any key or click once to turn on sound', 4);
     }
     { const p = this.paused; if (this.replay.on) this.paused = !this.replay.on.play; this.sound.update(dt, this); this.paused = p; }
+    if ((this.chipAt = (this.chipAt || 0) - dt) <= 0) { this.chipAt = 0.5; this.chipT = (this.chipT || 0) - 0.5; this.radioChip(); }
     if (!this.paused && this.state === 'race' || this.menu.name !== 'select' && this.state === 'menu') this.life.frame(Math.min(dt, 0.1), this.camera); if (this.cityView && this.freeOn && !this.paused) this.cityView.metro.frame(dt);
     if (this.cityView && this.cityView.sierra && this.freeOn) this.cityView.sierra.frame(this.paused && !this.replay.on ? 0 : dt, this.camera, this.renderer.domElement.height);
     if (this.menu.name === 'garage') { this.showroom.render(this.renderer, dt, this.camera.aspect); this.hud.update(dt, this); }
