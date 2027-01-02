@@ -8143,7 +8143,7 @@ class City {
     // ---- street furniture, activities, traffic routes ----
     this.activities();
     this.furniture();
-    this.marks.streetLife();
+    this.marks.streetLife(); this.marks.promenade(); this.marks.shopFronts(); this.marks.gardens();
     this.trafficRoutes();
   }
 
@@ -8232,7 +8232,7 @@ class City {
   }
 
   downtownTowers(dX, dZ) {
-    const xs = [-2393, ...dX, -1243], zs = [-703, ...dZ, 330], rnd = this.rnd;
+    const xs = [-2393, ...dX, -1243], zs = [-703, ...dZ, 330], rnd = this.rnd, sr = mulberry32(1808);
     const glass = [0x6e8fa6, 0x7c98a8, 0x8aa0b0, 0x5f7f96, 0xa7b4bd, 0x93a7a0, 0xc2b8a3];
     for (let a = 0; a < xs.length - 1; a++) for (let b = 0; b < zs.length - 1; b++) {
       const xa = xs[a] + (a === 0 ? 7 : 8) + 4, xb = xs[a + 1] - (a + 1 === xs.length - 1 ? 7 : 8) - 4;
@@ -8248,7 +8248,9 @@ class City {
         const cx = (lx0 + lx1) / 2, cz = (lz0 + lz1) / 2, w = (lx1 - lx0) * (0.75 + rnd() * 0.2), d = (lz1 - lz0) * (0.75 + rnd() * 0.2);
         const core = Math.exp(-((cx + 1850) ** 2 + (cz + 180) ** 2) / (2 * 380 * 380));
         const h = 18 + rnd() * 30 + core * (40 + rnd() * 80);
-        this.building(cx, cz, 0, w, d, h, glass[Math.floor(rnd() * glass.length)], 'tower');
+        const col = glass[Math.floor(rnd() * glass.length)], lot = a * 5 + b * 3 + i + j * 2, style = (lot + Math.floor(sr() * 2) * 4) % 8;   // neighbours never share a style
+        const body = style === 5 ? 6 : style === 0 || style === 4 || style === 7 ? [2, 4, 1, 3][Math.floor(sr() * 4)] : [0, 3, 5, 6][Math.floor(sr() * 4)];   // glass: blades, shafts, drums; stone: slabs and terraces
+        this.building(Math.round(cx * 4) / 4 + style * 0.02, cz, 0, w, d, style === 5 ? Math.min(h, 62) : h, col, 'tower', { style, body });   // (the shader reads the style from the position)
       }
     }
   }
@@ -8344,8 +8346,20 @@ class City {
           const off = r.hw + 14, x = x0 - fz * sd * off, z = z0 + fx * sd * off;
           if (this.zone(x, z) !== 'north' || !free(x, z, 9) || this.onRoad(x, z, 9)) continue;
           occupied.push([x, z, 9]);
-          this.building(x, z, Math.atan2(fz * sd, -fx * sd) + Math.PI / 2 * 0, 12, 10, 0, pastel[Math.floor(rnd() * pastel.length)], 'house2', { stories: 2 });
+          this.building(x, z, Math.atan2(fz * sd, -fx * sd) + Math.PI / 2 * 0, 12, 10, 0, pastel[Math.floor(rnd() * pastel.length)], 'villa', { v: (k + (sd > 0 ? 1 : 0)) % 3, road: off - 5 - r.hw });
         }
+      }
+    }
+    // villas with gardens on both sides of the ring road
+    const P = this.ring.pts, n = P.length / 2, vr = mulberry32(1812), last = [-99, -99];
+    let run = 0;
+    for (let k = 1; k < n - 1; k++) {
+      const ax = P[k * 2 - 2], az = P[k * 2 - 1], bx = P[k * 2 + 2], bz = P[k * 2 + 3], l = Math.hypot(bx - ax, bz - az), fx = (bx - ax) / l, fz = (bz - az) / l, x0 = P[k * 2], z0 = P[k * 2 + 1]; run += l / 2;
+      for (const sd of [-1, 1]) {
+        const i = sd > 0 ? 1 : 0, off = 7 + 15 + vr() * 3, x = x0 - fz * sd * off, z = z0 + fx * sd * off;
+        if (run - last[i] < 25 || this.zone(x, z) !== 'north' || this.coast(x, z) > -24 || !free(x, z, 10) || this.onRoad(x, z, 11.5) || Math.hypot(x + 1420, z - 680) < 192 || (x > -1500 && z < 560)) continue;   // (room to slide wide out of the tunnel)
+        last[i] = run + vr() * 5; occupied.push([x, z, 12]);
+        this.building(x, z, Math.atan2(fz * sd, -fx * sd), 12, 10, 0, [0xfff3df, 0xf6d9c4, 0xdfeaf0, 0xf3e3b0, 0xffffff, 0xd9e6d2][Math.floor(vr() * 6)], 'villa', { v: Math.floor(vr() * 3), road: off - 5 - 7 });
       }
     }
     // park trees on open ground
@@ -8941,7 +8955,7 @@ class Landmarks {
   portRoad() {
     const col = [0xc9452f, 0x2f6fc0, 0x2f9562, 0xd9a93a, 0x7d5290, 0xd0702c, 0x3d4f66], side = (yaw, fn) => this.at(-2510, 640, yaw, () => { this.push(M(0, 0, 11.4, Math.PI)); fn(); this.pop(); }, true);
     const cont = (x, z, n, ry = 0) => { for (let l = 0; l < n; l++) { const c = col[Math.floor(this.r() * 7)]; this.box(12.2, 2.5, 2.5, x, l * 2.6, z, c, ry); for (const e of [-6.12, 6.12]) this.box(0.06, 2.3, 2.3, x + e, l * 2.6 + 0.1, z, 0x8f959b); for (let k = 0; k < 9; k++) this.box(0.12, 2.2, 2.62, x - 5.2 + k * 1.3, l * 2.6 + 0.15, z, c); } this.solid(12.4, 2.7, x, z); };
-    const hall = (x, w, name, bg, wall, trim) => { this.block(w, 8.8, 16, x, -26, wall, trim); this.face(x, -26, w, 16, 'f', () => { this.door(0, 3.4, 3.2); const n = Math.floor((w / 2 - 3.4) / 3.2); for (const s of [-1, 1]) for (let k = 0; k < n; k++) for (const y of [1.2, 5.4]) this.win(s * (4.6 + k * 3.2), y, 1.8, 2.2, this.r() < 0.5); this.sign(name, Math.min(w * 0.5, 12), 1.5, 0, 6.3, 0.3, bg); this.box(w * 0.7, 0.25, 2.6, 0, 3.75, 1.3, trim); this.box(w + 0.2, 0.5, 0.1, 0, 4.4, 0.02, trim); }); for (const s of ['l', 'r']) this.face(x, -26, w, 16, s, (q) => { this.row(4, q - 1, 1.2, 1.7, 2.2); this.row(4, q - 1, 5.4, 1.7, 2.1); }); this.clutter(w * 0.6, 14, x, 9.6, -26); };
+    const hall = (x, w, name, bg, wall, trim) => { this.block(w, 8.8, 16, x, -26, wall, trim); this.face(x, -26, w, 16, 'f', () => { this.door(0, 3.4, 3.2); const n = Math.floor((w / 2 - 3.4) / 3.2); for (const s of [-1, 1]) for (let k = 0; k < n; k++) for (const y of [1.2, 5.4]) this.win(s * (4.6 + k * 3.2), y, 1.8, 2.2, this.r() < 0.5); this.sign(name, Math.min(w * 0.5, 12), 1.5, 0, 6.3, 0.3, bg); this.box(w * 0.7, 0.25, 2.6, 0, 3.75, 1.3, trim); this.box(w + 0.2, 0.5, 0.1, 0, 4.4, 0.02, trim); }); for (const s of ['l', 'r', 'b']) this.face(x, -26, w, 16, s, (q) => { this.row(4, q - 1, 1.2, 1.7, 2.2); this.row(4, q - 1, 5.4, 1.7, 2.1); }); this.clutter(w * 0.6, 14, x, 9.6, -26); };
     // (local +z looks at the road; for the first side +x runs east, for the second west)
     side(Math.PI, () => { this.patch(-100, -46, 84, 1.4, 0xa19d94, 0.06); hall(18, 40, 'ADUANA', '#1d4f8f', 0xd9b98a, 0xf3eee3); this.parkedRow(9, 2, -10, 3.6, Math.PI, 0.8); this.flag(-6, -5); for (let k = 0; k < 4; k++) { cont(-28 - k * 14, -12, 1 + (k * 5 % 3)); cont(-28 - k * 14, -16, 3 - (k % 2)); cont(-30 - k * 14, -20.5, 2 + (k % 2)); } for (let x = -88; x < 80; x += 17) this.palm(x, -2.6); this.walk(-60, 1.8, 60, 1.8, 5); this.stand(10, -6, 12, -8); this.stand(11.4, -7, 10, -6); });
     side(0, () => { this.patch(-84, -46, 100, 1.4, 0xa19d94, 0.06); hall(-14, 44, 'MERCADO DEL PUERTO', '#1f7a6a', 0x8fb8bd, 0xf3eee3); for (let k = 0; k < 4; k++) this.stall(-28 + k * 8.4, -11, 0, col[k]); this.walk(-34, -7.5, 8, -7.5, 4); this.stand(-20, -8, -20, -11); this.stand(-11, -8.2, -11.6, -11); for (let k = 0; k < 4; k++) { cont(32 + k * 14, -12, 1 + (k * 7 % 3)); cont(32 + k * 14, -16, 2 + (k % 2)); } this.car('van', 14, -9, 0.2, 0xf1efe9); this.car('pickup', 19, -9, -0.1, 0xb3262b); for (let x = -78; x < 90; x += 17) this.palm(x, -2.6); this.walk(-60, 1.8, 60, 1.8, 4); });
@@ -8962,11 +8976,11 @@ class Landmarks {
   streetLife() {
     const C = this.city, PC = [0xf1efe9, 0x2b2f36, 0xb3262b, 0x2d5f9e, 0x8f959b, 0xd9a93a, 0x3f7d5c, 0x6d7278], PT = ['sedan', 'hatchback', 'sedan', 'pickup', 'van', 'hatchback', 'taxi'], awn = [0xd23f35, 0x2f8fa8, 0x3c9a5f, 0xe8842c], r = () => this.r();
     const kinds = ['cars', 'tree', 'bench', 'cars', 'tree', 'stop', 'cars', 'tree', 'kiosk', 'cars', 'tree', 'talk', 'cars', 'cafe', 'tree', 'boxes', 'cars', 'stall', 'works', 'cars', 'bench'], LEN = { works: 14, boxes: 6.5, cars: 19.4, tree: 5, bench: 6, stop: 8, kiosk: 7, talk: 5, cafe: 10, stall: 7 };
-    const row = (ax, az, fx, fz, len) => { for (const sd of [-1, 1]) {
+    const row = this.kerb = (ax, az, fx, fz, len, hw = 8, sides = [-1, 1]) => { for (const sd of sides) {
       const nx = -fz * sd, nz = fx * sd; let q = 24 + r() * 8, i = Math.floor(r() * kinds.length);
       while (q < len - 24) {
         const start = az === -540 && ax === -1940 && sd === 1 && q > 108 && q < 150 && !this.shown, kind = start ? 'works' : kinds[i % kinds.length], L = LEN[kind],   // (roadworks in sight of the Downtown start)
-          m = q + L / 2, x = ax + fx * m + nx * 8, z = az + fz * m + nz * 8;
+          m = q + L / 2, x = ax + fx * m + nx * hw, z = az + fz * m + nz * hw;
         const blocked = [-1, 0, 1].some(e => C.onRoad(x + nx * 2.4 + fx * e * (L / 2 + 1), z + nz * 2.4 + fz * e * (L / 2 + 1), 1.2)) || C.lamps.some(l => Math.abs((l.x - x) * nx + (l.z - z) * nz) < 4 && Math.abs((l.x - x) * fx + (l.z - z) * fz) < L / 2 + 0.7) || C.trees.some(l => Math.abs((l[0] - x) * nx + (l[1] - z) * nz) < 4 && Math.abs((l[0] - x) * fx + (l[1] - z) * fz) < L / 2 + 1)
           || Math.abs(z + 160) < 13 || C.tlights.some(l => Math.hypot(l.x - x, l.z - z) < L / 2 + 3) || C.coast(x, z) > -12;
         if (blocked) { q += 3; continue; }
@@ -8987,6 +9001,48 @@ class Landmarks {
     } };
     for (const x of [-2120, -1940, -1760, -1580]) { row(x, -703, 0, 1, 163); row(x, -540, 0, 1, 200); row(x, -340, 0, 1, 360); row(x, 20, 0, 1, 180); }
     for (const z of [-540, -340, 20, 200]) { row(-2393, z, 1, 0, 273); for (const x of [-2120, -1940, -1760]) row(x, z, 1, 0, 180); row(-1580, z, 1, 0, 337); }
+  }
+  /** The seafront: benches, stalls, parasols and kiosks between the palms, parked cars across the road, people strolling on both sides. */
+  promenade() {
+    const r = () => this.r(), awn = [0xd23f35, 0x2f8fa8, 0x3c9a5f, 0xe8842c];
+    for (let x = -2981, i = 0; x < -1240; x += 26, i++) this.at(x, -721, 0, () => {                     // +z towards the road, halfway between two palms
+      const k = ['bench', 'para', 'bench', 'stall', 'talk', 'para', 'kiosk', 'bench'][i % 8];
+      if (k === 'bench') { this.bench(-2, -3.4); this.planter(0.6, -3.4, 0.65); this.bench(3.2, -3.4); if (r() < 0.6) this.stand(-3.6, -7.5, -3.6, -20); this.bin(5, -3); }
+      else if (k === 'para') for (const e of [-3.4, 0.4, 4.2]) this.cafe(e, -7.4, awn[(i + (e > 0 ? 1 : 0)) % 4]);
+      else if (k === 'stall') { this.stall(0, -4.4, 0, awn[i % 4]); this.stand(-0.8, -2.2, 0, -4.4); this.stand(0.7, -2.0, 0, -4.4); }
+      else if (k === 'talk') { this.stand(-0.7, -5, 0.6, -5.2); this.stand(0.6, -5.2, -0.7, -5); this.stand(0.1, -6.2, 0, -5); this.stand(4, -11.2, 4, -30); this.stand(5, -11.2, 5, -30); }
+      else { const c = awn[i % 4]; this.box(3.2, 2.5, 2.2, 0, 0, -5, 0xf3eee3); this.box(3.9, 0.2, 3, 0, 2.5, -4.9, c); this.box(2.5, 1.1, 0.06, 0, 1.05, -3.88, 0x2e4450); this.box(2.9, 0.1, 0.5, 0, 0.9, -3.7, 0xc9bfae); this.sign('HELADOS', 2.6, 0.45, 0, 2.72, -3.38, '#e2475f'); this.solid(3.2, 2.2, 0, -5, 2.6); this.stand(-0.5, -2.6, 0, -5); this.stand(0.6, -2.3, 0, -5); }
+    });
+    this.at(0, -712, 0, () => { for (let x = -2990; x < -1290; x += 62) { this.walk(x, -10.8, x + 58, -10.8, 3); this.walk(x + 58, -18.4, x, -18.4, 2); if (x > -2380) this.walk(x, 11.2, x + 58, 11.2, 2); } });
+    this.kerb(-2380, -712, 1, 0, 1130, 9, [1]);
+    for (const z of [-340, 20]) this.at(0, z, 0, () => { for (const x of [-2350, -2260, -2180, -2030, -1850, -1670, -1480, -1380, -1300]) for (const s of [-1, 1]) if (!this.city.rbs.some(([a, b]) => b === z && Math.abs(a - x) < 62)) this.walk(x - 28, s * 10.9, x + 28, s * 10.9, 3); });
+  }
+  /** Ground floors of the Downtown blocks: a shop every 10.4 m (the shader's window grid), with a name over the window; the 3D parts come from CityView.towerDetail. */
+  shopFronts() {
+    const N = [['CAFÉ LUNA', '#5b3522', '#f7ead0'], ['FARMACIA', '#1f7a4a', '#ffffff'], ['LIBRERÍA', '#1d3f6f', '#f7ead0'], ['PANADERÍA', '#b5562b', '#fff3df'], ['MODA ISLA', '#1c1e21', '#f2d9a0'], ['HOTEL BRISA', '#123c4a', '#f2d9a0'], ['SUPERMERCADO', '#c9342b', '#ffffff'], ['BANCO DEL MAR', '#134a7c', '#ffffff'], ['FLORES ROSA', '#c23a78', '#ffffff'], ['TACOS EL SOL', '#e0a21c', '#3a1c10'], ['GIMNASIO', '#26292e', '#ff8a2b'], ['PELUQUERÍA', '#6d3f8c', '#ffffff'], ['RELOJERÍA', '#2c3a2e', '#e9d9a8'], ['SUSHI KAI', '#14171a', '#ff5a4a'], ['ÓPTICA VISTA', '#e9e6df', '#1d4f8f'], ['DISCOS', '#e8842c', '#1c1e21']], r = mulberry32(1818);
+    for (const b of this.city.buildings) if (b.kind === 'tower') {
+      b.shops = []; b.sides = [];
+      for (const [nx, nz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+        const half = (nx ? b.d : b.w) / 2, out = (nx ? b.w : b.d) / 2, px = b.x + nx * out, pz = b.z + nz * out; let gap = 0;
+        for (let q = 6; q < 30 && !gap; q += 2) if (this.city.onRoad(px + nx * q, pz + nz * q, 0)) gap = q;
+        b.sides.push({ nx, nz, half, out, gap }); if (!gap || Math.abs(pz + 160) < 24) continue;
+        const tx = -nz, tz = nx, uc = b.x * tx + b.z * tz + 400;
+        for (let k = Math.ceil((uc - half + 0.4) / 10.4); (k + 1) * 10.4 < uc + half - 0.4; k++) {
+          const e = (k + 0.5) * 10.4 - uc, n = N[Math.floor(r() * N.length)], x = px + tx * e, z = pz + tz * e; b.shops.push({ x, z, nx, nz, awn: r() < 0.68, c: parseInt(n[1].slice(1), 16) });
+          this.signs.push({ text: n[0], a: 9, bg: n[1], fg: n[2], m: M(x + nx * 0.36, b.y + 4.84, z + nz * 0.36, Math.atan2(nx, nz), 7.0, 0.78, 1) });
+        }
+      }
+    }
+  }
+  /** What moves or parks in the villas' gardens: a car on the drive, a tree or a palm, someone outside. */
+  gardens() {
+    const r = mulberry32(1822), PC = [0xf1efe9, 0x2b2f36, 0xb3262b, 0x2d5f9e, 0x8f959b, 0xd9a93a];
+    for (const b of this.city.buildings) if (b.kind === 'villa') this.at(b.x, b.z, b.yaw, () => {
+      if (r() < 0.55) this.car(['sedan', 'hatchback', 'pickup'][Math.floor(r() * 3)], 4, 8.2, r() < 0.5 ? 0 : Math.PI, PC[Math.floor(r() * 6)]);
+      if (r() < 0.7) { const [wx, wz] = this.world(-4.6, 9); if (!this.city.onRoad(wx, wz, 2.5)) r() < 0.5 ? this.palm(-4.6, 9) : this.tree(-4.6, 9, 0.8); }
+      if (r() < 0.35) { this.stand(-1.5, 8, 2, 12); if (r() < 0.5) this.stand(-0.6, 8.8, -1.5, 8); }
+    });
+    const P = this.city.ring.pts; this.at(0, 0, 0, () => { for (let k = 2; k < P.length / 2 - 8; k += 6) { const x = P[k * 2], z = P[k * 2 + 1], x1 = P[k * 2 + 10], z1 = P[k * 2 + 11], l = Math.hypot(x1 - x, z1 - z), ox = -(z1 - z) / l * 8.4, oz = (x1 - x) / l * 8.4; if (l < 90 && this.city.zone(x, z) === 'north' && Math.hypot(x + 1420, z - 680) > 200 && !this.city.onRoad(x + ox, z + oz, 0.5) && !this.city.onRoad(x1 + ox, z1 + oz, 0.5)) this.walk(x + ox, z + oz, x1 + ox, z1 + oz, 1); } });
   }
   bin(x, z) { this.loose('bin', x, z, 0, this.r() * 6); }
   /** Something a car can knock over, on the pavement. */
@@ -9013,8 +9069,9 @@ class Landmarks {
     cut(this.body, smooth, true); cut(this.glow, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color().setScalar(NIGHT ? 1.45 : 1) }), false);
     const g = new THREE.Mesh(this.G.geometry(), V.vcOff); g.receiveShadow = sh; group.add(g);
     // signs: one atlas
-    const n = this.signs.length, rowH = 64, tex = canvasTexture(1024, n * rowH, (c) => { this.signs.forEach((s, i) => { const y = i * rowH; c.save(); c.beginPath(); c.rect(0, y, 1024, rowH); c.clip(); c.fillStyle = s.bg; c.fillRect(0, y, 1024, rowH); c.translate(512, y + rowH / 2 + 2); c.scale(1024 / (rowH * s.a), 1); c.font = `800 ${rowH * 0.78}px "Barlow Condensed", "Arial Narrow", sans-serif`; const w = c.measureText(s.text).width, mx = rowH * s.a * 0.9; if (w > mx) c.scale(mx / w, 1); c.fillStyle = s.fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.text, 0, 0); c.restore(); }); });
-    const sg = mergeGeos(this.signs.map((s, i) => { const q = new THREE.PlaneGeometry(1, 1), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, 1 - (i + 1 - lerp(0.03, 0.97, u.getY(k))) / n); return [q, 0xffffff, s.m]; }), true); group.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xeeeae2).multiplyScalar(NIGHT ? 1.15 : 1) })));
+    const rows = [], at = {}; for (const s of this.signs) { const k = [s.text, s.a.toFixed(2), s.bg, s.fg].join('|'); if (at[k] === undefined) { at[k] = rows.length; rows.push(s); } s.row = at[k]; }
+    const n = rows.length, rowH = 64, tex = canvasTexture(1024, n * rowH, (c) => { rows.forEach((s, i) => { const y = i * rowH; c.save(); c.beginPath(); c.rect(0, y, 1024, rowH); c.clip(); c.fillStyle = s.bg; c.fillRect(0, y, 1024, rowH); c.translate(512, y + rowH / 2 + 2); c.scale(1024 / (rowH * s.a), 1); c.font = `800 ${rowH * 0.78}px "Barlow Condensed", "Arial Narrow", sans-serif`; const w = c.measureText(s.text).width, mx = rowH * s.a * 0.9; if (w > mx) c.scale(mx / w, 1); c.fillStyle = s.fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(s.text, 0, 0); c.restore(); }); });
+    const sg = mergeGeos(this.signs.map((s) => { const i = s.row, q = new THREE.PlaneGeometry(1, 1), u = q.attributes.uv; for (let k = 0; k < 4; k++) u.setY(k, 1 - (i + 1 - lerp(0.03, 0.97, u.getY(k))) / n); return [q, 0xffffff, s.m]; }), true); group.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(0xeeeae2).multiplyScalar(NIGHT ? 1.15 : 1) })));
     // flags
     const fm = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); fm.userData.noXt = true; fm.onBeforeCompile = (s) => { s.uniforms.lkTime = U.lkTime; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float lkTime;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat fw = sin(lkTime * 5.0 - uv.x * 7.0) * 0.28 * uv.x; transformed += vec3(fw * 0.5, fw * 0.3 - uv.x * 0.25, fw);'); }; group.add(new THREE.Mesh(mergeGeos(this.flags, true), fm));
     // parked cars, trees
@@ -9277,15 +9334,18 @@ class CityView {
         h = 3.6 + (st - 1) * 3.4 + 0.8;
         m = M(b.x, b.y, b.z, b.yaw, b.w / 10, 1, b.d / 10);
         add('house' + st + '_' + Math.floor(this.rnd() * 3), b.x, b.z, m, b.c);
+      } else if (k === 'villa') {
+        h = [7.2, 4.4, 6.4][b.v]; add('villa' + b.v, b.x, b.z, M(b.x, b.y, b.z, b.yaw), b.c);
       } else {
         m = M(b.x, b.y - 1, b.z, b.yaw, b.w, h + 1, b.d);
-        const v = Math.floor(this.rnd() * 3);
+        const v = b.body;
         add(k === 'tower' ? 'tower' + v : 'ware', b.x, b.z, m, b.c);
+        if (v && v !== 2 && v !== 6) add('podium', b.x, b.z, M(b.x, b.y - 1, b.z, b.yaw, b.w, 7, b.d), b.c);
         if (k === 'tower') add('roof', b.x + (v === 1 ? -0.2 * b.w : 0), b.z, M(b.x + (v === 1 ? -0.2 * b.w : 0), b.y + h, b.z, b.yaw + (this.rnd() < 0.5 ? 0 : Math.PI), 0.8 + this.rnd() * 0.5));
       }
       const ck = this.chunkOf(b.x, b.z);
       let li = this.lodItems.get(ck); if (!li) { li = []; this.lodItems.set(ck, li); }
-      li.push({ m: M(b.x, b.y - 1, b.z, b.yaw, b.w, h + 1, b.d), c: b.c });
+      li.push({ m: M(k === 'tower' ? b.x : Math.round(b.x * 4) / 4 + 0.18, b.y - 1, b.z, b.yaw, b.w, h + 1, b.d), c: b.c });   // (0.18: the shader's mark for "a house")
     }
     for (const l of city.lamps) add(l.small ? 'lampS' : 'lamp', l.x, l.z, M(l.x, l.y, l.z, l.yaw));
     for (const [x, z] of city.palms) add('palm', x, z, M(x, city.base(x, z), z, this.rnd() * 6.28, 1, 0.85 + this.rnd() * 0.3));
@@ -9343,7 +9403,8 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
       cone: [cone, vc, 0], bin: [bin, vc, 0], sign: [sign, vc, 0], barrier: [barrier, vc, 0], crate: [crate, vc, 0], barrel: [barrel, vc, 0], carton: [carton, vc, 0],
     };
     for (const st of [2, 3, 4]) for (const v of [0, 1, 2]) { const f = Scenery.house(st, v); def['house' + st + '_' + v] = [f.geo, f.mat, 1, true]; }
-    const tm = this.towerMaterial(); CityView.towerGeos().forEach((g, v) => { def['tower' + v] = [g, tm, 1, true]; });
+    const tm = this.towerMaterial(); CityView.towerGeos().forEach((g, v) => { def['tower' + v] = [g, tm, 1, true]; }); def.podium = [box1, tm, 1, true];
+    CityView.villaGeos().forEach((g, v) => { def['villa' + v] = [g, vc, 1, true]; });
     // capacity: the most of each type any set of near chunks could hold = all of them (cheap: matrices only)
     const cap = {};
     for (const ci of chunkItems.values()) for (const t in ci) cap[t] = (cap[t] || 0) + ci[t].length;
@@ -9357,15 +9418,12 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
       mesh.castShadow = this.Q.shadows && CQ.castShadow && cast > 0; mesh.receiveShadow = this.Q.shadows && !!recv;
       if (mesh.castShadow) { mesh.onBeforeRender = () => { mesh.count = mesh.userData.full; }; mesh.onAfterRender = () => { mesh.count = mesh.userData.cast; }; }   // (three calls these for the picture, not for the shadow map)
       this.group.add(mesh); this.meshes[t] = mesh;
-      if (/^house|^tree|^pine|^palm/.test(t) && !this.Q.carReflections) { const f = new THREE.InstancedMesh(geo.userData.far || (geo.computeBoundingSphere(), geo.userData.far = farGeo(geo, geo.boundingSphere.radius / (t.startsWith('house') ? 20 : 6))), mat, cap[t]); f.setColorAt(0, new THREE.Color(1, 1, 1)); f.count = 0; f.visible = false; f.frustumCulled = false; f.receiveShadow = mesh.receiveShadow; mesh.userData.far = f; this.group.add(f); }
+      if (/^house|^villa|^tree|^pine|^palm/.test(t) && !this.Q.carReflections) { const f = new THREE.InstancedMesh(geo.userData.far || (geo.computeBoundingSphere(), geo.userData.far = farGeo(geo, geo.boundingSphere.radius / (/^house|^villa/.test(t) ? 20 : 6))), mat, cap[t]); f.setColorAt(0, new THREE.Color(1, 1, 1)); f.count = 0; f.visible = false; f.frustumCulled = false; f.receiveShadow = mesh.receiveShadow; mesh.userData.far = f; this.group.add(f); }
     }
     let lodCap = 0; for (const li of this.lodItems.values()) lodCap += li.length;
     this.lod = new THREE.InstancedMesh(box1, this.towerMaterial(true), lodCap);
     this.lod.setColorAt(0, new THREE.Color(1, 1, 1)); this.lod.count = 0; this.lod.frustumCulled = false;
     this.group.add(this.lod);
-    this.nearMesh = new THREE.Mesh(new THREE.BufferGeometry(), this.vcOff);
-    this.nearMesh.receiveShadow = this.Q.shadows; this.nearMesh.castShadow = this.Q.shadows && CQ.castShadow;
-    this.group.add(this.nearMesh);
   }
 
   /** Glass and concrete towers: windows drawn in the shader from world position. Each building picks one of four styles, a floor of lit shops, and rooms behind the panes. */
@@ -9391,21 +9449,21 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
             float id = twH(floor(vWB.xz * 1.7)), fy = vWP.y - vWB.y - 1.0;
             if (abs(vWN.y) < 0.5) {
               vec2 tg = normalize(vec2(-vWN.z, vWN.x)); float u = dot(vWP.xz, tg) + 400.0;
-              bool house = vWB.w < 17.5; float st = floor(id * 4.0);
-              vec2 cs = house ? vec2(3.3, 3.4) : st < 1.0 ? vec2(1.8, 3.7) : st < 2.0 ? vec2(3.4, 3.5) : st < 3.0 ? vec2(6.4, 3.4) : vec2(2.6, 3.7);
+              float st = floor(fract(vWB.x * 4.0 + 0.04) * 12.5); bool house = st > 8.5;
+              vec2 cs = house ? vec2(3.3, 3.4) : st > 6.5 ? vec2(5.2, 3.6) : st > 5.5 ? vec2(1.5, 3.6) : st > 4.5 ? vec2(4.2, 3.3) : st > 3.5 ? vec2(3.0, 3.6) : st < 1.0 ? vec2(1.8, 3.7) : st < 2.0 ? vec2(3.4, 3.5) : st < 3.0 ? vec2(6.4, 3.4) : vec2(2.6, 3.7);
               float base = house ? 0.0 : 5.4, v = fy - base; vec2 c = vec2(u / cs.x, v / cs.y); if (fy < base) { cs = vec2(5.2, base); c = vec2(u / cs.x, fy / cs.y); }
               vec2 ce = floor(c), f = fract(c), px = fwidth(c) + 1e-4;
-              vec4 mg = house ? vec4(0.34, 0.66, 0.16, 0.78) : fy < base ? vec4(0.04, 0.96, 0.06, 0.78) : st < 1.0 ? vec4(0.035, 0.965, 0.04, 0.96) : st < 2.0 ? vec4(0.20, 0.80, 0.22, 0.88) : st < 3.0 ? vec4(0.03, 0.97, 0.30, 0.92) : vec4(0.13, 0.87, 0.07, 0.95);
+              vec4 mg = house ? vec4(0.34, 0.66, 0.16, 0.78) : fy < base ? vec4(0.04, 0.96, 0.06, 0.78) : st > 6.5 ? vec4(0.012, 0.988, 0.0, 0.84) : st > 5.5 ? vec4(0.30, 0.94, 0.02, 0.98) : st > 4.5 ? vec4(0.14, 0.86, 0.02, 0.76) : st > 3.5 ? vec4(0.055, 0.945, 0.05, 0.95) : st < 1.0 ? vec4(0.035, 0.965, 0.04, 0.96) : st < 2.0 ? vec4(0.20, 0.80, 0.22, 0.88) : st < 3.0 ? vec4(0.03, 0.97, 0.30, 0.92) : vec4(0.13, 0.87, 0.07, 0.95);
               vec2 lo = smoothstep(mg.xz - px, mg.xz + px, f), hi = 1.0 - smoothstep(mg.yw - px, mg.yw + px, f); float win = lo.x * lo.y * hi.x * hi.y;
               win = mix(win, (mg.y - mg.x) * (mg.w - mg.z), smoothstep(0.5, 1.2, max(px.x, px.y)));
               float hs = twH(ce + floor(id * 91.0)), lit = step(house ? 0.75 : fy < base ? 0.12 : ${NIGHT ? '0.64' : '0.80'}, hs), sh2 = twH(ce.yx + 7.0);
               vec3 wall = diffuseColor.rgb;
-              if (!house) { wall = st < 1.0 ? mix(vec3(0.20, 0.23, 0.26), diffuseColor.rgb, 0.35) : st < 2.0 ? mix(vec3(0.74, 0.67, 0.57), diffuseColor.rgb, 0.25) : st < 3.0 ? mix(vec3(0.86, 0.83, 0.77), diffuseColor.rgb, 0.12) : mix(vec3(0.52, 0.40, 0.33), diffuseColor.rgb, 0.3);
+              if (!house) { wall = st > 6.5 ? vec3(0.90, 0.90, 0.88) : st > 5.5 ? vec3(0.84, 0.82, 0.78) : st > 4.5 ? (id < 0.34 ? vec3(0.93, 0.76, 0.58) : id < 0.67 ? vec3(0.94, 0.90, 0.80) : vec3(0.66, 0.82, 0.80)) : st > 3.5 ? vec3(0.88, 0.90, 0.90) : st < 1.0 ? mix(vec3(0.20, 0.23, 0.26), diffuseColor.rgb, 0.35) : st < 2.0 ? mix(vec3(0.74, 0.67, 0.57), diffuseColor.rgb, 0.25) : st < 3.0 ? mix(vec3(0.86, 0.83, 0.77), diffuseColor.rgb, 0.12) : mix(vec3(0.52, 0.40, 0.33), diffuseColor.rgb, 0.3);
                 if (fy < base) wall = vec3(0.17, 0.17, 0.18);
                 float ao = st == 2.0 ? smoothstep(0.30, 0.0, f.y) * 0.0 + smoothstep(0.62, 0.92, f.y) * 0.55 : 0.0; wall *= 1.0 - 0.35 * smoothstep(0.90, 1.0, f.y);
                 wall *= 0.90 + 0.14 * twH(vec2(floor(u / 6.8), floor(vWP.y / 10.5)));
                 twRoom -= 0.0; diffuseColor.rgb = wall; win *= 1.0 - ao * 0.0; }
-              vec3 glass = mix(vec3(0.10, 0.14, 0.18), vec3(0.17, 0.23, 0.28), sh2);
+              vec3 glass = mix(vec3(0.10, 0.14, 0.18), vec3(0.17, 0.23, 0.28), sh2); if (!house && fy >= base) glass *= st > 6.5 ? vec3(0.9, 1.25, 1.35) : st > 5.5 ? vec3(1.15, 1.0, 0.85) : st > 3.5 && st < 4.5 ? vec3(0.75, 1.45, 1.30) : st < 1.0 ? vec3(0.8, 1.15, 1.6) : vec3(1.0);
               vec3 warm = mix(vec3(1.0, 0.72, 0.40), vec3(1.0, 0.88, 0.66), sh2);
               ${NIGHT ? 'if (fy >= base) { warm = sh2 > 0.86 ? vec3(0.62, 0.80, 1.0) : sh2 < 0.10 ? vec3(1.0, 0.50, 0.30) : warm; warm *= 0.22 + 0.80 * fract(hs * 57.0); } else warm *= 0.62 * mix(vec3(1.0), 0.6 + 0.6 * cos(6.283 * (sh2 + vec3(0.0, 0.33, 0.67))), 0.30);' : ''}
               #ifndef TW_LOD
@@ -9420,7 +9478,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
               diffuseColor.rgb = mix(diffuseColor.rgb, glass, win); ${NIGHT ? 'if (!house && fy < base && fy > base - 0.95 && fy < base - 0.18) { float sg = twH(vec2(floor(u / 10.4), id * 37.0)), a = fract(u / 10.4); if (sg > 0.35) { vec3 nc = sg > 0.86 ? vec3(0.15, 0.85, 1.0) : sg > 0.70 ? vec3(1.0, 0.55, 0.12) : sg > 0.52 ? vec3(1.0, 0.12, 0.16) : vec3(1.0, 0.20, 0.62); float ed = step(0.14, a) * step(a, 0.86), ln = step(0.32, twH(vec2(floor(u / 0.42), floor(fy / 0.77) + sg * 9.0))); twNeon = nc * ed * (0.55 + 1.5 * ln * step(0.2, fract(u / 0.42)) * step(abs(fy - base + 0.56), 0.26)); } }' : ''}
               lkGlass = win * (house ? 0.35 : 1.0) * (1.0 - 0.55 * lit); twGlow = win * lit; twRoom = warm * (fy < base ? 0.62 : 0.46);
               diffuseColor.rgb *= 0.62 + 0.38 * smoothstep(0.0, 7.0, fy);
-            } else { diffuseColor.rgb = mix(vec3(0.42, 0.41, 0.40), diffuseColor.rgb, 0.15); if (vWB.w < 17.5) diffuseColor.rgb = vec3(0.60, 0.34, 0.24); }
+            } else { diffuseColor.rgb = mix(vec3(0.42, 0.41, 0.40), diffuseColor.rgb, 0.15); if (fract(vWB.x * 4.0 + 0.04) * 12.5 > 8.5) diffuseColor.rgb = vec3(0.60, 0.34, 0.24); }
           }`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += twRoom * twGlow' + (NIGHT ? ' * 2.1 + twNeon' : '') + ';');
     };
     return m;
@@ -9429,10 +9487,33 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
   static towerGeos() {
     const B = (x0, x1, y0, y1, z0, z1) => [new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), 0xffffff, M((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)];
     const oct = (s, c, y0, y1) => { const P = [[s, s - c], [s - c, s], [c - s, s], [-s, s - c], [-s, c - s], [c - s, -s], [s - c, -s], [s, c - s]], pos = []; P.forEach(([x, z], i) => { const [a, b] = P[(i + 1) % 8]; pos.push(x, y0, z, a, y1, b, a, y0, b, x, y0, z, x, y1, z, a, y1, b); pos.push(0, y1, 0, a, y1, b, x, y1, z); }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return [g, 0xffffff]; };
+    const drum = (r, y0, y1) => { const g = new THREE.CylinderGeometry(r, r, y1 - y0, 20, 1).toNonIndexed(); g.computeVertexNormals(); return [g, 0xffffff, M(0, (y0 + y1) / 2, 0)]; };
     return [mergeGeos([B(-0.5, 0.5, 0, 0.72, -0.5, 0.5), B(-0.42, 0.42, 0.72, 0.90, -0.42, 0.42), B(-0.30, 0.30, 0.90, 1.0, -0.30, 0.30)]),
       mergeGeos([B(-0.5, 0.06, 0, 1.0, -0.42, 0.5), B(0.06, 0.5, 0, 0.80, -0.5, 0.40), B(-0.12, 0.2, 0.1, 0.9, -0.46, 0.44)]),
-      mergeGeos([B(-0.5, 0.5, 0, 0.09, -0.5, 0.5), oct(0.47, 0.13, 0.09, 0.93), oct(0.36, 0.1, 0.93, 1.0)])];
+      mergeGeos([B(-0.5, 0.5, 0, 0.09, -0.5, 0.5), oct(0.47, 0.13, 0.09, 0.93), oct(0.36, 0.1, 0.93, 1.0)]),
+      mergeGeos([B(-0.5, 0.5, 0, 0.3, -0.5, 0.5), B(-0.46, 0.2, 0.3, 1.0, -0.34, 0.34)]),                                          // slab on a broad base
+      mergeGeos([drum(0.47, 0, 0.95), drum(0.4, 0.95, 1.0)]),                                                                     // drum
+      mergeGeos([B(-0.5, 0.5, 0, 0.5, -0.5, 0.5), B(-0.5, 0.3, 0.5, 0.7, -0.5, 0.3), B(-0.5, 0.08, 0.7, 0.88, -0.5, 0.1), B(-0.46, -0.06, 0.88, 1.0, -0.46, -0.04)]),   // terraces
+      mergeGeos([B(-0.5, 0.5, 0, 1.0, -0.5, 0.5)])];                                                                               // plain block (balconies go on it)
   }
+  /** Three detached houses, 12 × 10 m, front on +z, garage at +x 4: gabled two-storey, hipped bungalow with a porch, white modern cube. White parts take the house's colour. */
+  static villaGeos() {
+    const lit = NIGHT ? 1 : 0, WH = GOLD ? 0x9c9a96 : 0xd2d2d2, mk = (fn) => { const L = [], box = (x0, x1, y0, y1, z0, z1, c = WH) => L.push([new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), c, M((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)]);
+      const tri = (P, c) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flat(2), 3)); g.computeVertexNormals(); L.push([g, c]); };
+      const win = (x, y, z, w, h, dir = 'z', on = false) => { const c = on && lit ? 0xffd08a : 0x2c3b46, s = z < 0 && dir === 'z' ? -1 : x < 0 && dir === 'x' ? -1 : 1; if (dir === 'z') { box(x - w / 2 - 0.1, x + w / 2 + 0.1, y - 0.1, y + h + 0.1, z - 0.05, z + 0.05, 0xf3eee3); box(x - w / 2, x + w / 2, y, y + h, z + s * 0.01 - 0.05, z + s * 0.01 + 0.06, c); box(x - 0.03, x + 0.03, y, y + h, z - 0.06, z + 0.09, 0xf3eee3); box(x - w / 2 - 0.2, x + w / 2 + 0.2, y - 0.2, y - 0.1, z - 0.12, z + 0.14, 0xd8d0c0); } else { box(x - 0.05, x + 0.05, y - 0.1, y + h + 0.1, z - w / 2 - 0.1, z + w / 2 + 0.1, 0xf3eee3); box(x + s * 0.01 - 0.06, x + s * 0.01 + 0.06, y, y + h, z - w / 2, z + w / 2, c); } };
+      const gable = (x0, x1, z0, z1, y, h, c) => { const m = (z0 + z1) / 2, e = 0.5, t = 0.0; tri([[[x0 - e, y - 0.15, z1 + e], [x1 + e, y - 0.15, z1 + e], [x1 + e, y + h, m]], [[x0 - e, y - 0.15, z1 + e], [x1 + e, y + h, m], [x0 - e, y + h, m]], [[x1 + e, y - 0.15, z0 - e], [x0 - e, y - 0.15, z0 - e], [x0 - e, y + h, m]], [[x1 + e, y - 0.15, z0 - e], [x0 - e, y + h, m], [x1 + e, y + h, m]]], c); tri([[[x1, y, z1], [x1, y, z0], [x1, y + h - 0.1, m]], [[x0, y, z0], [x0, y, z1], [x0, y + h - 0.1, m]]], WH); box(x0 - e, x1 + e, y + h - 0.06, y + h + 0.1, m - 0.14, m + 0.14, c); box(x0 - e, x1 + e, y - 0.3, y - 0.12, z1 + e - 0.12, z1 + e, 0xf3eee3); };
+      const hip = (x0, x1, z0, z1, y, h, c, c2) => { const e = 0.6, m = (z0 + z1) / 2, q = (z1 - z0) / 2, a = [x0 - e, y, z1 + e], b = [x1 + e, y, z1 + e], d = [x1 + e, y, z0 - e], f = [x0 - e, y, z0 - e], u = [x0 + q * 0.8, y + h, m], v = [x1 - q * 0.8, y + h, m]; tri([[a, b, v], [a, v, u], [d, f, u], [d, u, v]], c); tri([[b, d, v], [f, a, u]], c2); box(x0 - e, x1 + e, y - 0.18, y, z0 - e, z1 + e, 0xf3eee3); };
+      const garage = (z, c) => { box(2.5, 5.5, 0, 2.35, z - 0.02, z + 0.06, c); for (let k = 1; k < 5; k++) box(2.5, 5.5, k * 0.47, k * 0.47 + 0.04, z + 0.05, z + 0.08, 0x8f8a80); };
+      const door = (x, z, c) => { box(x - 0.65, x + 0.65, 0, 2.5, z - 0.02, z + 0.06, 0xf3eee3); box(x - 0.5, x + 0.5, 0, 2.3, z + 0.02, z + 0.1, c); box(x - 1, x + 1, -0.1, 0.12, z, z + 1.1, 0xb9b0a0); };
+      fn({ box, win, gable, hip, garage, door }); const g = mergeGeos(L); if (lit) { const C = g.attributes.color, w = new THREE.Color(0xffd08a); for (let i = 0; i < C.count; i++) if (Math.abs(C.getX(i) - w.r) + Math.abs(C.getY(i) - w.g) + Math.abs(C.getZ(i) - w.b) < 0.004) C.setXYZ(i, 6, 3.5, 1.5); } return g; };   // (lit rooms glow)
+    return [mk(({ box, win, gable, garage, door }) => { box(-6, 1.8, -0.6, 5.7, -5, 4); gable(-6, 1.8, -5, 4, 5.7, 2.5, 0xa5482e); box(1.8, 6, -0.6, 2.9, -4.5, 3); gable(1.8, 6, -4.5, 3, 2.9, 1.7, 0xa5482e); garage(3, 0xe6e0d4); door(-1.5, 4, 0x7a3b25);
+        win(-4.3, 0.9, 4, 1.7, 1.4, 'z', true); win(-4.3, 3.7, 4, 1.3, 1.35, 'z', true); win(-1.9, 3.7, 4, 1.3, 1.35); win(0.5, 3.7, 4, 1.1, 1.35, 'z', true); win(-4, 0.9, -5, 1.6, 1.3); win(-0.5, 3.7, -5, 1.4, 1.3); win(-6, 0.9, -1.5, 1.6, 1.3, 'x', true); win(-6, 3.7, 1.5, 1.3, 1.3, 'x'); win(6, 1, -1, 1.4, 1.1, 'x'); box(-5.2, -4.4, 5.5, 8.9, -3.2, -2.4, 0xc98a6a); box(-2.9, -0.1, 2.7, 2.85, 4, 5.3, 0xa5482e); for (const x of [-2.8, -0.2]) box(x - 0.07, x + 0.07, 0, 2.7, 5.1, 5.24, 0xf3eee3); }),
+      mk(({ box, win, hip, garage, door }) => { box(-6, 6, -0.6, 3.1, -5, 2.6); hip(-6, 6, -5, 2.6, 3.1, 2.0, 0x8a5a44, 0x7c4f3c); garage(2.6, 0xf3eee3); door(-1.5, 2.6, 0x2f6f78); win(-4.3, 0.8, 2.6, 2.1, 1.5, 'z', true); win(0.9, 0.8, 2.6, 1.3, 1.5, 'z', true); win(-3.5, 0.9, -5, 1.8, 1.3); win(2.5, 0.9, -5, 1.8, 1.3); win(-6, 0.9, -1, 1.7, 1.3, 'x', true); win(6, 0.9, -1.5, 1.7, 1.3, 'x');
+        box(-6.2, 2.0, 2.75, 2.92, 2.6, 5, 0x8a5a44); box(-6.2, 2.0, -0.2, 0.1, 2.6, 5, 0xcbb593); for (const x of [-6, -3, 0.2, 1.8]) box(x - 0.09, x + 0.09, 0, 2.75, 4.7, 4.88, 0xf3eee3); for (const [a, b] of [[-5.9, -3], [0.3, 1.8]]) { box(a, b, 0.75, 0.83, 4.74, 4.84, 0xf3eee3); for (let x = a + 0.3; x < b; x += 0.4) box(x - 0.02, x + 0.02, 0.1, 0.78, 4.77, 4.81, 0xf3eee3); } box(3.6, 4.4, 3, 5.6, -2, -1.2, 0xb9826a); }),
+      mk(({ box, win, garage, door }) => { const W = GOLD ? 0x989590 : 0xcfccc5; box(-6, 6, -0.6, 3.0, -5, 2.8, W); box(-6.3, 2.2, 3.0, 6.1, -4.5, 3.6); box(-6.5, 2.4, 6.1, 6.35, -4.7, 3.8, W); box(1.9, 6.2, 3.0, 3.25, -5.1, 3.4, W); garage(2.8, 0x6b4a33); door(-1.5, 2.8, 0x6b4a33); win(-4.3, 0.35, 2.8, 2.7, 2.2, 'z', true); win(-3.9, 3.45, 3.6, 3.4, 2.1, 'z', true); win(0.1, 3.45, 3.6, 2.4, 2.1, 'z'); win(-3, 0.5, -5, 3, 2); win(2.5, 0.9, -5, 2, 1.4); win(-6, 0.6, -1.5, 2, 1.8, 'x', true); win(6, 0.9, -1.5, 1.7, 1.3, 'x');
+        box(-6.2, 2.1, 3.0, 3.12, 3.6, 4.8, W); box(-6.2, 2.1, 3.12, 3.9, 4.74, 4.8, 0xa9c4cc); box(-6.3, -6.05, 0, 3, 4.5, 4.75, W); box(0.2, 1.7, -0.2, 3, 2.8, 2.95, 0x8a5a34); })];
+  }
+
   static roofGear() {
     const B = (w, h, d) => new THREE.BoxGeometry(w, h, d), L = [[B(7, 2.6, 5), 0x8f918f, M(0, 1.3, 0)], [B(7.3, 0.25, 5.3), 0xb9b6ae, M(0, 2.7, 0)], [new THREE.CylinderGeometry(1.1, 1.1, 1.9, 12), 0x9a8f80, M(-1.6, 3.7, 0.6)], [new THREE.CylinderGeometry(0.07, 0.11, 9, 5), 0xc7c9cc, M(2.2, 7, -1)], [B(0.3, 0.3, 0.3), 0xff4a38, M(2.2, 11.6, -1)]];
     for (const x of [0.4, 1.9]) L.push([B(1.1, 0.8, 1.6), 0x6f7376, M(x, 3.2, 0.9)], [new THREE.CylinderGeometry(0.4, 0.4, 0.1, 10), 0x2a2c2f, M(x, 3.65, 0.9)]);
@@ -9482,6 +9563,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
       const z = it.z !== undefined ? it.z : it.az;
       if (x === undefined || !inChunk(x, z)) continue;
     }
+    for (const b of city.buildings) if ((b.kind === 'tower' || b.kind === 'villa') && inChunk(b.x, b.z)) b.kind === 'tower' ? this.towerDetail(G, b) : this.garden(G, b);
     for (const tp of city.traps) if (inChunk(tp.x, tp.z)) this.trapGantry(G, tp);
     for (const zn of city.zones) { const [x, z] = zn.circle ? zn.circle : [(zn.rect.x0 + zn.rect.x1) / 2, (zn.rect.z0 + zn.rect.z1) / 2]; if (inChunk(x, z)) this.zoneMarks(G, zn); }
     const geo = G.pos.length ? G.geometry() : null;
@@ -9489,6 +9571,43 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
     this.stats.loads++; this.stats.loadMs.push(ms);
     const ch = { geo, ms }; this.chunks.set(key, ch);
     return ch;
+  }
+  /** The modelled parts of a Downtown block near you: piers, awnings and a cornice on the shops, planting in front, balconies on the flats. */
+  towerDetail(G, b) {
+    const y = b.y, q = (b.style * 7 + Math.round(b.z)) & 1;
+    for (const sd of b.sides) {
+      const { nx, nz, half, out, gap } = sd, tx = -nz, tz = nx, yaw = Math.atan2(nx, nz), px = b.x + nx * out, pz = b.z + nz * out, uc = b.x * tx + b.z * tz + 400;
+      G.box(px + nx * 0.12, pz + nz * 0.12, yaw, half + 0.4, 0.32, y + 5.3, y + 5.75, G.hex(0xd8d2c6), undefined, 39);           // cornice over the shops
+      if (gap) {
+        for (let k = Math.ceil((uc - half) / 5.2); k * 5.2 < uc + half; k++) { const e = k * 5.2 - uc; G.box(px + tx * e + nx * 0.1, pz + tz * e + nz * 0.1, yaw, 0.26, 0.2, y - 0.3, y + 5.3, G.hex(k & 1 ? 0x8d857a : 0xb9b0a2), undefined, 28); }
+        if (gap > 7) for (let e = -half + 3; e < half - 3; e += 10.4) {                                                             // planting between the shops and the pavement
+          const o = 4.2, x = px + tx * e + nx * o, z = pz + tz * e + nz * o; if (this.city.onRoad(x, z, 3.4)) continue;
+          G.box(x, z, yaw, 2.3, 0.62, y - 0.2, y + 0.55, G.hex(0xb9b0a0), undefined, 31); G.box(x, z, yaw, 2.1, 0.45, y + 0.5, y + 1.15, G.hex(q ? 0x4d7a35 : 0x5c8a3a, 0.08, this.rnd), undefined, 31);
+          for (let f = 0; f < 5; f++) G.box(x + tx * (f - 2) * 0.8, z + tz * (f - 2) * 0.8, yaw + f, 0.13, 0.13, y + 1.1, y + 1.3, G.hex([0xe85d75, 0xf6b23c, 0xf4f0e6][(f + q) % 3]), undefined, 31);
+        }
+      }
+      if (b.style === 5 && Math.abs(nz) > 0.5) {                                                                                    // flats: a balcony on every floor of the two long sides
+        const n = Math.floor((b.h - 5.4) / 3.3), w = 1.45; for (let f = 0; f < n; f++) for (let k = Math.ceil((uc - half + 2) / 4.2), i = 0; (k + 1) * 4.2 < uc + half; k += 2, i++) {
+          const e = (k + 0.5) * 4.2 - uc; if (Math.abs(e) > half - w - 0.6) continue; const x = px + tx * e, z = pz + tz * e, yy = y + 5.4 + f * 3.3;
+          G.box(x + nx * 0.7, z + nz * 0.7, yaw, w + 0.3, 0.7, yy - 0.16, yy, G.hex(0xe9e4da), undefined, 61); G.box(x + nx * 1.36, z + nz * 1.36, yaw, w + 0.3, 0.04, yy, yy + 1.0, G.hex((f * 3 + i) % 7 ? 0xa9c4cc : 0xe8a24a), undefined, 7);
+        }
+      }
+    }
+    for (const s of b.shops) {
+      const yaw = Math.atan2(s.nx, s.nz), tx = -s.nz, tz = s.nx; G.box(s.x + s.nx * 0.11, s.z + s.nz * 0.11, yaw, 3.6, 0.12, y + 4.38, y + 5.3, G.hex(0x2a2622), undefined, 63);
+      if (s.awn) for (let k = 0; k < 7; k++) { const e = (k - 3) * 1.04; G.box(s.x + tx * e + s.nx * 0.8, s.z + tz * e + s.nz * 0.8, yaw, 0.52, 0.8, y + 3.0, y + 4.2, G.hex(k & 1 ? 0xf3eee3 : s.c), y + 3.28, k === 0 || k === 6 ? 61 : 37); }
+    }
+  }
+  /** A villa's garden: drive, path, hedge, gate posts and letterbox. Local +z looks at the road. */
+  garden(G, b) {
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw), city = this.city, W = (x, z) => [b.x + x * c + z * s, b.z - x * s + z * c], F = 5 + b.road - 3.2, Y = (x, z) => { const [a, e] = W(x, z); return city.base(a, e); };
+    const flat = (x0, z0, x1, z1, col, dy) => { const P = (x, z) => { const [a, e] = W(x, z); return [a, city.base(a, e) + dy, e]; }; for (let z = z0; z < z1 - 0.01; z += 4) { const q = Math.min(z1, z + 4); G.quad(P(x0, z), P(x0, q), P(x1, q), P(x1, z), G.hex(col)); } };
+    flat(-9, -7, 9, F, 0x6f9440, 0.05); flat(2.3, 3, 5.7, F + 0.6, 0xa9a399, 0.08); flat(-2.1, 4, -0.9, F + 0.6, 0xcfc4b0, 0.08);
+    const bar = (x, z, hx, hz, h, col, dy = 0) => { const [a, e] = W(x, z), y = city.base(a, e); for (const q of [-1, -0.5, 0, 0.5, 1]) { const [i, j] = W(x + hx * q, z + hz * q); if (city.onRoad(i, j, 2.9)) return; } G.box(a, e, b.yaw, hx, hz, y - 0.3 + dy, y + h + dy, G.hex(col, 0.05, this.rnd), undefined, 31); };
+    const low = b.v === 2; for (const [x, hx] of [[-5.55, 3.45], [0.7, 1.45], [7.5, 1.5]]) bar(x, F, hx, low ? 0.14 : 0.42, low ? 0.9 : 1.05, low ? 0xf1ede4 : 0x4f7a34);
+    for (const x of [-9, 9]) bar(x, (F - 7) / 2, 0.35, (F + 7) / 2, 1.05, low ? 0xf1ede4 : 0x4f7a34);
+    for (const x of [2.1, 5.9]) bar(x, F, 0.2, 0.2, 1.35, 0xd8cdb8); bar(-2.6, F + 0.1, 0.05, 0.05, 1.1, 0x3a3f45); bar(-2.6, F + 0.1, 0.16, 0.24, 0.3, 0xc8433a, 1.3);
+    for (let k = 0; k < 6; k++) bar(-5.6 + k * 0.62, 5.7, 0.28, 0.25, 0.45 + (k % 3) * 0.1, [0x5c8a3a, 0xe85d75, 0x4d7a35, 0xf6b23c][k % 4]);
   }
   roadDetail(G, r, k, j) {
     const city = this.city, P = r.pts, g = {};
@@ -9580,17 +9699,9 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
       const ci = this.chunkItems.get(k);
       if (ci) for (const t in ci) for (const it of ci[t]) if (it.prop && (it.prop.down || it.prop.body !== undefined)) { if (this.crashes) this.crashes.drop(it.prop); it.m.copy(it.prop.home); it.prop.down = false; it.prop.fly = null; }
     }
-    // merged near static geometry
-    const parts = [];
-    for (const k of set) { const ch = this.chunkGeo(k); if (ch.geo) parts.push(ch.geo); }
-    let count = 0; for (const g of parts) count += g.attributes.position.count;
-    const pos = new Float32Array(count * 3), nor = new Float32Array(count * 3), col = new Float32Array(count * 3);
-    let o = 0;
-    for (const g of parts) { pos.set(g.attributes.position.array, o * 3); nor.set(g.attributes.normal.array, o * 3); col.set(g.attributes.color.array, o * 3); o += g.attributes.position.count; }
-    const ng = new THREE.BufferGeometry();
-    ng.setAttribute('position', new THREE.BufferAttribute(pos, 3)); ng.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    ng.computeBoundingSphere();
-    this.nearMesh.geometry.dispose(); this.nearMesh.geometry = ng;
+    // static detail: one mesh per chunk, shown while near (nothing is copied when the set changes, and the ones out of view are skipped)
+    for (const k of was) if (!this.near.has(k)) { const ch = this.chunks.get(k); if (ch && ch.mesh) ch.mesh.visible = false; }
+    for (const k of set) { const ch = this.chunkGeo(k); if (!ch.geo) continue; if (!ch.mesh) { ch.mesh = new THREE.Mesh(ch.geo, this.vcOff); ch.geo.computeBoundingSphere(); ch.mesh.receiveShadow = this.Q.shadows; ch.mesh.castShadow = this.Q.shadows && this.CQ.castShadow; this.group.add(ch.mesh); } ch.mesh.visible = true; }
     // instanced detail from the near chunks, LOD boxes for everything else
     const C = new THREE.Color();
     for (const t in this.meshes) this.meshes[t].count = 0;
@@ -11663,7 +11774,7 @@ class Game {
   nightCity() {
     const city = this.city, V = this.cityView, L = [], K = city.marks;
     for (const l of city.lamps) { const o = l.small ? 0 : 2, x = l.x + Math.sin(l.yaw) * o, z = l.z + Math.cos(l.yaw) * o, y = l.y + (l.small ? 4.2 : 7.72); Night.add(x + Math.sin(l.yaw), z + Math.cos(l.yaw), l.small ? 13 : 22, l.small ? 0.7 : 0.95); L.push([x, y, z, l.small ? 2.8 : 4.4, 0xffc27a, l.small ? 0 : 7.6]); }
-    for (const b of city.buildings) { const f = [Math.sin(b.yaw), Math.cos(b.yaw)]; if (b.kind.startsWith('house')) Night.add(b.x + f[0] * (b.d / 2 + 2), b.z + f[1] * (b.d / 2 + 2), 8, 0.26); else if (b.kind === 'tower') for (const [s, w] of [[1, b.d], [-1, b.d]]) Night.add(b.x + f[0] * s * (w / 2 + 2), b.z + f[1] * s * (w / 2 + 2), 13, 0.42); }
+    for (const b of city.buildings) { const f = [Math.sin(b.yaw), Math.cos(b.yaw)]; if (b.kind.startsWith('house') || b.kind === 'villa') Night.add(b.x + f[0] * (b.d / 2 + 2), b.z + f[1] * (b.d / 2 + 2), 8, 0.26); else if (b.kind === 'tower') for (const [s, w] of [[1, b.d], [-1, b.d]]) Night.add(b.x + f[0] * s * (w / 2 + 2), b.z + f[1] * s * (w / 2 + 2), 13, 0.42); }
     for (const [, hex, m] of K.glow) { const e = m.elements; if (e[13] < city.base(e[12], e[14]) + 6) Night.add(e[12] + e[8] * 1.5, e[14] + e[10] * 1.5, 6, 0.13); }
     for (const s of K.signs) { const e = s.m.elements; Night.add(e[12] + e[8] * 0.6, e[14] + e[10] * 0.6, 6, 0.2, 0xffd9a8); }
     { Look.U.lkFlood.value.set(city.cath.cx, city.cath.cz, 50, 1.5); }
