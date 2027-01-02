@@ -344,6 +344,7 @@
   #t-brake { right: calc(116px + var(--sr)); bottom: calc(18px + var(--sb)); width: 86px; height: 82px; }
   #t-hand  { right: calc(116px + var(--sr)); bottom: calc(110px + var(--sb)); width: 86px; height: 76px; }
   #t-nitro { right: calc(14px + var(--sr)); bottom: calc(160px + var(--sb)); width: 92px; height: 64px; background: rgba(30, 110, 220, .42); border-color: rgba(127, 217, 255, .8); }
+  #t-horn  { left: calc(14px + var(--sl)); bottom: calc(120px + var(--sb)); width: 66px; height: 58px; }
   .gearbtn { display: none; }
   body.manual .gearbtn { display: flex; }
   #t-gup { left: calc(218px + var(--sl)); bottom: calc(68px + var(--sb)); width: 80px; height: 42px; font-size: 18px; }
@@ -374,7 +375,7 @@
   body.touch #split { font-size: 36px; top: calc(22% + var(--st)); } body.touch #split small { font-size: 17px; }
 
   @media (orientation: portrait) {
-    #t-left { left: 3vw; width: 21vw; } #t-right { left: 25.5vw; width: 21vw; }
+    #t-left { left: 3vw; width: 21vw; } #t-right { left: 25.5vw; width: 21vw; } #t-horn { left: 25.5vw; width: 21vw; height: 52px; }
     #t-gas { right: 3vw; width: 23vw; } #t-nitro { right: 3vw; width: 23vw; } #t-brake, #t-hand { right: 28vw; width: 21vw; }
     #t-gup, #t-gdn { left: 3vw; width: 21vw; height: 44px; } #t-gup { bottom: calc(172px + var(--sb)); } #t-gdn { bottom: calc(120px + var(--sb)); }
     #t-reset, #t-cam, #t-pause { top: calc(142px + var(--st)); } #t-reset { right: 12px; } #t-cam { right: 72px; } #t-pause { right: 132px; }
@@ -479,6 +480,7 @@
   <div class="tbtn" id="t-brake" data-ctl="brake">Brake</div>
   <div class="tbtn" id="t-hand"  data-ctl="hand"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.6"/><path d="M4.6 5.2a10 10 0 0 0 0 13.6M19.4 5.2a10 10 0 0 1 0 13.6M10.4 15.2V8.8h2a1.9 1.9 0 0 1 0 3.9h-2"/></svg><span>Handbrake</span></div>
   <div class="tbtn" id="t-nitro" data-ctl="nitro">Nitro</div>
+  <div class="tbtn" id="t-horn"  data-ctl="horn" aria-label="Horn"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.2v3.6h3.2l7.6 4.4V5.8l-7.6 4.4z"/><path d="M17.4 9.2a4 4 0 0 1 0 5.6M19.9 6.7a7.6 7.6 0 0 1 0 10.6"/></svg></div>
   <div class="tbtn" id="t-reset" data-ctl="reset">Reset</div>
   <div class="tbtn" id="t-cam"   data-ctl="cam">Cam</div>
   <div class="tbtn" id="t-pause" data-ctl="pause">&#10073;&#10073;</div>
@@ -1579,9 +1581,9 @@ const QUALITY = CONFIG.quality[GFX];
 // Motorfest default layout. Controller: standard-mapping button indices (✕0 ○1 □2 △3 L1 4 R1 5 L2 6 R2 7 Create 8 Options 9
 // L3 10 R3 11 d-pad 12-15 PS 16) or the analog triggers 'l2' / 'r2'. Keyboard: KeyboardEvent.code lists.
 const DEFAULT_BINDINGS = {
-  pad: { throttle: 'r2', brake: 'l2', handbrake: 2, nitro: 0, gearUp: 5, gearDown: 4, camera: 3, reset: 8, pause: 9, mute: null },
+  pad: { throttle: 'r2', brake: 'l2', handbrake: 2, nitro: 0, gearUp: 5, gearDown: 4, camera: 3, reset: 8, pause: 9, mute: null, horn: 10 },
   key: { throttle: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
-         handbrake: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], gearUp: ['KeyE'], gearDown: ['KeyQ'], camera: ['KeyC'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], mute: ['KeyM'] },
+         handbrake: ['Space'], nitro: ['ShiftLeft', 'ShiftRight'], gearUp: ['KeyE'], gearDown: ['KeyQ'], camera: ['KeyC'], reset: ['KeyR'], pause: ['Escape', 'KeyP'], mute: ['KeyM'], horn: ['KeyH'] },
 };
 const copyBindings = (b) => JSON.parse(JSON.stringify(b));
 
@@ -5268,7 +5270,7 @@ class GamepadInput {
     st.throttle = this.value(pad, B.throttle);
     st.brake = this.value(pad, B.brake);
     st.handbrake = this.value(pad, B.handbrake) > 0.5;
-    st.nitro = this.value(pad, B.nitro) > 0.5;
+    st.nitro = this.value(pad, B.nitro) > 0.5; st.horn = this.value(pad, B.horn) > 0.5;
     this.readNav(pad, pressed);
     for (const name of ['camera', 'reset', 'pause', 'mute', 'gearUp', 'gearDown']) {     // rising edges → actions
       const now = this.value(pad, B[name]) > 0.5;
@@ -5423,7 +5425,7 @@ class Rumble {
 class Input {
   constructor() {
     this.keys = new Set();
-    this.touch = { left: false, right: false, gas: false, brake: false, hand: false, nitro: false };
+    this.touch = { left: false, right: false, gas: false, brake: false, hand: false, nitro: false, horn: false };
     this.actions = [];
     this.steer = 0; this.hold = 0; this.lastTarget = 0; this.fromSteer = false;
     this.ctrl = { throttle: 0, brake: 0, steer: 0, stick: 0, handbrake: false, nitroWant: false, nitro: false };
@@ -5553,7 +5555,7 @@ class Input {
     this.ctrl.throttle = Math.max((this.held('throttle') || t.gas) ? 1 : 0, gp.throttle);
     this.ctrl.brake = Math.max((this.held('brake') || t.brake) ? 1 : 0, gp.brake);
     this.ctrl.handbrake = handbrake;
-    this.ctrl.nitroWant = this.held('nitro') || t.nitro || gp.nitro;
+    this.ctrl.nitroWant = this.held('nitro') || t.nitro || gp.nitro; this.ctrl.horn = this.held('horn') || t.horn || !!(pad && gp.horn);
     return this.ctrl;
   }
 }
@@ -5883,6 +5885,7 @@ class Sound {
     this.verb = c.createConvolver(); this.verb.buffer = ir;
     this.verbWet = c.createGain(); this.verbWet.gain.value = 0;
     this.engineBus.connect(this.verb); this.raceBus.connect(this.verb); this.verb.connect(this.verbWet); this.verbWet.connect(this.master);
+    { const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), w = c.createWaveShaper(), n = c.createGain(), cv = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 2.6); } w.curve = cv; o.type = 'sawtooth'; o2.type = 'sawtooth'; f.type = 'bandpass'; f.frequency.value = 1150; f.Q.value = 0.55; n.gain.value = 0; o.connect(w); o2.connect(w); w.connect(f); f.connect(n); n.connect(this.raceBus); o.start(); o2.start(); this.hornS = { o, o2, n }; }
     this.hornT = 3; this.craneT = 2; this.gullT = 1; if (NIGHT) { this.rainS = loop('highpass', 2600, 0.4, this.sfxBus); this.rainLow = loop('lowpass', 420, 0.5, this.sfxBus); }
     // police: two sirens (the two nearest cars) and the helicopter's blades
     this.sirens = [0, 1].map(k => { const o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null; o.type = 'sawtooth'; o2.type = 'square'; f.type = 'bandpass'; f.frequency.value = 1250; f.Q.value = 0.9; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(this.cityBus); } else g.connect(this.cityBus); o.start(); o2.start(); return { o, o2, f, g, p, t: k * 2.3 }; });
@@ -5892,6 +5895,9 @@ class Sound {
     this.voices = [];
   }
 
+  /** Your own horn, two notes for as long as you lean on it; and somebody else's, from where they are. */
+  horn(on, now, id) { const q = this.hornS, k = HORN[id] || HORN.brisaGT; if (on) { q.o.frequency.setTargetAtTime(k[0], now, 0.004); q.o2.frequency.setTargetAtTime(k[1], now, 0.004); } q.n.gain.setTargetAtTime(on ? 0.34 : 0, now, on ? 0.008 : 0.03); }
+  beep(c, g, n = 1) { if (!this.running) return; const s = g.car.state, d = Math.hypot(c.x - s.x, c.z - s.z), a = 0.11 * Math.pow(1 - smoothstep(0, 90, d), 1.5); if (a < 0.003) return; const f = (c.type.big ? 210 : 330) + (c.id * 37) % 130; for (let i = 0; i < n; i++) { const t = i * 0.24, L = i === n - 1 ? 0.34 : 0.13; this.tone('sawtooth', f, f, L, a, this.cityBus, t); this.tone('square', f * 1.25, f * 1.25, L, a * 0.5, this.cityBus, t); } }
   /** Sirens by distance and side (a long wail far off, a quick yelp close by), and the helicopter. */
   policeFrame(dt, g, set) {
     const P = g.police, near = P && P.on && P.phase !== 'calm' ? P.near || [] : [], h = g.car.state.h, s = g.car.state;
@@ -6132,7 +6138,7 @@ class Sound {
     this.radio.frame(g, now); if ((this.chipAt = (this.chipAt || 0) - dt) <= 0) { this.chipAt = 0.5; g.chipT = (g.chipT || 0) - 0.5; g.radioChip(); }
     const racing = g.state === 'race' && !g.paused;
     set(this.raceBus.gain, racing ? 1 : 0, 0.06);
-    set(this.engineMix.gain, racing ? 1 : 0, 0.06);
+    set(this.engineMix.gain, racing ? 1 : 0, 0.06); this.horn(racing && !!g.input.ctrl.horn && !g.replay.on, now, g.carKey || Settings.data.car);
     if (this.rainS) { const k = racing ? 1 : 0.4, wet = g.night ? g.night.R.rK.value : 1; set(this.rainS.g.gain, 0.035 * k * (0.15 + 0.85 * wet), 0.3); set(this.rainLow.g.gain, 0.07 * k, 0.3); }
 
     // ambience: the district under the car (race) or under the flyover camera (menus)
@@ -6237,7 +6243,7 @@ function keyName(code) {
 }
 const keysName = (list) => [...new Set((list || []).map(keyName))].join(' / ') || '\u2014';
 const REMAP_ACTIONS = [['throttle', 'Throttle'], ['brake', 'Brake / reverse'], ['left', 'Steer left'], ['right', 'Steer right'], ['handbrake', 'Handbrake'],
-                       ['nitro', 'Nitro'], ['gearUp', 'Gear up (manual)'], ['gearDown', 'Gear down (manual)'], ['camera', 'Camera'], ['reset', 'Reset car'], ['pause', 'Pause'], ['mute', 'Mute']];
+                       ['nitro', 'Nitro'], ['gearUp', 'Gear up (manual)'], ['gearDown', 'Gear down (manual)'], ['camera', 'Camera'], ['reset', 'Reset car'], ['pause', 'Pause'], ['mute', 'Mute'], ['horn', 'Horn']];
 
 class Hud {
   constructor(qualityName, onQuality) {
@@ -10139,16 +10145,17 @@ class Landmarks {
     const m = new THREE.MeshLambertMaterial({ vertexColors: true }), U = this.U = { lkTime: Look.U.lkTime, pCar: { value: new THREE.Vector4(0, -99, 0, 0) } }; m.userData.noXt = true;
     m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
         attribute vec4 pA; attribute vec4 pB; attribute vec3 pS; attribute vec3 pL; uniform float lkTime; uniform vec4 pCar;
-        vec2 pD; vec3 pP; float pW; vec3 pRot(vec3 v) { return vec3(v.x * pD.y + v.z * pD.x, v.y, -v.x * pD.x + v.z * pD.y); }`)
+        vec2 pD; vec3 pP; float pW, pU; vec3 pRot(vec3 v) { return vec3(v.x * pD.y + v.z * pD.x, v.y, -v.x * pD.x + v.z * pD.y); }`)
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
         { vec3 d = pB.xyz - pA.xyz; float L = length(d.xz), u = fract(pB.w + (pA.w > 0.0 ? lkTime * pA.w / (2.0 * L) : 0.0)), t = u < 0.5 ? u * 2.0 : 2.0 - u * 2.0; pD = normalize(d.xz);
           pW = lkTime * pA.w * 4.2 + pB.w * 40.0; pP = pA.xyz; if (pA.w > 0.0) { pP += d * t; if (u >= 0.5) pD = -pD; pP.xz += vec2(pD.y, -pD.x) * (0.35 + 0.5 * fract(pB.w * 7.0)); }
-          vec2 c = pP.xz - pCar.xz; float l = length(c), near = 1.0 - smoothstep(2.6, 4.2, l); if (near > 0.0) { pP.xz += c / max(l, 0.05) * max(0.0, 3.3 - l) * near; pP.y += near * 0.25 * abs(sin(lkTime * 9.0 + pB.w * 9.0)); }
+          vec2 c = pP.xz - pCar.xz; float l = length(c), hk = pCar.w, near = 1.0 - smoothstep(2.6 + 5.0 * hk, 4.2 + 8.0 * hk, l); pU = near * smoothstep(0.1, 0.5, hk); if (near > 0.0) { pP.xz += c / max(l, 0.05) * max(0.0, 3.3 + 3.2 * hk - l) * near; pP.y += near * 0.25 * abs(sin(lkTime * 9.0 + pB.w * 9.0)); }
           objectNormal = pRot(objectNormal); }`)
       .replace('#include <begin_vertex>', `vec3 transformed = position; { float sd = sign(position.x), sw = sin(pW + (sd > 0.0 ? 3.1416 : 0.0)) * (pA.w > 0.0 ? 1.0 : 0.0);
           if (uv.x > 1.5 && uv.x < 2.9) { float k = 0.86 - position.y; transformed.z += sw * 0.42 * k; transformed.y += abs(sw) * 0.05 * k; } else if (uv.x > 2.9 && uv.x < 3.9) transformed.z -= sw * 0.38 * (1.44 - position.y);
+          if (uv.x > 2.9 && uv.x < 3.9 && pU > 0.0) { transformed.y = mix(transformed.y, 2.86 - transformed.y, pU); transformed.x *= 1.0 + 0.35 * pU * (0.6 + 0.4 * sin(lkTime * 17.0 + pB.w * 20.0)); }   // hands up
           if (pA.w <= 0.0 && uv.x > 0.5) transformed.x += sin(lkTime * 1.4 + pB.w * 30.0) * 0.02 * position.y;
-          transformed = pRot(transformed * (0.92 + 0.14 * fract(pB.w * 13.0))) + pP; }`)
+          transformed = pRot(transformed * (0.92 + 0.14 * fract(pB.w * 13.0))) + pP; if (distance(pP + vec3(0.0, 1.2, 0.0), cameraPosition) < 3.6) transformed = vec3(pP.x, pP.y - 60.0, pP.z); }   // (never somebody's back right in front of the camera)`)
       .replace('#include <color_vertex>', '#include <color_vertex>\n if (uv.x > 0.9 && uv.x < 1.1) vColor = pS; else if (uv.x > 1.9 && uv.x < 2.1) vColor = pL; else if (uv.x > 2.9 && uv.x < 3.1) vColor = pS * 0.93; else if (uv.x > 3.9) vColor = mix(vec3(0.10, 0.07, 0.05), vec3(0.42, 0.28, 0.16), step(0.7, fract(pB.w * 5.0))); else if (color.r > 0.6) vColor = color * mix(0.62, 1.15, fract(pB.w * 3.0));'); };
     this.crowdMeshes = [];
     for (let a = 0; a < n;) {                                           // one mesh per 160 m block: only the blocks near you and in view are drawn
@@ -11051,7 +11058,7 @@ roof: [CityView.roofGear(), vc, 0], ware: [box1, this.wareMaterial(), 1, true],
     return out.sort((a, b) => a[1] - b[1]).map(a => a[0]);
   }
   update(x, z, force = false) {
-    const R = this.CQ.detail; if (this.city.marks.U) this.city.marks.U.pCar.value.set(x, 0, z, 0);
+    const R = this.CQ.detail; if (this.city.marks.U) this.city.marks.U.pCar.value.set(x, 0, z, this.g && this.g.horn ? this.g.horn.k : 0);
     // spread the work: chunk detail is built ahead (120 m past the detail radius), at most one chunk per frame
     if (!force) { const miss = this.chunkSet(x, z, R + 120).find(k => !this.chunks.has(k)); if (miss !== undefined) this.chunkGeo(miss); }
     const set = this.chunkSet(x, z, R);
@@ -11531,6 +11538,23 @@ class FreeWorld {
  * Six vehicle types (hatchback, sedan, taxi, pickup, van, bus), one InstancedMesh each.
  * ===================================================================== */
 const CITY_LIFT = 0.085;                                           // m the streets are drawn above the ground the cars drive on
+/* Two notes per car: the small ones squeak, the pickup and the big coupés are low. */
+const HORN = { brisaGT: [392, 494], toroV8: [311, 392], kazeRS: [440, 554], montanaX: [370, 466], ciclonR: [349, 440], habana66: [262, 330], bucanero: [233, 294], vendavalV12: [330, 415] };
+/** What your horn does: people jump aside with their hands up, pigeons leave, drivers in front pull over and get going, some answer. */
+class Horn {
+  constructor(g) { this.g = g; this.k = 0; this.on = false; this.t = 0; this.cool = 0; }
+  update(dt) {
+    const g = this.g, s = g.car.state, on = this.on, tr = g.traffic; this.k = on ? Math.min(1, this.k + dt * 9) : Math.max(0, this.k - dt * 0.7); this.cool -= dt; const fx = Math.sin(s.h), fz = Math.cos(s.h), fresh = on && !this.was; this.was = on; if (on) this.t += dt; else this.t = 0;
+    for (const c of tr.cars) {
+      if (c.cop || c.rival || c.mode || c.wreck !== undefined) continue; const dx = c.x - s.x, dz = c.z - s.z, a = dx * fx + dz * fz, l = dx * fz - dz * fx, same = Math.sin(c.h) * fx + Math.cos(c.h) * fz;
+      if (c.move > 0) c.move -= dt; if (on && a > 0 && a < 42 && Math.abs(l) < 4.5 && same > 0.6 && Math.abs(c.y - s.y) < 4) c.move = 3.5;
+      if (fresh && this.cool < 0 && Math.hypot(dx, dz) < 32 && Math.random() < 0.25) { this.cool = 2.5; const q = c; setTimeout(() => { if (g.state === 'race' && !g.paused) g.sound.beep(q, g, 2); }, 450 + Math.random() * 500); }
+      // you stand in the way of somebody: patience runs out
+      const bx = -dx, bz = -dz, b = bx * Math.sin(c.h) + bz * Math.cos(c.h); if (c.v < 0.5 && b > 0 && b < 9 + c.type.hl && Math.abs(bx * Math.cos(c.h) - bz * Math.sin(c.h)) < 2.4 && Math.hypot(s.vx, s.vz) < 1) { c.mad = (c.mad || 0) + dt; if (c.mad > 3.5) { c.mad = -1.5 - Math.random() * 4; g.sound.beep(c, g, 1 + Math.floor(Math.random() * 3)); } } else if (c.mad) c.mad = 0;
+    }
+    if (on && g.life && g.life.flocks) for (const F of g.life.flocks) if (F.st === 'sit') { const d = Math.hypot(F.x - s.x, F.z - s.z); if (d < 32) { F.st = 'up'; F.t = 0; F.dx = (F.x - s.x) / (d || 1); F.dz = (F.z - s.z) / (d || 1); if (g.sound.flutter) g.sound.flutter(clamp(1 - d / 40, 0.2, 1)); } }
+  }
+}
 class CityTraffic {
   constructor(city, scene, quality) {
     this.city = city; this.cars = []; this.max = 0; this.time = 0; this.nextId = 1;
@@ -11668,7 +11692,7 @@ class CityTraffic {
         c.hold = 2.5;
       } else if (c.hold > 0) c.hold -= dt;
       else { const f = Math.exp(-1.2 * dt); c.kx *= f; c.kz *= f; c.ky *= f; }
-      const r = c.r, cap = r.slow ? Math.min(c.spd, 8) : c.spd;
+      const mv = c.move > 0 && !c.type.big, r = c.r, cap = (r.slow ? Math.min(c.spd, 8) : c.spd) * (mv ? 1.35 : 1); c.sd = mv ? Math.min(1.15, (c.sd || 0) + dt * 1.1) : Math.max(0, (c.sd || 0) - dt * 0.5);   // (sd: pulled over to the right)
       let vT = c.hold > 0 || ended ? 0 : cap, yielded = false;
       // four queues locked round a crossing: after 12 s (a red light is ~9 s) and away from you, slip past the crossing cars for a moment
       c.slip = c.still > 12 && Math.hypot(c.x - ps.x, c.z - ps.z) > 45 ? 4 : Math.max(0, (c.slip || 0) - dt);
@@ -11701,7 +11725,7 @@ class CityTraffic {
       c.still = c.v < 0.3 && c.hold <= 0 ? c.still + dt : 0;          // (a red light is ~9 s: 25 s means stuck)
       c.d = r.closed ? (c.d + c.v * dt) % r.len : Math.min(r.len, c.d + c.v * dt);
       this.at(r, c.d, o);
-      c.x = o.x + c.kx; c.z = o.z + c.kz;
+      c.x = o.x + c.kx - o.dz * c.sd; c.z = o.z + c.kz + o.dx * c.sd;
       const hT = Math.atan2(o.dx, o.dz);
       c.hr = c.hr === undefined ? hT : c.hr + wrapAngle(hT - c.hr) * (1 - Math.exp(-6 * dt));   // turns smoothly at the corners
       c.h = c.hr + c.ky;
@@ -13896,7 +13920,7 @@ class Game {
     this.cityView.setVisible(false);
     this.free = new FreeWorld(this.track, this.city);
     this.free.view = this.cityView; this.free.propsOn = this.cityView.CQ.props;
-    this.traffic = new CityTraffic(this.city, this.scene, this.Q);
+    this.traffic = new CityTraffic(this.city, this.scene, this.Q); this.horn = new Horn(this);
     this.free.traffic = this.traffic;
     this.crashes = this.traffic.crashes = this.cityView.crashes = new Crashes(this);
     this.activities = new CityActivities(this.city, this);
@@ -14526,6 +14550,7 @@ class Game {
         if (live > 0) this.crashes.update(live);
         if (live > 0) { v.bridge.update(live, this); this.police.update(live, this.camera); }
         if (live > 0) this.traffic.update(live, this.car, Object.assign(this.city.lightPhase(this.cityClock), { bridge: v.bridge.shut ? 'g' : 'r' }), true, this.camera);
+        if (live > 0) { this.horn.on = !!this.input.ctrl.horn; this.horn.update(live); }
         if (live > 0) this.jobs.update(live);
         if (live > 0) { this.goals.update(live); this.career.update(live); }
         if (live > 0 && !(this.jobs.job && this.jobs.job.L) && this.cityMap.follow(this.car, live) && !this.jobs.job) { this.hud.popup('YOU ARRIVED', '', 'perfect'); this.sound.ui('select'); }
